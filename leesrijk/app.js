@@ -35,6 +35,7 @@
     if (p.inv && typeof p.inv === 'object') o.pets.forEach(function (x) { o.inv[x] = Math.max(1, p.inv[x] | 0); });
     o.eggs = Math.max(0, Math.min(400, p.eggs | 0)); o.eggGroup = Math.min(V.groups.length - 1, Math.max(0, p.eggGroup | 0)); o.fav = o.pets.indexOf(p.fav) >= 0 ? p.fav : (o.pets[0] !== undefined ? o.pets[0] : null);
     o.settings = Object.assign({}, DEF_SET, p.settings || {});
+    if (p.school && typeof p.school === 'object' && !Array.isArray(p.school)) o.school = p.school;
     return o;
   }
   var store = { players: [], active: null };
@@ -44,8 +45,8 @@
   function save() { saveLocal(); if (SY) SY.changed(); }
   /* ---------- zelfde voortgang op elk apparaat ---------- */
   var SY = null;
-  function busy() { return page === 'sessie' || page === 'samen' || page === 'toets' || (page === 'check' && chk && chk.phase !== 'intro' && chk.phase !== 'done') || (page === 'eieren' && hatch && !hatch.revealed); }
-  function syncScore(p) { var n = 0; for (var d in (p.days || {})) n += (p.days[d] && p.days[d].n) | 0; return n * 1000 + ((p.stars | 0) % 1000); }
+  function busy() { return page === 'sessie' || page === 'samen' || page === 'toets' || (page === 'check' && chk && chk.phase !== 'intro' && chk.phase !== 'done') || (page === 'eieren' && hatch && !hatch.revealed) || (page === 'school' && SC && SC.busy()); }
+  function syncScore(p) { var n = 0; for (var d in (p.days || {})) n += (p.days[d] && p.days[d].n) | 0; if (SC) n += SC.count(p); return n * 1000 + ((p.stars | 0) % 1000); }
   function syncStart() {
     if (!window.RijkSync) return;
     SY = window.RijkSync.create({
@@ -134,7 +135,7 @@
     timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>', eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
     pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>', flag: '<path d="M5 21V4h11l-2 4 2 4H5"/>',
     egg: '<path d="M12 3c3.6 0 6.5 5.3 6.5 10a6.5 6.5 0 0 1-13 0C5.5 8.3 8.4 3 12 3z"/>',
-    split: '<path d="M12 3v18M5 8l-3 4 3 4M19 8l3 4-3 4"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>'
+    split: '<path d="M12 3v18M5 8l-3 4 3 4M19 8l3 4-3 4"/>', cap: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2.5 9 2.5 12 0v-5M22 9v6"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>'
   };
   function icon(n) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + (ICON[n] || '') + '</svg>'; }
 
@@ -145,12 +146,14 @@
   function later(fn, ms) { var t = setTimeout(fn, ms); timers.push(t); return t; }
   function stopTimers() { timers.forEach(clearTimeout); timers = []; if (tick) { clearInterval(tick); tick = null; } }
   var tick = null;
+  /* School: leren voor een toets op school (school.js) */
+  var SC = window.LR_SCHOOL_UI ? window.LR_SCHOOL_UI({ P: P, save: save, render: function () { render(); }, esc: esc, icon: icon, speak: speak, stopSpeak: stopSpeak, toast: toast }) : null;
 
   function render() {
     applyLook();
     var p = P(), app = $('#app');
     if (!p) { app.innerHTML = onboarding(); return; }
-    var body = { home: home, sessie: sessieView, samen: samenView, toets: toetsView, bieb: biebView, groei: groeiView, rapport: rapportView, instellingen: instellingenView, eieren: eierenView, vriendjes: vriendjesView, check: checkView }[page] || home;
+    var body = { home: home, sessie: sessieView, samen: samenView, toets: toetsView, bieb: biebView, groei: groeiView, rapport: rapportView, instellingen: instellingenView, eieren: eierenView, vriendjes: vriendjesView, check: checkView, school: function (p) { return SC ? SC.view(p) : home(p); } }[page] || home;
     var focus = page === 'sessie' || (page === 'check' && chk && chk.phase !== 'intro' && chk.phase !== 'done') || (page === 'eieren' && hatch && !hatch.revealed) || (page === 'samen' && samen && (samen.phase === 'run' || samen.phase === 'last')) || (page === 'toets' && toets && (toets.phase === 'run' || toets.phase === 'last'));
     app.innerHTML = (focus ? '' : topbar(p)) + '<main class="main ' + page + '">' + body(p) + '</main>' + (focus ? '' : navbar());
     after();
@@ -159,7 +162,7 @@
     return '<header class="top"><button class="brand" data-a="nav" data-p="home"><span class="logo">L</span>LeesRijk</button><button class="who" data-a="players">' + icon('users') + '<span>' + esc(p.name) + '</span></button></header>';
   }
   function navbar() {
-    var items = [['home', 'Vandaag', 'play'], ['samen', 'Samen', 'heart'], ['bieb', 'Boeken', 'book'], ['vriendjes', 'Vriendjes', 'egg'], ['groei', 'Groei', 'star'], ['rapport', 'Ouders', 'chart']];
+    var items = [['home', 'Vandaag', 'play'], ['samen', 'Samen', 'heart'], ['bieb', 'Boeken', 'book'], ['school', 'School', 'cap'], ['vriendjes', 'Vriendjes', 'egg'], ['groei', 'Groei', 'star'], ['rapport', 'Ouders', 'chart']];
     return '<nav class="nav">' + items.map(function (it) { return '<button data-a="nav" data-p="' + it[0] + '" class="' + (page === it[0] ? 'on' : '') + '">' + icon(it[2]) + '<span>' + it[1] + '</span></button>'; }).join('') + '</nav>';
   }
   var afterFns = [];
@@ -221,6 +224,7 @@
       '<div class="weekdots">' + Array.from({ length: 12 }, function (_, i) { var n = i + 1; return '<i class="' + (n < p.week ? 'done' : n === p.week ? 'now' : '') + '" title="Week ' + n + '"></i>'; }).join('') + '</div></section>' +
       (done ? '<div class="card today-done">' + icon('check') + '<div><b>Je hebt vandaag geoefend. Goed gedaan!</b><small>Morgen komt er een nieuwe oefening.</small></div><button class="btn ghost" data-a="start">Nog een keer</button></div>'
         : '<button class="card go primary" data-a="start"><span class="playdot">' + icon('play') + '</span><div><b>Start de oefening van vandaag</b><small>Ongeveer 10 minuten' + (due ? ' · ' + due + ' herhaalwoorden' : '') + '</small></div></button>') +
+      (SC ? SC.card(p) : '') +
       '<button class="card go alt" data-a="nav" data-p="samen">' + icon('heart') + '<div><b>Samen lezen</b><small>5 minuten hardop lezen met papa of mama. Zij luisteren en tikken fouten aan.</small></div></button>' +
       '<div class="row3"><div class="stat">' + icon('star') + '<b>' + p.stars + '</b><span>sterren</span></div><div class="stat">' + icon('flag') + '<b>' + streak + '</b><span>' + (streak === 1 ? 'dag' : 'dagen') + ' op rij</span></div><div class="stat">' + icon('book') + '<b>' + p.books.length + '</b><span>' + (p.books.length === 1 ? 'boek' : 'boeken') + ' in je kast</span></div></div>' +
       (ready ? '<div class="card note good">' + icon('flag') + '<div><b>Klaar voor week ' + (p.week + 1) + '!</b><p>Deze week ging goed. Wil je door naar de volgende stap?</p><button class="btn" data-a="nextweek">Naar week ' + (p.week + 1) + '</button></div></div>' : p.week < 12 ? weekGoal(ws, p.week + 1) : '') +
@@ -805,7 +809,7 @@
     var b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
     var a = b.dataset.a, p = P(), s, i;
     switch (a) {
-      case 'nav': closeModal(); if (b.dataset.p !== 'eieren' || (hatch && hatch.revealed)) hatch = null; if (b.dataset.p === 'samen') samen = null; if (b.dataset.p === 'toets') toets = null; if (b.dataset.p === 'bieb') bieb = null; go(b.dataset.p); break;
+      case 'nav': closeModal(); if (b.dataset.p !== 'eieren' || (hatch && hatch.revealed)) hatch = null; if (b.dataset.p === 'samen') samen = null; if (b.dataset.p === 'toets') toets = null; if (b.dataset.p === 'bieb') bieb = null; if (b.dataset.p === 'school' && SC) SC.reset(); go(b.dataset.p); break;
       case 'close': closeModal(); break;
       case 'openegg': openEgg(); break;
       case 'qpick': { var qs = page === 'samen' ? samen : bieb; if (!qs || !qs.qa) return; var qi = +b.dataset.q, oi = +b.dataset.o; if (qs.qa.ans[qi] !== undefined) return; qs.qa.ans[qi] = oi; p.begrip.n++; if (oi === 0) p.begrip.ok++; save(); render(); speak(oi === 0 ? 'Goed!' : 'Het goede antwoord is: ' + qs.q[qi][1][0]); break; }
@@ -874,6 +878,7 @@
       case 'resetflash': p.flashW = E.newFlash(700); p.flashP = E.newFlash(900); save(); toast('De flitstijd begint weer bij 700 ms.'); render(); break;
       case 'delete': if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Zeker weten? Tik nog eens.'; return; } store.players = store.players.filter(function (x) { return x.id !== p.id; }); if (SY) SY.forget(p.id); store.active = store.players[0] ? store.players[0].id : null; save(); go('home'); break;
       case 'print': window.print(); break;
+      default: if (SC && a.slice(0, 2) === 's-') SC.act(a, b);
     }
   });
   /* tikken bij hardop lezen: 1 keer = fout, 2 keer = zelf verbeterd, 3 keer = toch goed */
@@ -915,6 +920,6 @@
   /* offline (alleen via internet, niet bij dubbelklikken) */
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && location.hostname !== 'localhost') { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { }); }); }
   syncStart();
-  window.__lr = { store: function () { return store; }, sess: function () { return sess; }, chk: function () { return chk; }, render: function () { render(); }, E: E, sync: function () { return SY; } };
+  window.__lr = { store: function () { return store; }, sess: function () { return sess; }, chk: function () { return chk; }, school: function () { return SC && SC.state(); }, render: function () { render(); }, E: E, sync: function () { return SY; } };
   render();
 })();
