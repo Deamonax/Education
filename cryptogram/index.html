@@ -141,7 +141,9 @@ dialog textarea{width:100%;min-height:90px;border:1.5px solid var(--line);border
   /* maandag rustig, zaterdag pittig: [makkelijk, gemiddeld, moeilijk] */
   var MIX = { 0: [5, 6, 1], 1: [7, 5, 0], 2: [6, 5, 1], 3: [5, 6, 1], 4: [4, 7, 1], 5: [4, 6, 2], 6: [3, 6, 3] };
   var STARS = { 0: 2, 1: 1, 2: 1, 3: 2, 4: 2, 5: 3, 6: 3 };
-  var POOLS = [1, 2, 3].map(function (d, k) { return shuffled(BANK.filter(function (b) { return b[3] === d; }), rng(20261201 + k * 977)); });
+  /* Tijdperken: puzzels van vóór een uitbreiding van de woordenlijst blijven precies zoals ze waren (dag 11 = 12 december 2026). */
+  var ERAS = [{ from: 0, n: 430 }, { from: 11, n: BANK.length }];
+  function eraFor(D) { var e = ERAS[0]; ERAS.forEach(function (x) { if (D >= x.from && x.n <= BANK.length) e = x; }); if (!e.bank) { e.bank = BANK.slice(0, e.n); e.pools = [1, 2, 3].map(function (d, k) { return shuffled(e.bank.filter(function (b) { return b[3] === d; }), rng(20261201 + k * 977)); }); e.idx = {}; e.bank.forEach(function (b, i) { e.idx[b[0]] = i; }); } return e; }
   function isoAdd(iso, n) { var p = iso.split('-'), d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n)); return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2); }
 
   var MAXD = 15;
@@ -191,11 +193,10 @@ dialog textarea{width:100%;min-height:90px;border:1.5px solid var(--line);border
   /* Elke dag pakt nieuwe woorden uit de drie stapels. Woorden die niet in het rooster pasten, schuiven door naar de volgende dag.
      Zo komt geen woord terug voordat de hele stapel op is. Alles hangt alleen af van de datum: elk apparaat krijgt dezelfde puzzel. */
   var CKEY = 'dagcryptogram-seq-v1', TARGET = 12, memo = {};
-  var seq = (function () { try { var c = JSON.parse(localStorage.getItem(CKEY) || 'null'); if (c && c.n === BANK.length) return c; } catch (e) { } return { n: BANK.length, D: -1, st: null }; })();
-  var IDX = {}; BANK.forEach(function (b, i) { IDX[b[0]] = i; });
-  function buildDay(D, state) {
-    var iso = isoAdd('2026-12-01', D), mix = MIX[weekday(iso)], ptr = state.ptr.slice(), cand = state.carry.map(function (i) { return BANK[i]; });
-    mix.forEach(function (n, k) { var P = POOLS[k]; for (var j = 0; j < n + 1; j++) cand.push(P[(ptr[k] + j) % P.length]); ptr[k] += n + 1; });
+  var seq = (function () { try { var c = JSON.parse(localStorage.getItem(CKEY) || 'null'); if (c && c.n) return c; } catch (e) { } return { n: 0, D: -1, st: null }; })();
+  function buildDay(D, state, E) {
+    var iso = isoAdd('2026-12-01', D), mix = MIX[weekday(iso)], ptr = state.ptr.slice(), cand = state.carry.map(function (i) { return E.bank[i]; });
+    mix.forEach(function (n, k) { var P = E.pools[k]; for (var j = 0; j < n + 1; j++) cand.push(P[(ptr[k] + j) % P.length]); ptr[k] += n + 1; });
     var seen = {}; cand = cand.filter(function (b) { if (seen[b[0]]) return false; seen[b[0]] = 1; return true; });
     var r = rng(D * 7919 + 17), best = null;
     for (var t = 0; t < 24; t++) {
@@ -207,16 +208,16 @@ dialog textarea{width:100%;min-height:90px;border:1.5px solid var(--line);border
       if (!best || sc > best.sc) best = { sc: sc, L: L };
     }
     var used = {}; best.L.placed.forEach(function (p) { used[p.item[0]] = 1; });
-    var carry = cand.filter(function (b) { return !used[b[0]]; }).map(function (b) { return IDX[b[0]]; }).slice(0, 8);
+    var carry = cand.filter(function (b) { return !used[b[0]]; }).map(function (b) { return E.idx[b[0]]; }).slice(0, 8);
     return { L: best.L, next: { ptr: ptr, carry: carry } };
   }
   function puzzle(iso) {
     if (memo[iso]) return memo[iso];
     var D = Math.max(0, dayIndex(iso)), st0, from;
-    if (seq.D >= 0 && seq.D < D && seq.st) { st0 = seq.st; from = seq.D + 1; } else { st0 = { ptr: [0, 0, 0], carry: [] }; from = 0; }
+    var E = eraFor(D); if (seq.n === E.n && seq.D >= E.from && seq.D < D && seq.st) { st0 = seq.st; from = seq.D + 1; } else { st0 = { ptr: [0, 0, 0], carry: [] }; from = E.from; }
     var res = null;
-    for (var d = from; d <= D; d++) { res = buildDay(d, st0); if (d < D) st0 = res.next; }
-    if (D - 1 > seq.D) { seq = { n: BANK.length, D: D - 1, st: st0 }; try { localStorage.setItem(CKEY, JSON.stringify(seq)); } catch (e) { } }
+    for (var d = from; d <= D; d++) { res = buildDay(d, st0, E); if (d < D) st0 = res.next; }
+    if (D - 1 >= E.from && (seq.n !== E.n || D - 1 > seq.D)) { seq = { n: E.n, D: D - 1, st: st0 }; try { localStorage.setItem(CKEY, JSON.stringify(seq)); } catch (e) { } }
     var L = res.L, starts = {};
     L.placed.forEach(function (p) { p.r -= L.minR; p.c -= L.minC; starts[p.r + ',' + p.c] = 1; });
     var nums = {}, n = 0;
@@ -235,7 +236,7 @@ dialog textarea{width:100%;min-height:90px;border:1.5px solid var(--line);border
     if (memoF[iso]) return memoF[iso];
     var D = Math.max(0, dayIndex(iso)), r = rng(D * 104729 + 5), wd = weekday(iso), ex = {};
     try { puzzle(iso).words.forEach(function (w) { ex[w.ans] = 1; }); } catch (e) { }
-    var sols = BANK.filter(function (b) { return b[0].length === 7 && !ex[b[0]] && !/[QXY]/.test(b[0]); });
+    var FB = eraFor(D).bank, sols = FB.filter(function (b) { return b[0].length === 7 && !ex[b[0]] && !/[QXY]/.test(b[0]); });
     var pickD = function () { var w = DW[wd], t = r() * (w[0] + w[1] + w[2]); return t < w[0] ? 1 : t < w[0] + w[1] ? 2 : 3; };
     var rows = null, sol = null;
     for (var a = 0; a < 80 && !rows; a++) {
@@ -243,7 +244,7 @@ dialog textarea{width:100%;min-height:90px;border:1.5px solid var(--line);border
       var used = {}, out = []; used[sol] = 1;
       for (var i = 0; i < sol.length; i++) {
         var L = sol[i], d = pickD(), ok = function (b) { return !used[b[0]] && !ex[b[0]] && b[0].length >= 6 && b[0].length <= 14 && b[0].indexOf(L) > 0; };
-        var pool = BANK.filter(function (b) { return ok(b) && b[3] === d; }); if (!pool.length) pool = BANK.filter(ok);
+        var pool = FB.filter(function (b) { return ok(b) && b[3] === d; }); if (!pool.length) pool = FB.filter(ok);
         if (!pool.length) { out = null; break; }
         var b = pool[Math.floor(r() * pool.length)], occ = [];
         for (var j = 1; j < b[0].length; j++) if (b[0][j] === L) occ.push(j);
