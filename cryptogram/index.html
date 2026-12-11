@@ -44,7 +44,15 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:10p
 .c.l.ok{color:var(--blue2)}
 .c.l.bad{color:var(--bad);background:#fde4e1}
 .c.l.rev{color:#8a6d1a}
+.c.l.key{background:#f9ddd8;box-shadow:inset 0 0 0 2px #b3261e}
+.c.l.key.w{background:#ecd3e3}.c.l.key.s{background:var(--sel)}
+.c.lab{display:grid;place-items:center;background:#b3261e;color:#fff;font-weight:800;font-size:calc(var(--cell)*.55);border-radius:4px 0 0 4px;margin-right:2px}
 .done .c.l{background:#fff;color:var(--good)}
+.done .c.l.key{background:var(--goodbg)}
+.clues.one{grid-template-columns:1fr}
+.modes{display:flex;gap:6px;margin:0 0 12px;background:#ebe3d2;padding:4px;border-radius:14px;max-width:520px}
+.mode{flex:1;border:0;background:none;border-radius:11px;padding:10px 8px;font-size:18px;font-weight:700;color:var(--muted);min-height:48px}
+.mode.on{background:var(--card);color:var(--blue);box-shadow:0 1px 3px rgba(0,0,0,.15)}
 .clues{display:grid;grid-template-columns:1fr 1fr;gap:18px}
 @media (max-width:560px){.clues{grid-template-columns:1fr}}
 .clues h2{font-size:22px;margin:0 0 6px;border-bottom:1.5px solid var(--ink)}
@@ -221,10 +229,50 @@ dialog textarea{width:100%;min-height:90px;border:1.5px solid var(--line);border
     return (memo[iso] = { iso: iso, rows: L.rows, cols: L.cols, grid: grid, nums: nums, words: words, stars: STARS[weekday(iso)] });
   }
 
+  /* ---------- cryptofilippine: 7 omschrijvingen onder elkaar, de gekleurde kolom vormt het oplossingswoord ---------- */
+  var memoF = {}, DW = { 0: [3, 4, 2], 1: [6, 3, 1], 2: [5, 4, 1], 3: [4, 4, 2], 4: [3, 5, 2], 5: [3, 4, 3], 6: [2, 4, 4] };
+  function fili(iso) {
+    if (memoF[iso]) return memoF[iso];
+    var D = Math.max(0, dayIndex(iso)), r = rng(D * 104729 + 5), wd = weekday(iso), ex = {};
+    try { puzzle(iso).words.forEach(function (w) { ex[w.ans] = 1; }); } catch (e) { }
+    var sols = BANK.filter(function (b) { return b[0].length === 7 && !ex[b[0]] && !/[QXY]/.test(b[0]); });
+    var pickD = function () { var w = DW[wd], t = r() * (w[0] + w[1] + w[2]); return t < w[0] ? 1 : t < w[0] + w[1] ? 2 : 3; };
+    var rows = null, sol = null;
+    for (var a = 0; a < 80 && !rows; a++) {
+      sol = sols[Math.floor(r() * sols.length)][0];
+      var used = {}, out = []; used[sol] = 1;
+      for (var i = 0; i < sol.length; i++) {
+        var L = sol[i], d = pickD(), ok = function (b) { return !used[b[0]] && !ex[b[0]] && b[0].length >= 6 && b[0].length <= 14 && b[0].indexOf(L) > 0; };
+        var pool = BANK.filter(function (b) { return ok(b) && b[3] === d; }); if (!pool.length) pool = BANK.filter(ok);
+        if (!pool.length) { out = null; break; }
+        var b = pool[Math.floor(r() * pool.length)], occ = [];
+        for (var j = 1; j < b[0].length; j++) if (b[0][j] === L) occ.push(j);
+        occ.sort(function (x, y) { return Math.abs(x - b[0].length / 2) - Math.abs(y - b[0].length / 2); });
+        used[b[0]] = 1; out.push({ b: b, idx: occ[0] });
+      }
+      if (out) rows = out;
+    }
+    var key = 1 + Math.max.apply(null, rows.map(function (x) { return x.idx; })), grid = {}, labels = {}, cols = 0, LET = 'ABCDEFGHIJ';
+    var words = rows.map(function (x, ri) {
+      var start = key - x.idx, cells = [], w = x.b[0];
+      labels[ri + ',' + (start - 1)] = LET[ri];
+      for (var j = 0; j < w.length; j++) { var k = ri + ',' + (start + j); grid[k] = w[j]; cells.push(k); }
+      cols = Math.max(cols, start + w.length);
+      return { ans: w, clue: x.b[1], why: x.b[2], d: x.b[3], dir: 'h', num: LET[ri], label: LET[ri], cells: cells, id: LET[ri] };
+    });
+    /* gelijke cijfers zijn gelijke letters: de letters die het vaakst voorkomen krijgen een cijfer */
+    var cnt = {}; Object.keys(grid).forEach(function (k) { cnt[grid[k]] = (cnt[grid[k]] || 0) + 1; });
+    var top = Object.keys(cnt).filter(function (c) { return cnt[c] > 1; }).sort(function (x, y) { return cnt[y] - cnt[x]; }).slice(0, 13);
+    var numOf = {}; shuffled(top, r).forEach(function (c, i) { numOf[c] = i + 1; });
+    var nums = {}; Object.keys(grid).forEach(function (k) { if (numOf[grid[k]]) nums[k] = numOf[grid[k]]; });
+    return (memoF[iso] = { type: 'fili', iso: iso, rows: rows.length, cols: cols, grid: grid, nums: nums, labels: labels, key: key, sol: sol, words: words, stars: STARS[wd] });
+  }
+
   /* ---------- spelstaat ---------- */
-  var cur = { iso: todayIso(), sel: null, dir: 'h', view: 'play', checked: false };
-  function st(iso) { iso = iso || cur.iso; return S.d[iso] || (S.d[iso] = { f: {}, h: 0, t: 0, done: false, sol: [] }); }
-  function P() { return puzzle(cur.iso); }
+  var cur = { iso: todayIso(), sel: null, dir: 'h', view: 'play', checked: false, mode: S.mode === 'fili' ? 'fili' : 'crypto' };
+  function dkey(iso) { return (cur.mode === 'fili' ? 'F:' : '') + iso; }
+  function st(iso) { iso = dkey(iso || cur.iso); return S.d[iso] || (S.d[iso] = { f: {}, h: 0, t: 0, done: false, sol: [] }); }
+  function P() { return cur.mode === 'fili' ? fili(cur.iso) : puzzle(cur.iso); }
   function wordAt(k, dir) { return P().words.find(function (w) { return w.dir === dir && w.cells.indexOf(k) >= 0; }); }
   function curWord() { if (!cur.sel) return null; return wordAt(cur.sel, cur.dir) || wordAt(cur.sel, cur.dir === 'h' ? 'v' : 'h'); }
   function wordFilled(w, g) { return w.cells.every(function (k) { return g.f[k]; }); }
@@ -243,22 +291,23 @@ dialog textarea{width:100%;min-height:90px;border:1.5px solid var(--line);border
     var cw = curWord(), wide = window.innerWidth > 860, availW = wide ? Math.min(window.innerWidth, 1180) - 32 - 380 - 22 : window.innerWidth - 32, availH = window.innerHeight - dockH - (wide ? 165 : 140);
     var cellPx = Math.max(22, Math.min(56, Math.floor(Math.min(availW / p.cols, availH / p.rows))));
     document.documentElement.style.setProperty('--cell', cellPx + 'px');
-    var html = head() + '<div class="meta"><span><b>' + cap(nice(cur.iso)) + '</b></span><span class="stars" title="Moeilijkheid">' + '★★★'.slice(0, p.stars) + '<span style="color:#d8cfbd">' + '★★★'.slice(p.stars) + '</span></span><span>' + p.words.length + ' woorden</span>' + (S.set.timer ? '<span id="clock">' + fmt(g.t) + '</span>' : '') + (g.h ? '<span>' + g.h + ' keer hulp</span>' : '') + '</div>';
+    var html = head() + modeBar() + '<div class="meta"><span><b>' + cap(nice(cur.iso)) + '</b></span><span class="stars" title="Moeilijkheid">' + '★★★'.slice(0, p.stars) + '<span style="color:#d8cfbd">' + '★★★'.slice(p.stars) + '</span></span><span>' + p.words.length + ' woorden</span>' + (S.set.timer ? '<span id="clock">' + fmt(g.t) + '</span>' : '') + (g.h ? '<span>' + g.h + ' keer hulp</span>' : '') + '</div>';
     if (g.done) html += winView(p, g);
     html += '<div class="layout"><div class="gridbox"><div class="grid' + (g.done ? ' done' : '') + '" style="grid-template-columns:repeat(' + p.cols + ',var(--cell))">';
     for (var r = 0; r < p.rows; r++) for (var c = 0; c < p.cols; c++) {
       var k = r + ',' + c;
-      if (!p.grid[k]) { html += '<div class="c"></div>'; continue; }
-      var cls = 'c l' + (cw && cw.cells.indexOf(k) >= 0 ? ' w' : '') + (k === cur.sel && !g.done ? ' s' : '') + (cur.checked && g.f[k] && g.f[k] !== p.grid[k] ? ' bad' : '') + ((g.rev || {})[k] ? ' rev' : '');
+      if (!p.grid[k]) { html += p.labels && p.labels[k] ? '<div class="c lab">' + p.labels[k] + '</div>' : '<div class="c"></div>'; continue; }
+      var cls = 'c l' + (cw && cw.cells.indexOf(k) >= 0 ? ' w' : '') + (k === cur.sel && !g.done ? ' s' : '') + (cur.checked && g.f[k] && g.f[k] !== p.grid[k] ? ' bad' : '') + ((g.rev || {})[k] ? ' rev' : '') + (p.key !== undefined && +k.split(',')[1] === p.key ? ' key' : '');
       html += '<div class="' + cls + '" data-k="' + k + '">' + (p.nums[k] ? '<span class="n">' + p.nums[k] + '</span>' : '') + (g.f[k] || '') + '</div>';
     }
-    html += '</div></div><div class="clues">' + [['h', 'Horizontaal'], ['v', 'Verticaal']].map(function (d) {
-      return '<div><h2>' + d[1] + '</h2>' + p.words.filter(function (w) { return w.dir === d[0]; }).map(function (w) { var solved = wordRight(w, g); return '<button class="cl' + (cw === w ? ' on' : '') + (solved ? ' solved' : '') + '" data-w="' + w.id + '"><b>' + w.num + '</b><span><span class="t">' + esc(w.clue) + '</span> <span class="len">(' + w.ans.length + ')</span></span></button>'; }).join('') + '</div>';
+    html += '</div></div><div class="clues' + (p.type === 'fili' ? ' one' : '') + '">' + (p.type === 'fili' ? [['h', 'Omschrijvingen']] : [['h', 'Horizontaal'], ['v', 'Verticaal']]).map(function (d) {
+      return '<div><h2>' + d[1] + '</h2>' + (p.type === 'fili' ? '<p style="color:var(--muted);margin:4px 0 8px">Gelijke cijfers zijn gelijke letters. De rode kolom vormt het oplossingswoord.</p>' : '') + p.words.filter(function (w) { return w.dir === d[0]; }).map(function (w) { var solved = wordRight(w, g); return '<button class="cl' + (cw === w ? ' on' : '') + (solved ? ' solved' : '') + '" data-w="' + w.id + '"><b>' + w.num + '</b><span><span class="t">' + esc(w.clue) + '</span> <span class="len">(' + w.ans.length + ')</span></span></button>'; }).join('') + '</div>';
     }).join('') + '</div></div>';
     if (g.done) html += explView(p);
     app.innerHTML = html;
     dock(p, g, cw);
   }
+  function modeBar() { return '<div class="modes" role="tablist"><button class="mode' + (cur.mode === 'crypto' ? ' on' : '') + '" data-a="mode" data-m="crypto">Cryptogram' + (S.d[todayIso()] && S.d[todayIso()].done ? ' ✓' : '') + '</button><button class="mode' + (cur.mode === 'fili' ? ' on' : '') + '" data-a="mode" data-m="fili">Filippine' + (S.d['F:' + todayIso()] && S.d['F:' + todayIso()].done ? ' ✓' : '') + '</button></div>'; }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   function fmt(s) { s = s | 0; return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
   function head() {
@@ -268,34 +317,34 @@ dialog textarea{width:100%;min-height:90px;border:1.5px solid var(--line);border
     var d = $('#dock'); d.style.display = '';
     if (g.done) { d.innerHTML = '<div class="in"><div class="row"><button class="btn" data-a="archief">Andere puzzel uit het archief</button><button class="btn ghost" data-a="stats">Mijn reeks</button></div></div>'; setDockH(); return; }
     var rows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
-    d.innerHTML = '<div class="in"><div class="cur"><button class="arrow" data-a="prevw" aria-label="Vorige omschrijving">‹</button><div class="txt">' + (cw ? '<b>' + cw.num + ' ' + (cw.dir === 'h' ? 'horizontaal' : 'verticaal') + ':</b> ' + esc(cw.clue) + ' (' + cw.ans.length + ')' : '') + '</div><button class="arrow" data-a="nextw" aria-label="Volgende omschrijving">›</button></div>' +
+    d.innerHTML = '<div class="in"><div class="cur"><button class="arrow" data-a="prevw" aria-label="Vorige omschrijving">‹</button><div class="txt">' + (cw ? '<b>' + (p.type === 'fili' ? cw.label : cw.num + ' ' + (cw.dir === 'h' ? 'horizontaal' : 'verticaal')) + ':</b> ' + esc(cw.clue) + ' (' + cw.ans.length + ')' : '') + '</div><button class="arrow" data-a="nextw" aria-label="Volgende omschrijving">›</button></div>' +
       '<div class="helpers"><button data-a="tip">Tip</button><button data-a="letter">Letter</button><button data-a="woord">Woord</button><button data-a="check">Controleer</button><button data-a="meld">Klopt niet?</button></div>' +
-      '<div class="kb">' + rows.map(function (r, i) { return '<div class="kr">' + (i === 2 ? '<button class="k wide" data-a="dir">⇅ Draai</button>' : '') + r.split('').map(function (ch) { return '<button class="k" data-key="' + ch + '">' + ch + '</button>'; }).join('') + (i === 2 ? '<button class="k wide" data-key="BS" aria-label="Wissen">⌫</button>' : '') + '</div>'; }).join('') + '</div></div>';
+      '<div class="kb">' + rows.map(function (r, i) { return '<div class="kr">' + (i === 2 && p.type !== 'fili' ? '<button class="k wide" data-a="dir">⇅ Draai</button>' : '') + r.split('').map(function (ch) { return '<button class="k" data-key="' + ch + '">' + ch + '</button>'; }).join('') + (i === 2 ? '<button class="k wide" data-key="BS" aria-label="Wissen">⌫</button>' : '') + '</div>'; }).join('') + '</div></div>';
     setDockH();
   }
   var dockH = 300;
   function setDockH() { var h = $('#dock').offsetHeight; if (Math.abs(h - dockH) > 20 && h > 60) { dockH = h; setTimeout(render, 0); } dockH = h || dockH; document.documentElement.style.setProperty('--dockh', h + 'px'); $('#app').style.paddingBottom = (h + 24) + 'px'; }
   function winView(p, g) {
-    return '<div class="panel win"><h2 class="serif">Opgelost!</h2><div class="big">' + (S.set.timer ? fmt(g.t) : '★') + '</div><p>' + (g.h ? 'Met ' + g.h + ' keer hulp.' : 'Helemaal zonder hulp. Knap!') + ' Uw reeks: <b>' + streak().cur + (streak().cur === 1 ? ' dag' : ' dagen') + '</b>.</p><p class="serif" style="color:var(--muted)">Morgen staat er weer een nieuwe klaar.</p></div>';
+    return '<div class="panel win"><h2 class="serif">Opgelost!</h2><div class="big">' + (S.set.timer ? fmt(g.t) : '★') + '</div><p>' + (g.h ? 'Met ' + g.h + ' keer hulp.' : 'Helemaal zonder hulp. Knap!') + ' ' + (p.type === 'fili' ? '' : 'Uw reeks: <b>' + streak().cur + (streak().cur === 1 ? ' dag' : ' dagen') + '</b>.') + '</p>' + (p.type === 'fili' ? '<p>Het oplossingswoord: <b class="serif" style="font-size:28px;letter-spacing:.12em">' + p.sol + '</b></p>' : '') + '<p class="serif" style="color:var(--muted)">Morgen staat er weer een nieuwe klaar.</p></div>';
   }
-  function explView(p) { return '<div class="panel" style="margin-top:18px"><h2>Zo zat het</h2><ul class="expl">' + p.words.map(function (w) { return '<li><b>' + w.num + (w.dir === 'h' ? ' hor.' : ' vert.') + ' ' + w.ans + '</b>: ' + esc(w.clue) + '<br><span style="color:var(--muted)">' + esc(w.why) + '</span></li>'; }).join('') + '</ul></div>'; }
+  function explView(p) { return '<div class="panel" style="margin-top:18px"><h2>Zo zat het</h2><ul class="expl">' + p.words.map(function (w) { return '<li><b>' + (p.type === 'fili' ? w.label : w.num + (w.dir === 'h' ? ' hor.' : ' vert.')) + ' ' + w.ans + '</b>: ' + esc(w.clue) + '<br><span style="color:var(--muted)">' + esc(w.why) + '</span></li>'; }).join('') + '</ul></div>'; }
   function archiefView() {
     var t = todayIso(), out = [];
     for (var i = 0; i < 60; i++) { var iso = isoAdd(t, -i); if (dayIndex(iso) < 0) break; out.push(iso); }
-    return '<div class="panel"><h2>Archief</h2><p>Gemist of nog eens doen? Kies een dag.</p><div class="arch">' + out.map(function (iso) { var g = S.d[iso], w = weekday(iso); return '<button data-a="open" data-iso="' + iso + '" class="' + (g && g.done ? 'done' : '') + (iso === t ? ' today' : '') + '">' + cap(nice(iso)) + '<small>' + '★★★'.slice(0, STARS[w]) + ' · ' + (g && g.done ? 'opgelost' : g && Object.keys(g.f).length ? 'bezig' : 'nog niet gedaan') + '</small></button>'; }).join('') + '</div></div>';
+    return modeBar() + '<div class="panel"><h2>Archief: ' + (cur.mode === 'fili' ? 'filippines' : 'cryptogrammen') + '</h2><p>Gemist of nog eens doen? Kies een dag.</p><div class="arch">' + out.map(function (iso) { var g = S.d[dkey(iso)], w = weekday(iso); return '<button data-a="open" data-iso="' + iso + '" class="' + (g && g.done ? 'done' : '') + (iso === t ? ' today' : '') + '">' + cap(nice(iso)) + '<small>' + '★★★'.slice(0, STARS[w]) + ' · ' + (g && g.done ? 'opgelost' : g && Object.keys(g.f).length ? 'bezig' : 'nog niet gedaan') + '</small></button>'; }).join('') + '</div></div>';
   }
   function streak() {
     var t = todayIso(), c = 0, best = 0, run = 0, i;
     for (i = S.d[t] && S.d[t].done ? 0 : 1; i < 400; i++) { var iso = isoAdd(t, -i); if (S.d[iso] && S.d[iso].done && S.d[iso].on === iso) c++; else break; }
-    var days = Object.keys(S.d).sort();
+    var days = Object.keys(S.d).filter(function (k) { return !/^F:/.test(k); }).sort();
     days.forEach(function (iso, j) { var g = S.d[iso]; if (g.done && g.on === iso) { run = (j && days[j - 1] === isoAdd(iso, -1) && S.d[days[j - 1]].done && S.d[days[j - 1]].on === days[j - 1]) ? run + 1 : 1; best = Math.max(best, run); } });
     return { cur: c, best: Math.max(best, c) };
   }
   function statsView() {
-    var done = Object.keys(S.d).filter(function (k) { return S.d[k].done; }), s = streak(), noHelp = done.filter(function (k) { return !S.d[k].h; }).length;
+    var fdone = Object.keys(S.d).filter(function (k) { return /^F:/.test(k) && S.d[k].done; }).length, done = Object.keys(S.d).filter(function (k) { return !/^F:/.test(k) && S.d[k].done; }), s = streak(), noHelp = done.filter(function (k) { return !S.d[k].h; }).length;
     var avg = done.length ? done.reduce(function (a, k) { return a + S.d[k].t; }, 0) / done.length : 0;
-    return '<div class="panel"><h2>Mijn reeks</h2><div class="stats"><div><b>' + s.cur + '</b><span>dagen op rij</span></div><div><b>' + s.best + '</b><span>langste reeks</span></div><div><b>' + done.length + '</b><span>opgelost</span></div><div><b>' + noHelp + '</b><span>zonder hulp</span></div></div>' + (done.length ? '<p style="margin-top:12px">Gemiddelde tijd: <b>' + fmt(avg) + '</b></p>' : '') + '<p style="color:var(--muted)">De reeks telt als u de puzzel op de dag zelf oplost.</p></div>' +
-      '<div class="panel howto"><h2>Zo werkt een cryptogram</h2><p>Elke omschrijving is een woordgrap. Lees hem niet alleen zoals het er staat, maar zoek de dubbele betekenis, de uitdrukking of het woord dat in stukjes is gehakt.</p><p><b>Voorbeeld:</b> "Hij verdient zijn brood met brood (6)" is BAKKER.</p><p>Tik op een vakje om te beginnen. Tik nog eens op hetzelfde vakje om te wisselen tussen horizontaal en verticaal.</p><p><b>Tip</b> laat zien hoe de grap werkt, zonder het antwoord. <b>Letter</b> en <b>Woord</b> vullen in. Na het oplossen ziet u bij elk woord de uitleg.</p></div>';
+    return '<div class="panel"><h2>Mijn reeks</h2><div class="stats"><div><b>' + s.cur + '</b><span>dagen op rij</span></div><div><b>' + s.best + '</b><span>langste reeks</span></div><div><b>' + done.length + '</b><span>opgelost</span></div><div><b>' + noHelp + '</b><span>zonder hulp</span></div></div>' + (done.length ? '<p style="margin-top:12px">Gemiddelde tijd: <b>' + fmt(avg) + '</b></p>' : '') + '<p>Filippines opgelost: <b>' + fdone + '</b></p><p style="color:var(--muted)">De reeks telt als u het cryptogram op de dag zelf oplost.</p></div>' +
+      '<div class="panel howto"><h2>Zo werkt een cryptogram</h2><p>Elke omschrijving is een woordgrap. Lees hem niet alleen zoals het er staat, maar zoek de dubbele betekenis, de uitdrukking of het woord dat in stukjes is gehakt.</p><p><b>Voorbeeld:</b> "Hij verdient zijn brood met brood (6)" is BAKKER.</p><p>Tik op een vakje om te beginnen. Tik nog eens op hetzelfde vakje om te wisselen tussen horizontaal en verticaal.</p><p><b>Tip</b> laat zien hoe de grap werkt, zonder het antwoord. <b>Letter</b> en <b>Woord</b> vullen in. Na het oplossen ziet u bij elk woord de uitleg.</p><p><b>Filippine:</b> de antwoorden staan onder elkaar. De gekleurde kolom vormt samen het oplossingswoord. Gelijke cijfers zijn gelijke letters: vult u een letter in, dan verschijnt hij vanzelf in alle vakjes met hetzelfde cijfer.</p></div>';
   }
 
   /* ---------- invoer ---------- */
@@ -303,20 +352,23 @@ dialog textarea{width:100%;min-height:90px;border:1.5px solid var(--line);border
     var g = st(), p = P(); if (g.done || !cur.sel) return;
     var w = curWord(); if (!w) return;
     if (ch === 'BS') {
-      if (g.f[cur.sel] && !(g.rev || {})[cur.sel]) { delete g.f[cur.sel]; }
-      else { var i = w.cells.indexOf(cur.sel); if (i > 0) { cur.sel = w.cells[i - 1]; if (!(g.rev || {})[cur.sel]) delete g.f[cur.sel]; } }
+      if (g.f[cur.sel] && !(g.rev || {})[cur.sel]) { delete g.f[cur.sel]; link(p, g, cur.sel, null); }
+      else { var i = w.cells.indexOf(cur.sel); if (i > 0) { cur.sel = w.cells[i - 1]; if (!(g.rev || {})[cur.sel]) { delete g.f[cur.sel]; link(p, g, cur.sel, null); } } }
       cur.checked = false; save(); render(); return;
     }
     if ((g.rev || {})[cur.sel] && g.f[cur.sel] === p.grid[cur.sel]) { /* onthulde letter: niet overschrijven, wel doorschuiven */ }
-    else g.f[cur.sel] = ch;
+    else { g.f[cur.sel] = ch; link(p, g, cur.sel, ch); }
     cur.checked = false;
     var idx = w.cells.indexOf(cur.sel);
     if (idx < w.cells.length - 1) cur.sel = w.cells[idx + 1];
     afterChange(w);
   }
+  /* filippine: zelfde cijfer = zelfde letter, dus overal meteen invullen */
+  function link(p, g, k, ch) { if (p.type !== 'fili' || !p.nums[k]) return; Object.keys(p.nums).forEach(function (x) { if (x === k || p.nums[x] !== p.nums[k] || ((g.rev || {})[x] && g.f[x] === p.grid[x])) return; if (ch) g.f[x] = ch; else delete g.f[x]; }); }
   function afterChange(w) {
     var g = st(), p = P();
     if (w && wordRight(w, g) && g.sol.indexOf(w.id) < 0) { g.sol.push(w.id); toast('Aha! ' + w.ans, w.why, 5200); }
+    p.words.forEach(function (x) { if (x !== w && wordRight(x, g) && g.sol.indexOf(x.id) < 0) g.sol.push(x.id); });
     if (p.words.every(function (x) { return wordRight(x, g); })) { g.done = true; g.on = g.on || (cur.iso === todayIso() ? cur.iso : 'archief'); if (cur.iso === todayIso()) g.on = cur.iso; confetti(); }
     else if (w && wordRight(w, g)) { var nx = nextOpen(w); if (nx) { cur.dir = nx.dir; cur.sel = firstOpen(nx, g); } }
     else if (w && wordFilled(w, g) && !wordRight(w, g)) { /* niets: net als op papier */ }
@@ -342,15 +394,16 @@ dialog textarea{width:100%;min-height:90px;border:1.5px solid var(--line);border
     var a = t.dataset.a, cw = curWord();
     switch (a) {
       case 'today': cur.iso = todayIso(); cur.view = 'play'; cur.sel = null; break;
+      case 'mode': cur.mode = t.dataset.m === 'fili' ? 'fili' : 'crypto'; S.mode = cur.mode; save(); if (cur.view === 'stats') cur.view = 'play'; if (cur.view === 'play') cur.iso = todayIso(); cur.sel = null; cur.checked = false; break;
       case 'archief': cur.view = 'archief'; break;
       case 'stats': cur.view = 'stats'; break;
       case 'open': cur.iso = t.dataset.iso; cur.view = 'play'; cur.sel = null; cur.checked = false; window.scrollTo(0, 0); break;
-      case 'dir': { var o = cur.dir === 'h' ? 'v' : 'h'; if (cur.sel && wordAt(cur.sel, o)) cur.dir = o; break; }
+      case 'dir': if (cur.mode === 'fili') return; { var o = cur.dir === 'h' ? 'v' : 'h'; if (cur.sel && wordAt(cur.sel, o)) cur.dir = o; break; }
       case 'nextw': stepWord(false); return;
       case 'prevw': stepWord(true); return;
-      case 'tip': if (!cw) return; g.h++; save(); toast('Tip bij ' + cw.num + (cw.dir === 'h' ? ' horizontaal' : ' verticaal'), mask(cw), 8000); render(); return;
-      case 'letter': { if (!cur.sel) return; p = P(); if (g.f[cur.sel] === p.grid[cur.sel]) { var open = cw.cells.find(function (k) { return g.f[k] !== p.grid[k]; }); if (!open) return; cur.sel = open; } g.f[cur.sel] = p.grid[cur.sel]; g.rev = g.rev || {}; g.rev[cur.sel] = 1; g.h++; afterChange(cw); return; }
-      case 'woord': { if (!cw) return; p = P(); g.rev = g.rev || {}; cw.cells.forEach(function (k) { if (g.f[k] !== p.grid[k]) { g.f[k] = p.grid[k]; g.rev[k] = 1; } }); g.h += 2; afterChange(cw); return; }
+      case 'tip': if (!cw) return; g.h++; save(); toast('Tip bij ' + (cw.label || cw.num + (cw.dir === 'h' ? ' horizontaal' : ' verticaal')), mask(cw), 8000); render(); return;
+      case 'letter': { if (!cur.sel) return; p = P(); if (g.f[cur.sel] === p.grid[cur.sel]) { var open = cw.cells.find(function (k) { return g.f[k] !== p.grid[k]; }); if (!open) return; cur.sel = open; } g.f[cur.sel] = p.grid[cur.sel]; link(p, g, cur.sel, p.grid[cur.sel]); g.rev = g.rev || {}; g.rev[cur.sel] = 1; g.h++; afterChange(cw); return; }
+      case 'woord': { if (!cw) return; p = P(); g.rev = g.rev || {}; cw.cells.forEach(function (k) { if (g.f[k] !== p.grid[k]) { g.f[k] = p.grid[k]; link(p, g, k, p.grid[k]); g.rev[k] = 1; } }); g.h += 2; afterChange(cw); return; }
       case 'check': { p = P(); var wrong = Object.keys(g.f).filter(function (k) { return g.f[k] !== p.grid[k]; }).length; cur.checked = true; toast(wrong ? 'Controle' : 'Alles klopt tot nu toe', wrong ? wrong + (wrong === 1 ? ' letter klopt' : ' letters kloppen') + ' nog niet. Die staan nu in het rood.' : 'Ga zo door.', 3500); break; }
       case 'meld': if (!cw) return; meldDialog(cw); return;
       case 'settings': settingsDialog(); return;
@@ -377,7 +430,7 @@ dialog textarea{width:100%;min-height:90px;border:1.5px solid var(--line);border
 
   /* ---------- meldingen en instellingen ---------- */
   var meldW = null;
-  function meldDialog(w) { meldW = w; var d = $('#dlg'); d.innerHTML = '<h2>Klopt deze niet?</h2><p><b>' + w.num + (w.dir === 'h' ? ' horizontaal' : ' verticaal') + ':</b> ' + esc(w.clue) + ' (' + w.ans.length + ')</p><p>Wat is er mis? Bijvoorbeeld: te makkelijk, te vaag, of het antwoord klopt niet. Het antwoord wordt niet getoond.</p><textarea id="meldtxt" maxlength="400" placeholder="Mijn opmerking…"></textarea><div class="row"><button class="btn" data-a="send">Versturen</button><button class="btn ghost" data-a="close">Annuleren</button></div>'; d.showModal(); }
+  function meldDialog(w) { meldW = w; var d = $('#dlg'); d.innerHTML = '<h2>Klopt deze niet?</h2><p><b>' + (w.label || w.num + (w.dir === 'h' ? ' horizontaal' : ' verticaal')) + ':</b> ' + esc(w.clue) + ' (' + w.ans.length + ')</p><p>Wat is er mis? Bijvoorbeeld: te makkelijk, te vaag, of het antwoord klopt niet. Het antwoord wordt niet getoond.</p><textarea id="meldtxt" maxlength="400" placeholder="Mijn opmerking…"></textarea><div class="row"><button class="btn" data-a="send">Versturen</button><button class="btn ghost" data-a="close">Annuleren</button></div>'; d.showModal(); }
   function sendMeld() {
     var note = ($('#meldtxt').value || '').slice(0, 400), body = { iso: cur.iso, ans: meldW.ans, clue: meldW.clue, note: note, at: new Date().toISOString() };
     S.meld = (S.meld || []).concat(body).slice(-50); save();
