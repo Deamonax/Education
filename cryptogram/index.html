@@ -396,6 +396,8 @@ dialog textarea{width:100%;min-height:90px;border:1.5px solid var(--line);border
   /* na middernacht: de nieuwe puzzel laten zien als de app weer open gaat */
   document.addEventListener('visibilitychange', function () { if (!document.hidden && cur.view === 'play' && cur.iso !== todayIso() && S.d[cur.iso] && S.d[cur.iso].done) { cur.iso = todayIso(); cur.sel = null; render(); } });
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () { });
+  /* Netlify zet rechtsonder een eigen knopje: houd het toetsenbord daarboven */
+  if (/netlify\.app$/.test(location.hostname)) document.getElementById('dock').style.paddingBottom = 'calc(58px + env(safe-area-inset-bottom))';
   window.__cg = { puzzle: puzzle, S: function () { return S; }, cur: cur, render: render };
   render();
   if (!S.seenHelp) { S.seenHelp = true; save(); setTimeout(function () { toast('Welkom!', 'Tik op een vakje of een omschrijving om te beginnen. Elke omschrijving is een woordgrap.', 7000); }, 600); }
