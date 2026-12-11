@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1e3a5f">
+<meta name="description" content="Elke dag een nieuw Nederlands cryptogram, groot en goed leesbaar.">
+<title>Het Dagcryptogram</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cryptogram">
+<style>
+:root{--paper:#f7f3ea;--ink:#1b1b1b;--muted:#5e5a52;--line:#d9d1c1;--card:#fffdf8;--blue:#1e3a5f;--blue2:#2f5d8c;--sel:#ffd86b;--word:#dbe8f6;--good:#2e7d4f;--goodbg:#e3f3e8;--bad:#b3261e;--cell:44px;--fs:19px}
+body.big{--fs:22px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:var(--fs);line-height:1.45}
+button{font:inherit;color:inherit;cursor:pointer}
+h1,h2,.serif{font-family:Georgia,"Times New Roman",serif}
+.wrap{max-width:1180px;margin:0 auto;padding:12px 16px 300px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0 10px;border-bottom:3px double var(--ink);margin-bottom:12px}
+.brand{background:none;border:0;padding:0;text-align:left}
+.brand h1{margin:0;font-size:28px;letter-spacing:.01em}
+.brand small{display:block;color:var(--muted);font-size:15px}
+.tbtns{display:flex;gap:6px}
+.ib{border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:8px 12px;font-size:16px;font-weight:600;min-height:44px}
+.ib.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.meta{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:0 0 12px;font-size:17px;color:var(--muted)}
+.meta b{color:var(--ink)}
+.stars{color:#c48a12;letter-spacing:2px}
+.layout{display:grid;grid-template-columns:auto minmax(380px,1fr);gap:22px;align-items:start}
+@media (max-width:860px){.layout{grid-template-columns:1fr}}
+@media (max-height:860px) and (min-width:861px){.k{height:46px}.helpers button{min-height:40px;padding:6px}.cur{min-height:44px;padding:2px 6px 6px}}
+@media (max-width:560px){.brand h1{font-size:21px}.brand small{display:none}.ib{padding:6px 9px;font-size:14px;min-height:40px}.wrap{padding:8px 10px}.meta{font-size:15px;gap:4px 12px}.helpers button{min-width:60px;font-size:15px}}
+.gridbox{justify-self:center;max-width:100%;overflow:auto;padding:3px}
+.grid{display:grid;gap:0;touch-action:manipulation;user-select:none}
+.c{width:var(--cell);height:var(--cell);position:relative}
+.c.l{background:#fff;border:1.5px solid #333;margin:-.75px;display:grid;place-items:center;font-weight:700;font-size:calc(var(--cell)*.58);text-transform:uppercase;cursor:pointer}
+.c.l .n{position:absolute;left:2px;top:0;font-size:calc(var(--cell)*.25);font-weight:600;line-height:1.1;color:#333}
+.c.l.w{background:var(--word)}
+.c.l.s{background:var(--sel)}
+.c.l.ok{color:var(--blue2)}
+.c.l.bad{color:var(--bad);background:#fde4e1}
+.c.l.rev{color:#8a6d1a}
+.done .c.l{background:#fff;color:var(--good)}
+.clues{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:560px){.clues{grid-template-columns:1fr}}
+.clues h2{font-size:22px;margin:0 0 6px;border-bottom:1.5px solid var(--ink)}
+.cl{display:flex;gap:8px;width:100%;text-align:left;border:0;background:none;padding:8px 8px;border-radius:10px;font-size:var(--fs);line-height:1.35}
+.cl b{min-width:26px}
+.cl.on{background:var(--word)}
+.cl.solved{color:var(--muted)}
+.cl.solved span.t{text-decoration:line-through;text-decoration-color:#9a9284}
+.cl .len{color:var(--muted);white-space:nowrap}
+.dock{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:2px solid var(--ink);padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:10;box-shadow:0 -6px 20px rgba(0,0,0,.08)}
+.dock .in{max-width:900px;margin:0 auto}
+.cur{display:flex;gap:8px;align-items:center;min-height:54px;padding:4px 6px 8px}
+.cur .arrow{border:0;background:#eee6d6;border-radius:10px;width:44px;height:44px;flex:none;font-size:22px}
+.cur .txt{flex:1;font-size:calc(var(--fs) + 1px);line-height:1.3}
+.cur .txt b{color:var(--blue)}
+.helpers{display:flex;gap:6px;flex-wrap:wrap;padding:0 4px 8px}
+.helpers button{flex:1;min-width:88px;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:9px 6px;font-size:16px;font-weight:600;min-height:46px}
+.kb{display:grid;gap:6px}
+.kr{display:flex;gap:5px;justify-content:center}
+.k{flex:1;max-width:64px;height:52px;border:0;border-radius:10px;background:#e9e2d2;font-size:22px;font-weight:700;box-shadow:0 2px 0 #c9bfa9}
+.k:active{transform:translateY(2px);box-shadow:none}
+.k.wide{max-width:110px;flex:1.6;font-size:18px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--dockh,300px) + 10px);background:var(--blue);color:#fff;padding:12px 18px;border-radius:14px;max-width:min(620px,calc(100% - 24px));font-size:18px;box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:20;opacity:0;pointer-events:none;transition:opacity .25s}
+.toast.show{opacity:1;pointer-events:auto}
+.toast b{display:block;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:#ffd86b}
+.panel{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:14px}
+.panel h2{margin:0 0 8px;font-size:24px}
+.win{text-align:center;background:var(--goodbg);border-color:#b8dcc4}
+.win .big{font-size:44px;font-family:Georgia,serif;margin:4px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.btn{border:0;border-radius:14px;background:var(--blue);color:#fff;font-weight:700;padding:13px 20px;min-height:52px;font-size:18px}
+.btn.ghost{background:#fff;color:var(--blue);border:1.5px solid var(--blue2)}
+.arch{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.arch button{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px;text-align:left;font-size:16px}
+.arch button.done{background:var(--goodbg);border-color:#b8dcc4}
+.arch button.today{outline:3px solid var(--sel)}
+.arch small{display:block;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}
+.stats div{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:10px 4px}
+.stats b{display:block;font-size:28px;font-family:Georgia,serif}
+.stats span{font-size:14px;color:var(--muted)}
+.expl{margin:6px 0 0;padding:0;list-style:none}
+.expl li{padding:8px 0;border-top:1px solid var(--line)}
+.expl li:first-child{border-top:0}
+.expl b{color:var(--blue)}
+dialog{border:0;border-radius:18px;max-width:min(560px,calc(100% - 24px));width:100%;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.3);background:var(--card)}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+dialog h2{margin:0 0 10px}
+dialog textarea{width:100%;min-height:90px;border:1.5px solid var(--line);border-radius:12px;padding:10px;font:inherit}
+.setrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.howto p{margin:6px 0}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:30;overflow:hidden}
+.confetti i{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div class="dock" id="dock"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<dialog id="dlg"></dialog>
+<script src="omschrijvingen.js"></script>
+<script>
+(function () {
+  'use strict';
+  var BANK = window.CRYPTO_BANK, KEY = 'dagcryptogram-v1', START = Date.UTC(2026, 11, 1);
+  var $ = function (s) { return document.querySelector(s); };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var DAGEN = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'], MAANDEN = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+
+  /* ---------- opslag ---------- */
+  var S = { d: {}, set: { big: false, timer: true }, seenHelp: false };
+  try { var raw = JSON.parse(localStorage.getItem(KEY) || 'null'); if (raw && raw.d) S = Object.assign(S, raw); } catch (e) { }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
+
+  /* ---------- datum ---------- */
+  function isoLocal(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function todayIso() { return isoLocal(new Date()); }
+  function dayIndex(iso) { var p = iso.split('-'); return Math.round((Date.UTC(+p[0], +p[1] - 1, +p[2]) - START) / 864e5); }
+  function weekday(iso) { var p = iso.split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay(); }
+  function nice(iso) { var p = iso.split('-'); return DAGEN[weekday(iso)] + ' ' + (+p[2]) + ' ' + MAANDEN[+p[1] - 1]; }
+
+  /* ---------- puzzel van de dag ---------- */
+  function rng(seed) { return function () { seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function shuffled(a, r) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+  /* maandag rustig, zaterdag pittig: [makkelijk, gemiddeld, moeilijk] */
+  var MIX = { 0: [5, 6, 1], 1: [7, 5, 0], 2: [6, 5, 1], 3: [5, 6, 1], 4: [4, 7, 1], 5: [4, 6, 2], 6: [3, 6, 3] };
+  var STARS = { 0: 2, 1: 1, 2: 1, 3: 2, 4: 2, 5: 3, 6: 3 };
+  var POOLS = [1, 2, 3].map(function (d, k) { return shuffled(BANK.filter(function (b) { return b[3] === d; }), rng(20261201 + k * 977)); });
+  function isoAdd(iso, n) { var p = iso.split('-'), d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n)); return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2); }
+
+  var MAXD = 15;
+  function layout(words, r) {
+    var cells = {}, placed = [], minR = 0, maxR = 0, minC = 0, maxC = 0;
+    function at(rr, cc) { return cells[rr + ',' + cc]; }
+    function fits(w, rr, cc, dir) {
+      var dr = dir === 'v' ? 1 : 0, dc = dir === 'h' ? 1 : 0, cross = 0;
+      if (at(rr - dr, cc - dc) || at(rr + dr * w.length, cc + dc * w.length)) return -1;
+      var nr0 = Math.min(minR, rr), nr1 = Math.max(maxR, rr + dr * (w.length - 1)), nc0 = Math.min(minC, cc), nc1 = Math.max(maxC, cc + dc * (w.length - 1));
+      if (nr1 - nr0 + 1 > MAXD || nc1 - nc0 + 1 > MAXD) return -1;
+      for (var i = 0; i < w.length; i++) {
+        var R = rr + dr * i, C = cc + dc * i, cur = at(R, C);
+        if (cur) { if (cur.ch !== w[i] || cur[dir]) return -1; cross++; }
+        else if (at(R + dc, C + dr) || at(R - dc, C - dr)) return -1;
+      }
+      return cross;
+    }
+    function put(item, rr, cc, dir) {
+      var w = item[0], dr = dir === 'v' ? 1 : 0, dc = dir === 'h' ? 1 : 0;
+      for (var i = 0; i < w.length; i++) { var k = (rr + dr * i) + ',' + (cc + dc * i), cell = cells[k] || (cells[k] = { ch: w[i] }); cell[dir] = true; }
+      placed.push({ item: item, r: rr, c: cc, dir: dir });
+      minR = Math.min(minR, rr); maxR = Math.max(maxR, rr + dr * (w.length - 1)); minC = Math.min(minC, cc); maxC = Math.max(maxC, cc + dc * (w.length - 1));
+    }
+    words.forEach(function (item, idx) {
+      var w = item[0];
+      if (!placed.length) { put(item, 0, 0, 'h'); return; }
+      var best = null;
+      Object.keys(cells).forEach(function (k) {
+        var cell = cells[k], p = k.split(',').map(Number);
+        for (var i = 0; i < w.length; i++) {
+          if (w[i] !== cell.ch) continue;
+          ['h', 'v'].forEach(function (dir) {
+            if (cell[dir]) return;
+            var rr = dir === 'v' ? p[0] - i : p[0], cc = dir === 'h' ? p[1] - i : p[1], x = fits(w, rr, cc, dir);
+            if (x < 1) return;
+            var area = (Math.max(maxR, rr + (dir === 'v' ? w.length - 1 : 0)) - Math.min(minR, rr) + 1) * (Math.max(maxC, cc + (dir === 'h' ? w.length - 1 : 0)) - Math.min(minC, cc) + 1);
+            var score = x * 40 - area * .4 + r() * 6;
+            if (!best || score > best.s) best = { s: score, r: rr, c: cc, dir: dir };
+          });
+        }
+      });
+      if (best) put(item, best.r, best.c, best.dir);
+    });
+    return { placed: placed, cells: cells, minR: minR, minC: minC, rows: maxR - minR + 1, cols: maxC - minC + 1 };
+  }
+  /* Elke dag pakt nieuwe woorden uit de drie stapels. Woorden die niet in het rooster pasten, schuiven door naar de volgende dag.
+     Zo komt geen woord terug voordat de hele stapel op is. Alles hangt alleen af van de datum: elk apparaat krijgt dezelfde puzzel. */
+  var CKEY = 'dagcryptogram-seq-v1', TARGET = 12, memo = {};
+  var seq = (function () { try { var c = JSON.parse(localStorage.getItem(CKEY) || 'null'); if (c && c.n === BANK.length) return c; } catch (e) { } return { n: BANK.length, D: -1, st: null }; })();
+  var IDX = {}; BANK.forEach(function (b, i) { IDX[b[0]] = i; });
+  function buildDay(D, state) {
+    var iso = isoAdd('2026-12-01', D), mix = MIX[weekday(iso)], ptr = state.ptr.slice(), cand = state.carry.map(function (i) { return BANK[i]; });
+    mix.forEach(function (n, k) { var P = POOLS[k]; for (var j = 0; j < n + 1; j++) cand.push(P[(ptr[k] + j) % P.length]); ptr[k] += n + 1; });
+    var seen = {}; cand = cand.filter(function (b) { if (seen[b[0]]) return false; seen[b[0]] = 1; return true; });
+    var r = rng(D * 7919 + 17), best = null;
+    for (var t = 0; t < 24; t++) {
+      var list = state.carry.length && t % 2 === 0 ? cand.slice() : shuffled(cand, r).sort(function (a, b) { return b[0].length - a[0].length + (r() - .5) * 6; });
+      var L = layout(list, r);
+      if (L.placed.length > TARGET) L = layout(L.placed.slice(0, TARGET).map(function (p) { return p.item; }), r);
+      var crosses = Object.keys(L.cells).filter(function (k) { return L.cells[k].h && L.cells[k].v; }).length;
+      var sc = Math.min(L.placed.length, TARGET) * 100 + crosses * 8 - L.rows * L.cols * .15;
+      if (!best || sc > best.sc) best = { sc: sc, L: L };
+    }
+    var used = {}; best.L.placed.forEach(function (p) { used[p.item[0]] = 1; });
+    var carry = cand.filter(function (b) { return !used[b[0]]; }).map(function (b) { return IDX[b[0]]; }).slice(0, 8);
+    return { L: best.L, next: { ptr: ptr, carry: carry } };
+  }
+  function puzzle(iso) {
+    if (memo[iso]) return memo[iso];
+    var D = Math.max(0, dayIndex(iso)), st0, from;
+    if (seq.D >= 0 && seq.D < D && seq.st) { st0 = seq.st; from = seq.D + 1; } else { st0 = { ptr: [0, 0, 0], carry: [] }; from = 0; }
+    var res = null;
+    for (var d = from; d <= D; d++) { res = buildDay(d, st0); if (d < D) st0 = res.next; }
+    if (D - 1 > seq.D) { seq = { n: BANK.length, D: D - 1, st: st0 }; try { localStorage.setItem(CKEY, JSON.stringify(seq)); } catch (e) { } }
+    var L = res.L, starts = {};
+    L.placed.forEach(function (p) { p.r -= L.minR; p.c -= L.minC; starts[p.r + ',' + p.c] = 1; });
+    var nums = {}, n = 0;
+    for (var rr = 0; rr < L.rows; rr++) for (var cc = 0; cc < L.cols; cc++) if (starts[rr + ',' + cc]) nums[rr + ',' + cc] = ++n;
+    var grid = {}, words = L.placed.map(function (p) {
+      var w = p.item[0], cellsW = [];
+      for (var i = 0; i < w.length; i++) { var R = p.r + (p.dir === 'v' ? i : 0), C = p.c + (p.dir === 'h' ? i : 0), k = R + ',' + C; grid[k] = w[i]; cellsW.push(k); }
+      return { ans: w, clue: p.item[1], why: p.item[2], d: p.item[3], dir: p.dir, num: nums[p.r + ',' + p.c], cells: cellsW, id: p.dir + nums[p.r + ',' + p.c] };
+    }).sort(function (a, b) { return a.num - b.num || (a.dir === 'h' ? -1 : 1); });
+    return (memo[iso] = { iso: iso, rows: L.rows, cols: L.cols, grid: grid, nums: nums, words: words, stars: STARS[weekday(iso)] });
+  }
+
+  /* ---------- spelstaat ---------- */
+  var cur = { iso: todayIso(), sel: null, dir: 'h', view: 'play', checked: false };
+  function st(iso) { iso = iso || cur.iso; return S.d[iso] || (S.d[iso] = { f: {}, h: 0, t: 0, done: false, sol: [] }); }
+  function P() { return puzzle(cur.iso); }
+  function wordAt(k, dir) { return P().words.find(function (w) { return w.dir === dir && w.cells.indexOf(k) >= 0; }); }
+  function curWord() { if (!cur.sel) return null; return wordAt(cur.sel, cur.dir) || wordAt(cur.sel, cur.dir === 'h' ? 'v' : 'h'); }
+  function wordFilled(w, g) { return w.cells.every(function (k) { return g.f[k]; }); }
+  function wordRight(w, g) { return w.cells.every(function (k) { return g.f[k] === P().grid[k]; }); }
+  function select(k, dir) { cur.sel = k; if (dir) cur.dir = dir; if (!wordAt(k, cur.dir)) cur.dir = cur.dir === 'h' ? 'v' : 'h'; }
+  function firstOpen(w, g) { return w.cells.find(function (k) { return !g.f[k]; }) || w.cells[0]; }
+
+  /* ---------- weergave ---------- */
+  function render() {
+    document.body.classList.toggle('big', !!S.set.big);
+    var app = $('#app');
+    if (cur.view === 'archief') { app.innerHTML = head() + archiefView(); $('#dock').innerHTML = ''; $('#dock').style.display = 'none'; return; }
+    if (cur.view === 'stats') { app.innerHTML = head() + statsView(); $('#dock').style.display = 'none'; return; }
+    var p = P(), g = st();
+    if (!cur.sel) { var w0 = p.words.find(function (w) { return !wordRight(w, g); }) || p.words[0]; cur.dir = w0.dir; cur.sel = firstOpen(w0, g); }
+    var cw = curWord(), wide = window.innerWidth > 860, availW = wide ? Math.min(window.innerWidth, 1180) - 32 - 380 - 22 : window.innerWidth - 32, availH = window.innerHeight - dockH - (wide ? 165 : 140);
+    var cellPx = Math.max(22, Math.min(56, Math.floor(Math.min(availW / p.cols, availH / p.rows))));
+    document.documentElement.style.setProperty('--cell', cellPx + 'px');
+    var html = head() + '<div class="meta"><span><b>' + cap(nice(cur.iso)) + '</b></span><span class="stars" title="Moeilijkheid">' + '★★★'.slice(0, p.stars) + '<span style="color:#d8cfbd">' + '★★★'.slice(p.stars) + '</span></span><span>' + p.words.length + ' woorden</span>' + (S.set.timer ? '<span id="clock">' + fmt(g.t) + '</span>' : '') + (g.h ? '<span>' + g.h + ' keer hulp</span>' : '') + '</div>';
+    if (g.done) html += winView(p, g);
+    html += '<div class="layout"><div class="gridbox"><div class="grid' + (g.done ? ' done' : '') + '" style="grid-template-columns:repeat(' + p.cols + ',var(--cell))">';
+    for (var r = 0; r < p.rows; r++) for (var c = 0; c < p.cols; c++) {
+      var k = r + ',' + c;
+      if (!p.grid[k]) { html += '<div class="c"></div>'; continue; }
+      var cls = 'c l' + (cw && cw.cells.indexOf(k) >= 0 ? ' w' : '') + (k === cur.sel && !g.done ? ' s' : '') + (cur.checked && g.f[k] && g.f[k] !== p.grid[k] ? ' bad' : '') + ((g.rev || {})[k] ? ' rev' : '');
+      html += '<div class="' + cls + '" data-k="' + k + '">' + (p.nums[k] ? '<span class="n">' + p.nums[k] + '</span>' : '') + (g.f[k] || '') + '</div>';
+    }
+    html += '</div></div><div class="clues">' + [['h', 'Horizontaal'], ['v', 'Verticaal']].map(function (d) {
+      return '<div><h2>' + d[1] + '</h2>' + p.words.filter(function (w) { return w.dir === d[0]; }).map(function (w) { var solved = wordRight(w, g); return '<button class="cl' + (cw === w ? ' on' : '') + (solved ? ' solved' : '') + '" data-w="' + w.id + '"><b>' + w.num + '</b><span><span class="t">' + esc(w.clue) + '</span> <span class="len">(' + w.ans.length + ')</span></span></button>'; }).join('') + '</div>';
+    }).join('') + '</div></div>';
+    if (g.done) html += explView(p);
+    app.innerHTML = html;
+    dock(p, g, cw);
+  }
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function fmt(s) { s = s | 0; return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+  function head() {
+    return '<header class="top"><button class="brand" data-a="today"><h1>Het Dagcryptogram</h1><small>Elke dag een nieuwe puzzel</small></button><div class="tbtns"><button class="ib' + (cur.view === 'archief' ? ' on' : '') + '" data-a="archief">Archief</button><button class="ib' + (cur.view === 'stats' ? ' on' : '') + '" data-a="stats">Mijn reeks</button><button class="ib" data-a="settings" aria-label="Instellingen">Aa</button></div></header>';
+  }
+  function dock(p, g, cw) {
+    var d = $('#dock'); d.style.display = '';
+    if (g.done) { d.innerHTML = '<div class="in"><div class="row"><button class="btn" data-a="archief">Andere puzzel uit het archief</button><button class="btn ghost" data-a="stats">Mijn reeks</button></div></div>'; setDockH(); return; }
+    var rows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
+    d.innerHTML = '<div class="in"><div class="cur"><button class="arrow" data-a="prevw" aria-label="Vorige omschrijving">‹</button><div class="txt">' + (cw ? '<b>' + cw.num + ' ' + (cw.dir === 'h' ? 'horizontaal' : 'verticaal') + ':</b> ' + esc(cw.clue) + ' (' + cw.ans.length + ')' : '') + '</div><button class="arrow" data-a="nextw" aria-label="Volgende omschrijving">›</button></div>' +
+      '<div class="helpers"><button data-a="tip">Tip</button><button data-a="letter">Letter</button><button data-a="woord">Woord</button><button data-a="check">Controleer</button><button data-a="meld">Klopt niet?</button></div>' +
+      '<div class="kb">' + rows.map(function (r, i) { return '<div class="kr">' + (i === 2 ? '<button class="k wide" data-a="dir">⇅ Draai</button>' : '') + r.split('').map(function (ch) { return '<button class="k" data-key="' + ch + '">' + ch + '</button>'; }).join('') + (i === 2 ? '<button class="k wide" data-key="BS" aria-label="Wissen">⌫</button>' : '') + '</div>'; }).join('') + '</div></div>';
+    setDockH();
+  }
+  var dockH = 300;
+  function setDockH() { var h = $('#dock').offsetHeight; if (Math.abs(h - dockH) > 20 && h > 60) { dockH = h; setTimeout(render, 0); } dockH = h || dockH; document.documentElement.style.setProperty('--dockh', h + 'px'); $('#app').style.paddingBottom = (h + 24) + 'px'; }
+  function winView(p, g) {
+    return '<div class="panel win"><h2 class="serif">Opgelost!</h2><div class="big">' + (S.set.timer ? fmt(g.t) : '★') + '</div><p>' + (g.h ? 'Met ' + g.h + ' keer hulp.' : 'Helemaal zonder hulp. Knap!') + ' Uw reeks: <b>' + streak().cur + (streak().cur === 1 ? ' dag' : ' dagen') + '</b>.</p><p class="serif" style="color:var(--muted)">Morgen staat er weer een nieuwe klaar.</p></div>';
+  }
+  function explView(p) { return '<div class="panel" style="margin-top:18px"><h2>Zo zat het</h2><ul class="expl">' + p.words.map(function (w) { return '<li><b>' + w.num + (w.dir === 'h' ? ' hor.' : ' vert.') + ' ' + w.ans + '</b>: ' + esc(w.clue) + '<br><span style="color:var(--muted)">' + esc(w.why) + '</span></li>'; }).join('') + '</ul></div>'; }
+  function archiefView() {
+    var t = todayIso(), out = [];
+    for (var i = 0; i < 60; i++) { var iso = isoAdd(t, -i); if (dayIndex(iso) < 0) break; out.push(iso); }
+    return '<div class="panel"><h2>Archief</h2><p>Gemist of nog eens doen? Kies een dag.</p><div class="arch">' + out.map(function (iso) { var g = S.d[iso], w = weekday(iso); return '<button data-a="open" data-iso="' + iso + '" class="' + (g && g.done ? 'done' : '') + (iso === t ? ' today' : '') + '">' + cap(nice(iso)) + '<small>' + '★★★'.slice(0, STARS[w]) + ' · ' + (g && g.done ? 'opgelost' : g && Object.keys(g.f).length ? 'bezig' : 'nog niet gedaan') + '</small></button>'; }).join('') + '</div></div>';
+  }
+  function streak() {
+    var t = todayIso(), c = 0, best = 0, run = 0, i;
+    for (i = S.d[t] && S.d[t].done ? 0 : 1; i < 400; i++) { var iso = isoAdd(t, -i); if (S.d[iso] && S.d[iso].done && S.d[iso].on === iso) c++; else break; }
+    var days = Object.keys(S.d).sort();
+    days.forEach(function (iso, j) { var g = S.d[iso]; if (g.done && g.on === iso) { run = (j && days[j - 1] === isoAdd(iso, -1) && S.d[days[j - 1]].done && S.d[days[j - 1]].on === days[j - 1]) ? run + 1 : 1; best = Math.max(best, run); } });
+    return { cur: c, best: Math.max(best, c) };
+  }
+  function statsView() {
+    var done = Object.keys(S.d).filter(function (k) { return S.d[k].done; }), s = streak(), noHelp = done.filter(function (k) { return !S.d[k].h; }).length;
+    var avg = done.length ? done.reduce(function (a, k) { return a + S.d[k].t; }, 0) / done.length : 0;
+    return '<div class="panel"><h2>Mijn reeks</h2><div class="stats"><div><b>' + s.cur + '</b><span>dagen op rij</span></div><div><b>' + s.best + '</b><span>langste reeks</span></div><div><b>' + done.length + '</b><span>opgelost</span></div><div><b>' + noHelp + '</b><span>zonder hulp</span></div></div>' + (done.length ? '<p style="margin-top:12px">Gemiddelde tijd: <b>' + fmt(avg) + '</b></p>' : '') + '<p style="color:var(--muted)">De reeks telt als u de puzzel op de dag zelf oplost.</p></div>' +
+      '<div class="panel howto"><h2>Zo werkt een cryptogram</h2><p>Elke omschrijving is een woordgrap. Lees hem niet alleen zoals het er staat, maar zoek de dubbele betekenis, de uitdrukking of het woord dat in stukjes is gehakt.</p><p><b>Voorbeeld:</b> "Hij verdient zijn brood met brood (6)" is BAKKER.</p><p>Tik op een vakje om te beginnen. Tik nog eens op hetzelfde vakje om te wisselen tussen horizontaal en verticaal.</p><p><b>Tip</b> laat zien hoe de grap werkt, zonder het antwoord. <b>Letter</b> en <b>Woord</b> vullen in. Na het oplossen ziet u bij elk woord de uitleg.</p></div>';
+  }
+
+  /* ---------- invoer ---------- */
+  function typeKey(ch) {
+    var g = st(), p = P(); if (g.done || !cur.sel) return;
+    var w = curWord(); if (!w) return;
+    if (ch === 'BS') {
+      if (g.f[cur.sel] && !(g.rev || {})[cur.sel]) { delete g.f[cur.sel]; }
+      else { var i = w.cells.indexOf(cur.sel); if (i > 0) { cur.sel = w.cells[i - 1]; if (!(g.rev || {})[cur.sel]) delete g.f[cur.sel]; } }
+      cur.checked = false; save(); render(); return;
+    }
+    if ((g.rev || {})[cur.sel] && g.f[cur.sel] === p.grid[cur.sel]) { /* onthulde letter: niet overschrijven, wel doorschuiven */ }
+    else g.f[cur.sel] = ch;
+    cur.checked = false;
+    var idx = w.cells.indexOf(cur.sel);
+    if (idx < w.cells.length - 1) cur.sel = w.cells[idx + 1];
+    afterChange(w);
+  }
+  function afterChange(w) {
+    var g = st(), p = P();
+    if (w && wordRight(w, g) && g.sol.indexOf(w.id) < 0) { g.sol.push(w.id); toast('Aha! ' + w.ans, w.why, 5200); }
+    if (p.words.every(function (x) { return wordRight(x, g); })) { g.done = true; g.on = g.on || (cur.iso === todayIso() ? cur.iso : 'archief'); if (cur.iso === todayIso()) g.on = cur.iso; confetti(); }
+    else if (w && wordRight(w, g)) { var nx = nextOpen(w); if (nx) { cur.dir = nx.dir; cur.sel = firstOpen(nx, g); } }
+    else if (w && wordFilled(w, g) && !wordRight(w, g)) { /* niets: net als op papier */ }
+    save(); render();
+  }
+  function nextOpen(w, back) {
+    var p = P(), g = st(), order = p.words.filter(function (x) { return x.dir === 'h'; }).concat(p.words.filter(function (x) { return x.dir === 'v'; })), i = order.indexOf(w);
+    for (var j = 1; j <= order.length; j++) { var x = order[(i + (back ? -j : j) + order.length * 2) % order.length]; if (!wordRight(x, g)) return x; }
+    return null;
+  }
+  function stepWord(back) { var w = curWord(), p = P(), g = st(); var order = p.words.filter(function (x) { return x.dir === 'h'; }).concat(p.words.filter(function (x) { return x.dir === 'v'; })); var i = order.indexOf(w), x = order[(i + (back ? -1 : 1) + order.length) % order.length]; cur.dir = x.dir; cur.sel = firstOpen(x, g); render(); }
+  var tT;
+  function toast(title, body, ms) { var el = $('#toast'); el.innerHTML = '<b>' + esc(title) + '</b>' + esc(body); el.classList.add('show'); clearTimeout(tT); tT = setTimeout(function () { el.classList.remove('show'); }, ms || 3500); }
+  function confetti() { var box = document.createElement('div'), cols = ['#1e3a5f', '#ffd86b', '#2e7d4f', '#c0582a', '#2f5d8c']; box.className = 'confetti'; for (var i = 0; i < 90; i++) { var x = document.createElement('i'); x.style.left = Math.random() * 100 + 'vw'; x.style.background = cols[i % cols.length]; x.style.animationDuration = (2 + Math.random() * 2.5) + 's'; x.style.animationDelay = Math.random() * .8 + 's'; box.appendChild(x); } document.body.appendChild(box); setTimeout(function () { box.remove(); }, 5500); }
+  function mask(w) { var re = new RegExp(w.ans.split('').join('[\\s-]?'), 'ig'); return w.why.replace(re, '…'); }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-k],[data-w],[data-key],[data-a]'); if (!t) return;
+    var g = st(), p;
+    if (t.dataset.k) { if (cur.sel === t.dataset.k) { var other = cur.dir === 'h' ? 'v' : 'h'; if (wordAt(t.dataset.k, other)) cur.dir = other; } else select(t.dataset.k); render(); return; }
+    if (t.dataset.w) { p = P(); var w = p.words.find(function (x) { return x.id === t.dataset.w; }); cur.dir = w.dir; cur.sel = firstOpen(w, g); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    if (t.dataset.key) { typeKey(t.dataset.key); return; }
+    var a = t.dataset.a, cw = curWord();
+    switch (a) {
+      case 'today': cur.iso = todayIso(); cur.view = 'play'; cur.sel = null; break;
+      case 'archief': cur.view = 'archief'; break;
+      case 'stats': cur.view = 'stats'; break;
+      case 'open': cur.iso = t.dataset.iso; cur.view = 'play'; cur.sel = null; cur.checked = false; window.scrollTo(0, 0); break;
+      case 'dir': { var o = cur.dir === 'h' ? 'v' : 'h'; if (cur.sel && wordAt(cur.sel, o)) cur.dir = o; break; }
+      case 'nextw': stepWord(false); return;
+      case 'prevw': stepWord(true); return;
+      case 'tip': if (!cw) return; g.h++; save(); toast('Tip bij ' + cw.num + (cw.dir === 'h' ? ' horizontaal' : ' verticaal'), mask(cw), 8000); render(); return;
+      case 'letter': { if (!cur.sel) return; p = P(); if (g.f[cur.sel] === p.grid[cur.sel]) { var open = cw.cells.find(function (k) { return g.f[k] !== p.grid[k]; }); if (!open) return; cur.sel = open; } g.f[cur.sel] = p.grid[cur.sel]; g.rev = g.rev || {}; g.rev[cur.sel] = 1; g.h++; afterChange(cw); return; }
+      case 'woord': { if (!cw) return; p = P(); g.rev = g.rev || {}; cw.cells.forEach(function (k) { if (g.f[k] !== p.grid[k]) { g.f[k] = p.grid[k]; g.rev[k] = 1; } }); g.h += 2; afterChange(cw); return; }
+      case 'check': { p = P(); var wrong = Object.keys(g.f).filter(function (k) { return g.f[k] !== p.grid[k]; }).length; cur.checked = true; toast(wrong ? 'Controle' : 'Alles klopt tot nu toe', wrong ? wrong + (wrong === 1 ? ' letter klopt' : ' letters kloppen') + ' nog niet. Die staan nu in het rood.' : 'Ga zo door.', 3500); break; }
+      case 'meld': if (!cw) return; meldDialog(cw); return;
+      case 'settings': settingsDialog(); return;
+      case 'set': S.set[t.dataset.k] = !S.set[t.dataset.k]; save(); settingsDialog(); break;
+      case 'close': $('#dlg').close(); return;
+      case 'send': sendMeld(); return;
+      default: return;
+    }
+    render();
+  });
+  document.addEventListener('keydown', function (e) {
+    if ($('#dlg').open || e.metaKey || e.ctrlKey || e.altKey || cur.view !== 'play') return;
+    var k = e.key;
+    if (/^[a-zA-Z]$/.test(k)) { e.preventDefault(); typeKey(k.toUpperCase()); }
+    else if (k === 'Backspace') { e.preventDefault(); typeKey('BS'); }
+    else if (k === 'Tab' || k === 'Enter') { e.preventDefault(); stepWord(e.shiftKey); }
+    else if (/^Arrow/.test(k) && cur.sel) {
+      e.preventDefault(); var p = P(), rc = cur.sel.split(',').map(Number), d = { ArrowUp: [-1, 0, 'v'], ArrowDown: [1, 0, 'v'], ArrowLeft: [0, -1, 'h'], ArrowRight: [0, 1, 'h'] }[k];
+      if (cur.dir !== d[2] && wordAt(cur.sel, d[2])) { cur.dir = d[2]; render(); return; }
+      for (var s = 1; s < 18; s++) { var nk = (rc[0] + d[0] * s) + ',' + (rc[1] + d[1] * s); if (p.grid[nk]) { select(nk, d[2]); break; } if (rc[0] + d[0] * s < 0 || rc[1] + d[1] * s < 0 || rc[0] + d[0] * s >= p.rows || rc[1] + d[1] * s >= p.cols) break; }
+      render();
+    }
+  });
+
+  /* ---------- meldingen en instellingen ---------- */
+  var meldW = null;
+  function meldDialog(w) { meldW = w; var d = $('#dlg'); d.innerHTML = '<h2>Klopt deze niet?</h2><p><b>' + w.num + (w.dir === 'h' ? ' horizontaal' : ' verticaal') + ':</b> ' + esc(w.clue) + ' (' + w.ans.length + ')</p><p>Wat is er mis? Bijvoorbeeld: te makkelijk, te vaag, of het antwoord klopt niet. Het antwoord wordt niet getoond.</p><textarea id="meldtxt" maxlength="400" placeholder="Mijn opmerking…"></textarea><div class="row"><button class="btn" data-a="send">Versturen</button><button class="btn ghost" data-a="close">Annuleren</button></div>'; d.showModal(); }
+  function sendMeld() {
+    var note = ($('#meldtxt').value || '').slice(0, 400), body = { iso: cur.iso, ans: meldW.ans, clue: meldW.clue, note: note, at: new Date().toISOString() };
+    S.meld = (S.meld || []).concat(body).slice(-50); save();
+    fetch('/api/meld', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(function () { });
+    $('#dlg').close(); toast('Bedankt!', 'Uw opmerking is doorgegeven. Zo wordt de puzzel steeds beter.', 3500);
+  }
+  function settingsDialog() {
+    var d = $('#dlg'), row = function (k, label) { return '<div class="setrow"><span>' + label + '</span><button class="ib' + (S.set[k] ? ' on' : '') + '" data-a="set" data-k="' + k + '">' + (S.set[k] ? 'Aan' : 'Uit') + '</button></div>'; };
+    d.innerHTML = '<h2>Instellingen</h2>' + row('big', 'Extra grote letters') + row('timer', 'Klokje tonen') + '<div class="row"><button class="btn" data-a="close">Klaar</button></div>';
+    if (!d.open) d.showModal();
+  }
+
+  /* klokje: alleen als de app zichtbaar is en de puzzel nog niet af */
+  setInterval(function () { if (document.hidden || cur.view !== 'play') return; var g = st(); if (g.done) return; g.t++; if (g.t % 10 === 0) save(); var el = $('#clock'); if (el) el.textContent = fmt(g.t); }, 1000);
+  window.addEventListener('resize', function () { clearTimeout(render.t); render.t = setTimeout(render, 150); });
+  /* na middernacht: de nieuwe puzzel laten zien als de app weer open gaat */
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && cur.view === 'play' && cur.iso !== todayIso() && S.d[cur.iso] && S.d[cur.iso].done) { cur.iso = todayIso(); cur.sel = null; render(); } });
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () { });
+  window.__cg = { puzzle: puzzle, S: function () { return S; }, cur: cur, render: render };
+  render();
+  if (!S.seenHelp) { S.seenHelp = true; save(); setTimeout(function () { toast('Welkom!', 'Tik op een vakje of een omschrijving om te beginnen. Elke omschrijving is een woordgrap.', 7000); }, 600); }
+})();
+</script>
+</body>
+</html>
