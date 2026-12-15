@@ -58,8 +58,7 @@
     function view(p) {
       var u = U();
       if (!u) {
-        if (S.units.length === 1) { st.unit = S.units[0].id; u = S.units[0]; }
-        else return '<section class="card"><h1>' + icon('cap') + ' School</h1><p>Leren voor een toets op school.</p></section>' + S.units.map(function (x) { return '<button class="card go" data-a="s-unit" data-u="' + x.id + '">' + icon('book') + '<div><b>' + esc(x.vak + ': ' + x.title) + '</b><small>' + esc(x.sub) + '</small></div></button>'; }).join('');
+        return '<section class="card"><h1>' + icon('cap') + ' School</h1><p>Oefenen voor school: spelling en leren voor een toets.</p></section>' + (c.spellingCard ? c.spellingCard(p) : '') + S.units.map(function (x) { return '<button class="card go" data-a="s-unit" data-u="' + x.id + '">' + icon('book') + '<div><b>' + esc(x.vak + ': ' + x.title) + '</b><small>' + esc(x.sub) + '</small></div></button>'; }).join('');
       }
       var g = prog(p, u);
       if (st.run) return runView(p, u, g, st.run);
@@ -67,10 +66,11 @@
       if (st.wq) return wordQuizView(p, u, g);
       if (st.tl) return tlGameView(u);
       if (st.text) return textView(p, u, g);
+      var back = '<button class="ghost back" data-a="s-units">' + icon('back') + ' School</button>';
       var tabs = [['leren', 'Lezen'], ['woorden', 'Woorden'], ['tijd', 'Tijdlijn'], ['oefen', 'Oefenen'], ['toets', 'Proeftoets'], ['ouders', 'Voortgang']];
       var body = { leren: lerenTab, woorden: woordenTab, tijd: tijdTab, oefen: oefenTab, toets: toetsTab, ouders: oudersTab }[st.tab] || lerenTab;
       var dl = daysTo(g.date);
-      return '<section class="card school-head"><p class="eyebrow">SCHOOL · ' + esc(u.vak.toUpperCase()) + ' · GROEP ' + u.groep + '</p><h1>' + esc(u.title) + '</h1>' +
+      return back + '<section class="card school-head"><p class="eyebrow">SCHOOL · ' + esc(u.vak.toUpperCase()) + ' · GROEP ' + u.groep + '</p><h1>' + esc(u.title) + '</h1>' +
         '<div class="readybar" title="Klaar voor de toets"><i style="width:' + Math.round(ready(g, u) * 100) + '%"></i></div><p class="small">Klaar voor de toets: <b>' + Math.round(ready(g, u) * 100) + '%</b>' + (dl !== null && dl >= 0 ? ' · toets ' + (dl === 0 ? '<b>vandaag</b>' : dl === 1 ? '<b>morgen</b>' : 'over <b>' + dl + ' dagen</b>') : '') + '</p></section>' +
         '<div class="stabs" role="tablist">' + tabs.map(function (t) { return '<button role="tab" class="seg ' + (st.tab === t[0] ? 'on' : '') + '" data-a="s-tab" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' + body(p, u, g);
     }
@@ -238,6 +238,7 @@
       var p = c.P(), u = U(), g = u ? prog(p, u) : null, r, q, T, W;
       switch (a) {
         case 's-unit': st.unit = b.dataset.u; st.tab = 'leren'; break;
+        case 's-units': c.stopSpeak(); st.unit = null; st.text = null; break;
         case 's-tab': st.tab = b.dataset.t; st.text = null; break;
         case 's-home': c.stopSpeak(); st.run = st.test = st.wq = st.tl = st.paused = null; st.text = null; break;
         case 's-back': c.stopSpeak(); st.text = null; if (st.paused) { st.run = st.paused; st.paused = null; } break;
