@@ -120,16 +120,17 @@
     }
 
     /* ---------- oefenronde ---------- */
-    function start(list, mode, title) { st.run = { list: list, i: 0, mode: mode, title: title, ok: 0, n: list.length, wrong: [], eggs: 0 }; prep(); }
-    function prep() { var r = st.run, it = r.list[r.i]; if (!it) return; r.pick = null; r.res = null; r.typed = ''; r.fixed = false; r.first = true; r.chipOk = null; r.step = it.k.type === 'kies' ? 'kies' : r.mode === 'dictee' ? 'write' : 'cat'; r.chips = r.step === 'cat' ? chips(it.k) : null; setTimeout(sayWord, 250); }
+    function start(list, mode, title) { st.run = { list: list, i: 0, mode: mode, title: title, ok: 0, n: list.length, wrong: [], eggs: 0 }; if (c.zf) c.zf.begin('spelling', title); prep(); }
+    function prep() { var r = st.run, it = r.list[r.i]; if (!it) return; r.pick = null; r.res = null; r.typed = ''; r.fixed = false; r.first = true; r.chipOk = null; r.step = it.k.type === 'kies' ? 'kies' : r.mode === 'dictee' ? 'write' : 'cat'; r.chips = r.step === 'cat' ? chips(it.k) : null; if (c.zf) c.zf.mark(); setTimeout(sayWord, 250); }
     function sayWord() { var r = st.run; if (!r || r.i >= r.list.length) return; var it = r.list[r.i]; c.speak(it.k.type === 'kies' ? it.w : it.w + '. ... ' + it.w, { force: true }); }
     function finishWord(ok) {
       var r = st.run, it = r.list[r.i], g = prog(c.P());
-      if (r.first) { learn(g.w, it.w, ok); learn(g.c, it.k.id, ok); if (ok) r.ok++; else r.wrong.push(it); r.first = false; }
+      if (r.first) { learn(g.w, it.w, ok); learn(g.c, it.k.id, ok); if (ok) r.ok++; else r.wrong.push(it); r.first = false; if (c.zf) c.zf.answered(ok); }
     }
     function endRun() {
       var r = st.run, p = c.P(), g = prog(p);
-      r.eggs = r.n >= 8 ? (r.ok >= r.n * .8 ? 2 : 1) : 1; p.eggs = (p.eggs | 0) + r.eggs; p.stars = (p.stars | 0) + 2;
+      var rec = c.zf ? c.zf.end() : null; r.guess = rec && rec.flags.indexOf('raden') >= 0;
+      r.eggs = r.guess ? 0 : r.n >= 8 ? (r.ok >= r.n * .8 ? 2 : 1) : 1; if (c.zf) r.eggs = c.zf.eggs(p, r.eggs); else p.eggs = (p.eggs | 0) + r.eggs; p.stars = (p.stars | 0) + 2;
       g.log.push({ date: day(), mode: r.mode, n: r.n, ok: r.ok }); if (g.log.length > 120) g.log.splice(0, g.log.length - 120);
       c.save(); c.speak(r.ok === r.n ? 'Alles goed! Knap gedaan.' : 'Klaar. Je had er ' + r.ok + ' goed.', { force: true });
     }
@@ -143,7 +144,7 @@
         case 'sp-daily': start(dailyList(g, 10), 'herhaling', 'Herhaling'); window.scrollTo(0, 0); break;
         case 'sp-dictee': start(dailyList(g, 10, true), 'dictee', 'Dictee'); window.scrollTo(0, 0); break;
         case 'sp-catrun': start(catList(g, byId[b.dataset.c], 8), 'categorie', byId[b.dataset.c].name); window.scrollTo(0, 0); break;
-        case 'sp-quit': c.stopSpeak(); st.run = null; break;
+        case 'sp-quit': c.stopSpeak(); if (c.zf && c.zf.current()) { var qr = c.zf.end({ flags: ['gestopt'] }); if (qr && !qr.n) p.act.pop(); c.save(); } st.run = null; break;
         case 'sp-say': c.speak(b.dataset.w, { force: true }); return;
         case 'sp-sayrule': { var k = byId[b.dataset.c]; c.speak(k.name + '. ' + k.rule.replace(/'/g, ''), { force: true }); return; }
         case 'sp-again': sayWord(); return;

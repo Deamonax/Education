@@ -37,6 +37,8 @@
     o.settings = Object.assign({}, DEF_SET, p.settings || {});
     if (p.school && typeof p.school === 'object' && !Array.isArray(p.school)) o.school = p.school;
     if (p.spelling && typeof p.spelling === 'object' && !Array.isArray(p.spelling)) o.spelling = p.spelling;
+    if (Array.isArray(p.act)) o.act = p.act.filter(function (r) { return r && typeof r.t === 'string'; }).slice(-300);
+    if (p.eggDay && typeof p.eggDay.d === 'string') o.eggDay = { d: p.eggDay.d, n: p.eggDay.n | 0 };
     return o;
   }
   var store = { players: [], active: null };
@@ -46,7 +48,7 @@
   function save() { saveLocal(); if (SY) SY.changed(); }
   /* ---------- zelfde voortgang op elk apparaat ---------- */
   var SY = null;
-  function busy() { return page === 'sessie' || page === 'samen' || page === 'toets' || (page === 'check' && chk && chk.phase !== 'intro' && chk.phase !== 'done') || (page === 'eieren' && hatch && !hatch.revealed) || (page === 'school' && SC && SC.busy()) || (page === 'spelling' && SP && SP.busy()); }
+  function busy() { return page === 'sessie' || page === 'samen' || page === 'toets' || (page === 'check' && chk && chk.phase !== 'intro' && chk.phase !== 'done') || (page === 'eieren' && hatch && !hatch.revealed) || (page === 'school' && SC && SC.busy()) || (page === 'spelling' && SP && SP.busy()) || (page === 'zelf' && ZF && ZF.busy()); }
   function syncScore(p) { var n = 0; for (var d in (p.days || {})) n += (p.days[d] && p.days[d].n) | 0; if (SC) n += SC.count(p); if (SP) n += SP.count(p); return n * 1000 + ((p.stars | 0) % 1000); }
   function syncStart() {
     if (!window.RijkSync) return;
@@ -148,15 +150,17 @@
   function stopTimers() { timers.forEach(clearTimeout); timers = []; if (tick) { clearInterval(tick); tick = null; } }
   var tick = null;
   /* School: leren voor een toets op school (school.js) */
+  /* Alleen oefenen: tijd, raden, te snel, eierplafond, ouderslot, opnames (zelf.js) */
+  var ZF = window.LR_ZELF ? window.LR_ZELF({ P: P, save: save, render: function () { render(); }, esc: esc, icon: icon, toast: toast, modal: modal, closeModal: closeModal, speak: speak, stopSpeak: stopSpeak, sylHtml: sylHtml, words: function (t) { return E.words(t); }, todayTexts: function (p) { return todayTexts(p); }, syncCode: function (p) { return SY ? SY.code(p) : ''; } }) : null;
   /* Spelling volgens Staal (spelling.js) */
-  var SP = window.LR_SPELLING_UI ? window.LR_SPELLING_UI({ P: P, save: save, render: function () { render(); }, esc: esc, icon: icon, speak: speak, stopSpeak: stopSpeak, toast: toast }) : null;
-  var SC = window.LR_SCHOOL_UI ? window.LR_SCHOOL_UI({ spellingCard: function (p) { return SP ? SP.card(p) : ''; }, P: P, save: save, render: function () { render(); }, esc: esc, icon: icon, speak: speak, stopSpeak: stopSpeak, toast: toast }) : null;
+  var SP = window.LR_SPELLING_UI ? window.LR_SPELLING_UI({ zf: ZF, P: P, save: save, render: function () { render(); }, esc: esc, icon: icon, speak: speak, stopSpeak: stopSpeak, toast: toast }) : null;
+  var SC = window.LR_SCHOOL_UI ? window.LR_SCHOOL_UI({ zf: ZF, spellingCard: function (p) { return SP ? SP.card(p) : ''; }, P: P, save: save, render: function () { render(); }, esc: esc, icon: icon, speak: speak, stopSpeak: stopSpeak, toast: toast }) : null;
 
   function render() {
     applyLook();
     var p = P(), app = $('#app');
     if (!p) { app.innerHTML = onboarding(); return; }
-    var body = { home: home, sessie: sessieView, samen: samenView, toets: toetsView, bieb: biebView, groei: groeiView, rapport: rapportView, instellingen: instellingenView, eieren: eierenView, vriendjes: vriendjesView, check: checkView, school: function (p) { return SC ? SC.view(p) : home(p); }, spelling: function (p) { return SP ? SP.view(p) : home(p); } }[page] || home;
+    var body = { home: home, sessie: sessieView, samen: samenView, toets: toetsView, bieb: biebView, groei: groeiView, rapport: rapportView, instellingen: instellingenView, eieren: eierenView, vriendjes: vriendjesView, check: checkView, school: function (p) { return SC ? SC.view(p) : home(p); }, spelling: function (p) { return SP ? SP.view(p) : home(p); }, zelf: function (p) { return ZF ? ZF.zelfView(p) : home(p); } }[page] || home;
     var focus = page === 'sessie' || (page === 'check' && chk && chk.phase !== 'intro' && chk.phase !== 'done') || (page === 'eieren' && hatch && !hatch.revealed) || (page === 'samen' && samen && (samen.phase === 'run' || samen.phase === 'last')) || (page === 'toets' && toets && (toets.phase === 'run' || toets.phase === 'last'));
     app.innerHTML = (focus ? '' : topbar(p)) + '<main class="main ' + page + '">' + body(p) + '</main>' + (focus ? '' : navbar());
     after();
@@ -225,6 +229,7 @@
     return (needCheck ? '<button class="card go test" data-a="checkstart">' + icon('eye') + '<div><b>' + (p.checks.length ? 'Tijd voor een nieuwe niveaucheck' : 'Doe eerst de niveaucheck') + '</b><small>5 minuten. Zo weet LeesRijk welke woorden bij jou passen. Je krijgt 2 eieren.</small></div></button>' : '') + (p.eggs ? '<button class="card go eggs" data-a="nav" data-p="eieren"><span class="egg-mini" style="--c1:' + V.groups[p.eggGroup].tint + ';--c2:' + V.groups[p.eggGroup].color + '"></span><div><b>Je hebt ' + p.eggs + (p.eggs === 1 ? ' ei' : ' eieren') + ' om open te maken!</b><small>Wie zit erin? Tik hier.</small></div></button>' : '') +
       '<section class="card hello">' + (p.fav !== null ? '<img class="hello-pet" src="' + V.pets[p.fav].image + '" alt="' + esc(V.pets[p.fav].name) + '">' : '') + '<div><p class="eyebrow">WEEK ' + p.week + ' VAN 12</p><h1>' + esc(wk.short || wk.title) + '</h1><p>' + esc(wk.title) + '</p></div>' +
       '<div class="weekdots">' + Array.from({ length: 12 }, function (_, i) { var n = i + 1; return '<i class="' + (n < p.week ? 'done' : n === p.week ? 'now' : '') + '" title="Week ' + n + '"></i>'; }).join('') + '</div></section>' +
+      (ZF ? ZF.plan(p, { schoolSoon: schoolSoon(p) }) : '') +
       (done ? '<div class="card today-done">' + icon('check') + '<div><b>Je hebt vandaag geoefend. Goed gedaan!</b><small>Morgen komt er een nieuwe oefening.</small></div><button class="btn ghost" data-a="start">Nog een keer</button></div>'
         : '<button class="card go primary" data-a="start"><span class="playdot">' + icon('play') + '</span><div><b>Start de oefening van vandaag</b><small>Ongeveer 10 minuten' + (due ? ' · ' + due + ' herhaalwoorden' : '') + '</small></div></button>') +
       (SP ? SP.card(p) : '') + (SC ? SC.card(p) : '') +
@@ -233,6 +238,7 @@
       (ready ? '<div class="card note good">' + icon('flag') + '<div><b>Klaar voor week ' + (p.week + 1) + '!</b><p>Deze week ging goed. Wil je door naar de volgende stap?</p><button class="btn" data-a="nextweek">Naar week ' + (p.week + 1) + '</button></div></div>' : p.week < 12 ? weekGoal(ws, p.week + 1) : '') +
       (testDue(p) ? '<button class="card go test" data-a="nav" data-p="toets">' + icon('timer') + '<div><b>Leestoets van deze week</b><small>2 minuten met papa of mama: hoeveel woorden lees je in één minuut?</small></div></button>' : '');
   }
+  function schoolSoon(p) { var g = p.school && p.school['17e']; if (!g || !g.date) return false; var dd = Math.round((new Date(g.date + 'T12:00') - new Date()) / 864e5); return dd >= -1 && dd <= 14; }
   /* laat zien wat er nog nodig is voor de volgende week, zodat niemand zich afvraagt waarom het niet doorgaat */
   function weekGoal(ws, next) {
     var g = E.weekProgress(ws), pct = g.acc === null ? null : Math.round(g.acc * 100), need = Math.round(g.needAcc * 100);
@@ -280,6 +286,7 @@
     steps.push({ type: 'dictee', items: dict });
     steps.push({ type: 'klaar' });
     E.markSeen(seen, used); save();
+    if (ZF) ZF.begin('oefening', 'Week ' + n);
     return { week: n, steps: steps, si: 0, ii: 0, st: {}, started: Date.now(), right: 0, total: 0 };
   }
   function cur() { return sess.steps[sess.si]; }
@@ -295,7 +302,7 @@
     var s = cur(); sess.st = {};
     if (s.items && sess.ii < s.items.length - 1) { sess.ii++; }
     else { sess.si++; sess.ii = 0; }
-    render(); autoRead();
+    if (ZF) ZF.mark(); render(); autoRead();
   }
   function autoRead() {
     var p = P(), s = cur(); if (!p.settings.read || !s) return;
@@ -400,7 +407,7 @@
   function runFlash() {
     var it = item(), st = sess.st, p = P(), f = it.pseudo ? p.flashP : p.flashW;
     st.phase = 'fix'; st.ms = st.ms || f.ms; render();
-    later(function () { st.phase = 'show'; render(); later(function () { st.phase = 'mask'; render(); later(function () { st.phase = 'pick'; render(); }, 250); }, f.ms); }, 600);
+    later(function () { st.phase = 'show'; render(); later(function () { st.phase = 'mask'; render(); later(function () { st.phase = 'pick'; if (ZF) ZF.mark(); render(); }, 250); }, f.ms); }, 600);
   }
   function pickFlash(w) {
     var it = item(), st = sess.st, p = P(); if (st.show) return;
@@ -454,19 +461,22 @@
   }
 
   /* -- klaar -- */
-  function score(ok) { sess.total++; if (ok) sess.right++; }
+  function score(ok) { sess.total++; if (ok) sess.right++; if (ZF) ZF.answered(ok); }
   function finishSession() {
     var p = P(), ws = W(p, sess.week), min = Math.round((Date.now() - sess.started) / 60000);
-    ws.sessions++; p.stars += 3 + (sess.total && sess.right / sess.total >= .8 ? 2 : 0);
-    p.books.push({ d: today(), w: sess.week }); p.eggs += 4; noteDay(min); save();
+    var first = !(ZF && ZF.doneToday(p, 'oefening')), rec = ZF ? ZF.end() : null, guess = rec && rec.flags.indexOf('raden') >= 0;
+    if (rec) min = Math.max(1, Math.round(rec.min));
+    sess.guess = guess;
+    if (!guess) { ws.sessions++; p.stars += 3 + (sess.total && sess.right / sess.total >= .8 ? 2 : 0); p.books.push({ d: today(), w: sess.week }); }
+    sess.eggs = guess ? 0 : ZF ? ZF.eggs(p, first ? 4 : 1) : (p.eggs += 4, 4); noteDay(min); save();
   }
   function exKlaar(p) {
     if (!sess.finished) { finishSession(); sess.finished = true; }
     var pct = sess.total ? Math.round(100 * sess.right / sess.total) : 0, ws = W(p, sess.week);
     return '<div class="done"><div class="burst">' + icon('star') + '</div><h2>Klaar voor vandaag!</h2><p>Je deed ' + sess.total + ' oefeningen en had er ' + sess.right + ' goed (' + pct + '%).</p>' +
       '<p class="small">Er staat een nieuw boek in je boekenkast. Flitstijd nu: <b>' + p.flashW.ms + ' ms</b>.</p>' +
-      '<div class="egg-row">' + [0, 1, 2, 3].map(function () { return '<span class="egg-mini" style="--c1:' + V.groups[p.eggGroup].tint + ';--c2:' + V.groups[p.eggGroup].color + '"></span>'; }).join('') + '</div><p><b>Je hebt 4 eieren verdiend!</b></p>' +
-      '<div class="actions col"><button class="btn big" data-a="nav" data-p="eieren">' + icon('egg') + ' Maak je 4 eieren open</button><button class="btn ghost" data-a="nav" data-p="samen">' + icon('heart') + ' Eerst samen hardop lezen</button><button class="btn ghost" data-a="nav" data-p="home">Terug naar het begin</button></div>' +
+      (sess.guess ? '<div class="fb oops"><b>Je ging heel snel en had veel fout.</b><small>Neem de tijd: dan leer je echt iets. Deze keer telt niet mee en zijn er geen eieren.</small></div>' : '') + '<div class="egg-row">' + Array.from({ length: sess.eggs || 0 }).map(function () { return '<span class="egg-mini" style="--c1:' + V.groups[p.eggGroup].tint + ';--c2:' + V.groups[p.eggGroup].color + '"></span>'; }).join('') + '</div>' + (sess.eggs ? '<p><b>Je hebt ' + sess.eggs + (sess.eggs === 1 ? ' ei' : ' eieren') + ' verdiend!</b></p>' : '') +
+      '<div class="actions col">' + (p.eggs ? '<button class="btn big" data-a="nav" data-p="eieren">' + icon('egg') + ' Maak je eieren open</button>' : '') + '<button class="btn ghost" data-a="nav" data-p="samen">' + icon('heart') + ' Eerst samen hardop lezen</button><button class="btn ghost" data-a="nav" data-p="home">Terug naar het begin</button></div>' +
       (E.weekReady(ws) && p.week < 12 ? '<p class="small">Deze week ging goed. Op het beginscherm kun je naar week ' + (p.week + 1) + '.</p>' : '') + '</div>';
   }
 
@@ -610,7 +620,7 @@
   }
   function samenMenu(p) {
     var tt = todayTexts(p), last = W(p).reads.slice(-1)[0];
-    return '<section class="card"><p class="eyebrow">VOOR PAPA OF MAMA</p><h1>Samen lezen</h1><p>Uw kind leest hardop, u luistert mee. Tik een woord aan als het fout gelezen wordt. Verbeter rustig: zeg het woord goed en laat het kind het nazeggen. Herhaald lezen van dezelfde tekst maakt het lezen vlotter.</p></section>' +
+    return '<button class="card go primary" data-a="nav" data-p="zelf"><span class="playdot">' + icon('book') + '</span><div><b>Alleen? Zelf hardop lezen</b><small>Je neemt jezelf op, papa of mama luistert later</small></div></button>' + '<section class="card"><p class="eyebrow">VOOR PAPA OF MAMA</p><h1>Samen lezen</h1><p>Uw kind leest hardop, u luistert mee. Tik een woord aan als het fout gelezen wordt. Verbeter rustig: zeg het woord goed en laat het kind het nazeggen. Herhaald lezen van dezelfde tekst maakt het lezen vlotter.</p></section>' +
       '<button class="card go" data-a="samen" data-k="tekst" data-t="week">' + icon('book') + '<div><b>Tekst van vandaag: ' + esc(tt.text.title) + '</b><small>3 keer lezen, elke keer met de klok' + (last ? ' · vorige keer ' + last.wpm.join(' → ') + ' woorden per minuut' : '') + '</small></div></button>' +
       '<button class="card go alt" data-a="samen" data-k="tekst" data-t="g6">' + icon('book') + '<div><b>Groep 6-tekst: ' + esc(tt.g6.title) + '</b><small>Moeilijker. Eerst samen luisteren, dan lezen.</small></div></button>' +
       '<button class="card go" data-a="samen" data-k="lijst">' + icon('timer') + '<div><b>Woordenrij: 1 minuut</b><small>Losse woorden van deze week, elke keer andere.</small></div></button>' +
@@ -759,7 +769,8 @@
     if (tests.length >= 2 && tests[tests.length - 1].pseudo <= tests[0].pseudo) advice.push('De onzinwoorden gaan nog niet sneller. Dat meet het precies verklanken (zonder te raden). Doe de hak-oefening hardop en laat uw kind bij twijfel elke klank zeggen.');
     if (reads.length && reads[reads.length - 1].wpm.length >= 2) advice.push('Herhaald lezen werkt: bij de laatste tekst ging het van ' + reads[reads.length - 1].wpm[0] + ' naar ' + reads[reads.length - 1].wpm.slice(-1)[0] + ' woorden per minuut. Prijs vooral de inzet en het precies lezen.');
     if (!advice.length) advice.push('Blijf elke dag oefenen. Gaat een week goed (80% of meer), dan stelt de app voor om naar de volgende week te gaan.');
-    return '<section class="card"><p class="eyebrow">RAPPORT VOOR OUDERS · ' + new Date().toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' }) + '</p><h1>' + esc(p.name) + ' · week ' + p.week + ' van 12</h1>' +
+    if (ZF) afterFns.push(function () { ZF.hydrateAudio(); });
+    return (ZF ? (ZF.pinOn(p) ? '<div class="actions no-print"><button class="btn ghost" data-a="z-lock">' + icon('gear') + ' Weer op slot</button></div>' : '') + ZF.parentPanel(p) : '') + '<section class="card"><p class="eyebrow">RAPPORT VOOR OUDERS · ' + new Date().toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' }) + '</p><h1>' + esc(p.name) + ' · week ' + p.week + ' van 12</h1>' +
       '<p>' + p.books.length + ' keer geoefend, waarvan ' + days7.length + ' dagen in de afgelopen week. Laatste 4 weken: ' + d28.length + ' dagen, ongeveer ' + min28 + ' minuten. Groep ' + p.groep + '. Huidige flitstijd: ' + p.flashW.ms + ' ms voor echte woorden, ' + p.flashP.ms + ' ms voor onzinwoorden.</p><div class="actions no-print"><button class="btn" data-a="nav" data-p="toets">' + icon('timer') + ' Leestoets doen</button><button class="btn ghost" data-a="print">Print</button><button class="btn ghost" data-a="nav" data-p="instellingen">' + icon('gear') + ' Instellingen</button></div></section>' +
       niveauHtml(p) + '<section class="card"><h2>Leestoets per week</h2>' + (tests.length ? lineChart([{ name: 'Echte woorden per minuut', pts: tests.map(function (t) { return [t.date.slice(0, 10), t.real]; }), color: '#2b7a78' }, { name: 'Onzinwoorden per minuut', pts: tests.map(function (t) { return [t.date.slice(0, 10), t.pseudo]; }), color: '#c0582a' }], {}) + '<table class="tbl"><tr><th>Datum</th><th>Kaart</th><th>Echt</th><th>Fout</th><th>Onzin</th><th>Fout</th></tr>' + tests.slice(-8).reverse().map(function (t) { return '<tr><td>' + new Date(t.date).toLocaleDateString('nl-NL') + '</td><td>' + t.form + '</td><td>' + t.real + '</td><td>' + t.realErr + '</td><td>' + t.pseudo + '</td><td>' + t.pseudoErr + '</td></tr>'; }).join('') + '</table>' : '<p>Nog geen leestoets gedaan. Doe hem één keer per week, op een vaste dag.</p>') + '</section>' +
       '<section class="card"><h2>Hardop lezen (samen)</h2>' + (reads.length ? '<table class="tbl"><tr><th>Datum</th><th>Tekst</th><th>Woorden per minuut (keer 1, 2, 3)</th><th>Fouten</th></tr>' + reads.slice(-10).reverse().map(function (r) { return '<tr><td>' + new Date(r.date).toLocaleDateString('nl-NL') + '</td><td>' + esc(r.title) + '</td><td>' + r.wpm.join(' → ') + '</td><td>' + r.errs.join(', ') + '</td></tr>'; }).join('') + '</table>' : '<p>Nog niet samen gelezen.</p>') + '</section>' +
@@ -788,6 +799,7 @@
     var s = p.settings, opt = function (key, val, label) { return '<button class="seg ' + (s[key] === val ? 'on' : '') + '" data-a="set" data-k="' + key + '" data-v="' + val + '">' + label + '</button>'; };
     return '<section class="card"><h1>Instellingen voor ' + esc(p.name) + '</h1>' +
       '<div class="setrow"><label for="groepsel">Groep op school</label><select id="groepsel">' + [3, 4, 5, 6, 7, 8].map(function (g) { return '<option value="' + g + '"' + (g === p.groep ? ' selected' : '') + '>Groep ' + g + '</option>'; }).join('') + '</select><small>Het vergelijkpunt in het rapport. Het niveau zelf meet LeesRijk aan haar antwoorden.</small></div>' +
+      (ZF ? ZF.settingsRow(p) : '') +
       '<div class="setrow"><label for="weeksel">Week van de Leesroute</label><select id="weeksel">' + D.weeks.map(function (w) { return '<option value="' + w.n + '" ' + (w.n === p.week ? 'selected' : '') + '>Week ' + w.n + ': ' + esc(w.short || w.title) + '</option>'; }).join('') + '</select></div>' +
       '<div class="setrow"><span>Letterafstand</span><div class="segs">' + opt('spacing', 'normal', 'Normaal') + opt('spacing', 'extra', 'Extra ruim') + '</div><small>Extra ruimte tussen letters helpt veel kinderen met dyslexie sneller en preciezer te lezen (Zorzi e.a., 2012).</small></div>' +
       '<div class="setrow"><span>Lettergrootte</span><div class="segs">' + opt('size', 'M', 'Gewoon') + opt('size', 'L', 'Groot') + opt('size', 'XL', 'Heel groot') + '</div></div>' +
@@ -811,8 +823,10 @@
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
     var a = b.dataset.a, p = P(), s, i;
+    if (ZF && ZF.needsPin(a, b)) { ZF.askPin(b); return; }
+    if (ZF && a.slice(0, 2) === 'z-' && ZF.act(a, b)) return;
     switch (a) {
-      case 'nav': closeModal(); if (b.dataset.p !== 'eieren' || (hatch && hatch.revealed)) hatch = null; if (b.dataset.p === 'samen') samen = null; if (b.dataset.p === 'toets') toets = null; if (b.dataset.p === 'bieb') bieb = null; if (b.dataset.p === 'school' && SC) SC.reset(); if (b.dataset.p === 'spelling' && SP) SP.reset(); go(b.dataset.p); break;
+      case 'nav': closeModal(); if (b.dataset.p !== 'eieren' || (hatch && hatch.revealed)) hatch = null; if (b.dataset.p === 'samen') samen = null; if (b.dataset.p === 'toets') toets = null; if (b.dataset.p === 'bieb') bieb = null; if (b.dataset.p === 'school' && SC) SC.reset(); if (b.dataset.p === 'spelling' && SP) SP.reset(); if (b.dataset.p === 'zelf' && ZF) ZF.reset(); go(b.dataset.p); break;
       case 'close': closeModal(); break;
       case 'openegg': openEgg(); break;
       case 'qpick': { var qs = page === 'samen' ? samen : bieb; if (!qs || !qs.qa) return; var qi = +b.dataset.q, oi = +b.dataset.o; if (qs.qa.ans[qi] !== undefined) return; qs.qa.ans[qi] = oi; p.begrip.n++; if (oi === 0) p.begrip.ok++; save(); render(); speak(oi === 0 ? 'Goed!' : 'Het goede antwoord is: ' + qs.q[qi][1][0]); break; }
@@ -834,7 +848,7 @@
       case 'synclink': syncLink('#linkcode', p.id); break;
       case 'pick': store.active = b.dataset.id; save(); closeModal(); sess = null; go('home'); break;
       case 'start': sess = buildSession(p); go('sessie'); later(function () { if (P().settings.read) sayRule(); }, 300); break;
-      case 'quit': if (sess && sess.total && !confirm('Stoppen? Wat je al gedaan hebt, is bewaard.')) return; sess = null; go('home'); break;
+      case 'quit': if (sess && sess.total && !confirm('Stoppen? Wat je al gedaan hebt, is bewaard.')) return; if (ZF && ZF.current()) { var qr = ZF.end({ flags: ['gestopt'] }); if (qr && !qr.n) p.act.pop(); save(); } sess = null; go('home'); break;
       case 'next': if (cur().type === 'regel') stopSpeak(); nextItem(); break;
       case 'sayrule': sayRule(); break;
       case 'sayword': speak(item(), { force: true }); break;
@@ -855,11 +869,11 @@
       case 'samenmenu': stopTimers(); stopSpeak(); samen = null; render(); break;
       case 'lstart': runMinute(samen, function () { samen.phase = 'last'; render(); }); break;
       case 'rw': i = +b.dataset.i; if (samen.phase === 'run') { cycleMark(samen, i, b); } else if (samen.phase === 'last') { samen.last = i; render(); } break;
-      case 'lsave': { var errs = samen.err.filter(function (x) { return x <= samen.last; }); samen.result = Math.max(0, samen.last + 1 - errs.length); errs.forEach(function (x) { var w = samen.words[x]; E.reviewMiss(p.rev, w); E.notePattern(p.pat, w, false); }); samen.words.slice(0, samen.last + 1).forEach(function (w, x) { if (errs.indexOf(x) < 0) E.notePattern(p.pat, w, true); }); lvAloud(samen.words, errs, samen.self || [], samen.last, false); W(p).lists.push({ date: new Date().toISOString(), wpm: samen.result, err: errs.length, self: (samen.self || []).filter(function (x) { return x <= samen.last; }).length }); noteDay(1); p.stars += 2; save(); samen.phase = 'done'; render(); break; }
+      case 'lsave': { var errs = samen.err.filter(function (x) { return x <= samen.last; }); samen.result = Math.max(0, samen.last + 1 - errs.length); var bestL = Math.max.apply(null, [0].concat(Object.keys(p.weeks).reduce(function (a, n) { return a.concat((p.weeks[n].lists || []).map(function (x) { return x.wpm; })); }, []))); if (samen.result > 140 || (bestL >= 20 && samen.result > bestL * 1.8)) { if (ZF) ZF.addLog(p, { kind: 'samen', title: 'Woordenrij', try: samen.result, flags: ['te snel'] }); save(); toast(samen.result + ' woorden in een minuut kan niet kloppen. Deze keer telt niet.'); samen = null; render(); break; } errs.forEach(function (x) { var w = samen.words[x]; E.reviewMiss(p.rev, w); E.notePattern(p.pat, w, false); }); samen.words.slice(0, samen.last + 1).forEach(function (w, x) { if (errs.indexOf(x) < 0) E.notePattern(p.pat, w, true); }); lvAloud(samen.words, errs, samen.self || [], samen.last, false); W(p).lists.push({ date: new Date().toISOString(), wpm: samen.result, err: errs.length, self: (samen.self || []).filter(function (x) { return x <= samen.last; }).length }); noteDay(1); p.stars += 2; save(); samen.phase = 'done'; render(); break; }
       case 'tw': if (!samen || samen.phase !== 'run') return; i = +b.dataset.i; cycleMark(samen, i, b); break;
       case 'listen': speak(samen.words.join(' '), { force: true }); break;
       case 'tstart': stopSpeak(); samen.err = []; samen.self = []; samen.t0 = Date.now(); samen.phase = 'run'; render(); tick = setInterval(function () { var el = $('#clock'); if (el) el.textContent = fmtT((Date.now() - samen.t0) / 1000); }, 500); break;
-      case 'tstop': { clearInterval(tick); tick = null; var secs = (Date.now() - samen.t0) / 1000; samen.times.push(secs); samen.errs.push(samen.err.length); samen.wpm.push(E.wpm(samen.words.length, samen.err.length, secs)); samen.selfs = (samen.selfs || []).concat((samen.self || []).length); if (samen.round === 1) lvAloud(samen.words, samen.err, samen.self || [], samen.words.length - 1, false); samen.err.forEach(function (x) { var raw = samen.words[x].replace(/^[^A-Za-zÀ-ÿ]+/, ''), w = cleanWord(raw), known = !!D.syl[w] || D.textwords.indexOf(w) >= 0; if (w.length > 2 && (known || raw[0] === w[0])) { /* namen (Sanne) niet herhalen */ E.reviewMiss(p.rev, w); E.notePattern(p.pat, w, false); } }); samen.round++; samen.phase = samen.round > 3 ? 'done' : 'between'; if (samen.phase === 'done') saveRead(); render(); break; }
+      case 'tstop': { clearInterval(tick); tick = null; var secs = (Date.now() - samen.t0) / 1000; var rc = ZF ? ZF.readCheck(p, samen.words.length, secs, 'samen') : { ok: true }; if (!rc.ok) { ZF.addLog(p, { kind: 'samen', title: samen.title, try: rc.wpm, secs: Math.round(secs), flags: ['te snel'] }); save(); samen.phase = 'ready'; samen.err = []; samen.self = []; render(); toast('Dat ging te snel om de hele tekst hardop te lezen (' + rc.wpm + ' woorden per minuut). Deze keer telt niet.'); break; } samen.times.push(secs); samen.errs.push(samen.err.length); samen.wpm.push(E.wpm(samen.words.length, samen.err.length, secs)); samen.selfs = (samen.selfs || []).concat((samen.self || []).length); if (samen.round === 1) lvAloud(samen.words, samen.err, samen.self || [], samen.words.length - 1, false); samen.err.forEach(function (x) { var raw = samen.words[x].replace(/^[^A-Za-zÀ-ÿ]+/, ''), w = cleanWord(raw), known = !!D.syl[w] || D.textwords.indexOf(w) >= 0; if (w.length > 2 && (known || raw[0] === w[0])) { /* namen (Sanne) niet herhalen */ E.reviewMiss(p.rev, w); E.notePattern(p.pat, w, false); } }); samen.round++; samen.phase = samen.round > 3 ? 'done' : 'between'; if (samen.phase === 'done') saveRead(); render(); break; }
       case 'tagain': samen.phase = 'ready'; samen.err = []; samen.self = []; render(); break;
       case 'tsave': saveRead(); samen.phase = 'done'; render(); break;
       case 'sayw': speak(b.dataset.w, { force: true }); break;
@@ -903,6 +917,7 @@
   }
   function saveRead() {
     var p = P(); if (!samen || samen.saved || !samen.wpm.length) return; samen.saved = true;
+    if (ZF) ZF.addLog(p, { kind: 'samen', title: samen.title, wpm: Math.max.apply(null, samen.wpm), secs: Math.round(samen.times[0]), flags: [] });
     W(p).reads.push({ date: new Date().toISOString(), title: samen.title, which: samen.which, wpm: samen.wpm, errs: samen.errs, selfs: samen.selfs || [], times: samen.times.map(Math.round) });
     noteDay(Math.round(samen.times.reduce(function (a, b) { return a + b; }, 0) / 60)); p.stars += 2 + samen.wpm.length; save();
   }
@@ -923,6 +938,6 @@
   /* offline (alleen via internet, niet bij dubbelklikken) */
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && location.hostname !== 'localhost') { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { }); }); }
   syncStart();
-  window.__lr = { store: function () { return store; }, sess: function () { return sess; }, chk: function () { return chk; }, school: function () { return SC && SC.state(); }, spelling: function () { return SP && SP.state(); }, render: function () { render(); }, E: E, sync: function () { return SY; } };
+  window.__lr = { store: function () { return store; }, sess: function () { return sess; }, chk: function () { return chk; }, school: function () { return SC && SC.state(); }, spelling: function () { return SP && SP.state(); }, zelf: function () { return ZF && ZF.state(); }, render: function () { render(); }, E: E, sync: function () { return SY; } };
   render();
 })();

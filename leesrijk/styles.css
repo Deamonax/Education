@@ -510,3 +510,30 @@ mark{background:#ffe08a;color:inherit;border-radius:4px;padding:0 2px;font-weigh
 .sp-wrong{text-align:left;max-width:460px;margin:10px auto}
 .sp-wrongw{font-size:22px;margin:4px 0}
 .sp-select{width:100%;font:inherit;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:#fff}
+
+/* ---------- Alleen oefenen: dagplan, ouderslot, opnemen, ouderoverzicht ---------- */
+.dagplan h2{display:flex;align-items:center;gap:8px}.dagplan h2 small{margin-left:auto;font-size:15px;color:var(--muted)}
+.plist{display:grid;gap:8px;margin:8px 0}
+.pitem{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:12px 14px;font-size:18px;font-weight:700}
+.pitem .pbox{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:10px;border:2px solid #9fbcb6;background:#fff}
+.pitem.done{background:#eaf7ef;border-color:#b8dcc4;color:#2e6b45}
+.pitem.done .pbox{background:var(--good);border-color:var(--good);color:#fff}
+.pitem .pbox .ic{width:20px;height:20px}
+.pinshow{font-size:34px;letter-spacing:.3em;text-align:center;margin:8px 0 12px;font-weight:800}
+.pinshow.bad{color:#b3261e;font-size:22px;letter-spacing:0}
+.pinpad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.pk{min-height:58px;border:0;border-radius:14px;background:#eef3f2;font-size:24px;font-weight:800}
+.pk.ok{background:var(--brand);color:#fff;font-size:18px}
+.zrec{display:flex;align-items:center;gap:12px;font-size:28px;margin:6px 0 10px}
+.zrec .dot{width:16px;height:16px;border-radius:50%;background:#d23b2f;animation:blink 1s infinite}
+.zrec .vu{flex:1;height:12px;background:#e6eeec;border-radius:99px;overflow:hidden}.zrec .vu i{display:block;height:100%;width:0;background:var(--good);transition:width .1s}
+@keyframes blink{50%{opacity:.25}}
+audio{width:100%;max-width:420px;margin:6px 0}
+.ouder-dash h3{margin:16px 0 6px;font-size:18px}.ouder-dash h3.warn{color:#b3261e}
+.actbars{display:flex;gap:8px;align-items:flex-end;height:150px;padding:10px 0 0}
+.actbars .ab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+.actbars .ab i{display:block;width:70%;min-height:2px;background:var(--brand2);border-radius:6px 6px 0 0}
+.actbars .v{font-size:13px;font-weight:700}.actbars .l{font-size:13px;color:var(--muted);display:flex;gap:2px;align-items:center}.actbars .l .ic{width:12px;height:12px;color:var(--good)}
+.flaglist{padding-left:1.2em;margin:4px 0}.flaglist li{margin-bottom:6px;color:#7a2a20}
+tr.flag td{background:#fff1ee}
+.recrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.recrow>div{flex:1;min-width:200px}
