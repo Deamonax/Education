@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f4e5f">
+<title>ממלכת הקריאה</title>
+<meta name="claude:search" content="Hebrew reading practice app for a fifth grader who struggles with reading. Daily session with flash words with nikud, word roots, reading without nikud in context, spelling of sound-alike letters, repeated reading aloud with recording and comprehension questions. Right to left, large letters, parent report.">
+<meta name="description" content="תרגול קריאה יומי בעברית לכיתה ה: הבזק, שורשים, קריאה בלי ניקוד, קריאה חוזרת והבנת הנקרא.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Hebrew:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top"><button class="brand" data-a="home"><span class="logo">ק</span>ממלכת הקריאה</button><button class="who" data-a="parent" id="who"></button></header>
+<main id="app"></main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<dialog id="modal"></dialog>
+<script src="content.js"></script>
+<script src="sync.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
