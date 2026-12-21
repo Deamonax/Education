@@ -165,7 +165,7 @@
 
   /* ---------- view state ---------- */
   var V = { view: 'home' };
-  function go(view, extra) { stopSpeak(); recAbort(); clearTimers(); V = Object.assign({ view: view }, extra || {}); render(); window.scrollTo(0, 0); }
+  function go(view, extra) { stopSpeak(); recAbort(); if (V.sp && V.sp.sr) srStop(V.sp.sr); clearTimers(); V = Object.assign({ view: view }, extra || {}); render(); window.scrollTo(0, 0); }
   var TM = [];
   function later(fn, ms) { var t = setTimeout(fn, ms); TM.push(t); return t; }
   function every(fn, ms) { var t = setInterval(fn, ms); TM.push(t); return t; }
@@ -304,9 +304,13 @@
     if (S.phase === 'klaar') b += '<p>Lees de situatie en de vraag. Druk op start: je hoort de vraag en daarna begint de tijd.</p><button class="btn" data-a="spgo">Start</button>';
     else if (S.phase === 'vraag') b += '<p class="muted">Je hoort de vraag...</p>';
     else if (S.phase === 'prep') b += '<p>Bedenk je antwoord.</p><div class="big timer" id="cd">15</div><button class="btn ghost" data-a="sprec">Ik ben klaar, begin opname</button>';
-    else if (S.phase === 'rec') b += '<p><b>Spreek nu.</b> ' + (R && R.mr ? 'Je antwoord wordt opgenomen.' : 'Geen microfoon: spreek toch hardop.') + '</p><div class="vu"><i id="vu"></i></div><div class="big timer" id="cd">' + (kind === 'kort' ? 20 : 30) + '</div><button class="btn" data-a="spstop">Klaar met spreken</button>';
+    else if (S.phase === 'rec') b += '<p><b>Spreek nu.</b> ' + (R && R.mr ? 'Je antwoord wordt opgenomen.' : 'Geen microfoon: spreek toch hardop.') + '</p><div class="vu"><i id="vu"></i></div><div class="big timer" id="cd">' + (kind === 'kort' ? 20 : 30) + '</div>' + (S.sr ? '<p class="small muted" style="margin-bottom:4px">Wat de telefoon hoort:</p><div class="why" id="live" style="min-height:2.4em">...</div>' : '') + '<button class="btn" data-a="spstop" style="margin-top:10px">Klaar met spreken</button>';
     else {
-      b += '<h3 style="margin-top:14px">Luister naar jezelf</h3><div id="mine" class="muted small">' + (S.hasRec ? '' : 'Geen opname.') + '</div>' +
+      var fb = S.fb;
+      b += '<h3 style="margin-top:14px">Wat je zei</h3><p class="small muted">' + (S.said ? 'Dit heeft de telefoon verstaan. Klopt iets niet? Verbeter het, of dicteer opnieuw met de 🎤 op je toetsenbord.' : (SRC ? 'De telefoon heeft niets verstaan. Dicteer je antwoord met de 🎤 op je toetsenbord, of typ het.' : 'Deze browser kan spraak niet omzetten. Dicteer je antwoord met de 🎤 op je toetsenbord, of typ het.')) + '</p><textarea id="said" style="min-height:90px">' + esc(S.said || '') + '</textarea><div class="row" style="margin-top:8px"><button class="btn soft" data-a="spcheck">Controleer mijn antwoord</button></div>' +
+        (fb ? '<div style="margin-top:12px"><div class="row"><b>Automatische controle</b><span class="spacer"></span><span class="tag ' + (fb.score >= 75 ? 'ok' : 'warm') + '">' + fb.score + '%</span></div>' + fb.hints.map(function (x) { return '<div class="hint' + (x[1] ? ' ok' : '') + '">' + esc(x[0]) + '</div>'; }).join('') +
+          (fb.used.length ? '<p class="small" style="margin-top:8px">Goede woorden die je gebruikte: <b>' + esc(fb.used.join(', ')) + '</b></p>' : '') + (fb.missed.length ? '<p class="small">Woorden uit het voorbeeld die je ook kunt gebruiken: ' + esc(fb.missed.join(', ')) + '</p>' : '') + '<p class="small muted">Dit is een computercontrole, geen examinator. Uitspraak wordt niet beoordeeld.</p></div>' : '') +
+        '<h3 style="margin-top:14px">Luister naar jezelf</h3><div id="mine" class="muted small">' + (S.hasRec ? '' : 'Geen opname.') + '</div>' +
         '<h3 style="margin-top:14px">Voorbeeldantwoord</h3><div class="why" style="font-size:1em">' + esc(t[2]) + '</div><button class="btn soft" data-a="say" data-t="' + esc(t[2]) + '" style="margin-top:8px">🔊 Beluister</button><p class="small muted" style="margin-top:8px">Tip: ' + esc(t[3]) + '</p>' +
         '<h3 style="margin-top:14px">Hoe ging het?</h3>' + ['Ik gaf antwoord op de vraag en paste bij de situatie', 'Ik sprak in hele zinnen', 'Ik gaf een reden of voorbeeld (omdat, want, bijvoorbeeld)', 'Ik was binnen de tijd klaar'].map(function (c, i) { return '<label class="cb"><input type="checkbox" class="spc" data-i="' + i + '"> ' + c + '</label>'; }).join('') +
         '<div class="row" style="margin-top:10px"><button class="btn" data-a="spsave">Opslaan en verder</button><button class="btn ghost" data-a="spagain">Opnieuw proberen</button></div>';
@@ -338,12 +342,50 @@
     if (/\bik\b/.test(txt) === false && /\bIk\b/.test(txt) === false && email) h.push(['Vertel ook iets over jezelf (ik ...).', 0]);
     return h;
   }
+  /* ---------- spraak naar tekst (gratis, in de browser van de telefoon) ---------- */
+  var SRC = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  function srStart() {
+    if (!SRC) return null;
+    var o = { base: '', fin: '', im: '', want: true, err: null }, r;
+    try { r = new SRC(); } catch (e) { return null; }
+    o.r = r; r.lang = 'nl-NL'; r.continuous = true; r.interimResults = true;
+    r.onresult = function (e) { var f = '', im = ''; for (var i = 0; i < e.results.length; i++) { if (e.results[i].isFinal) f += e.results[i][0].transcript + ' '; else im += e.results[i][0].transcript + ' '; } o.fin = f; o.im = im; var el = document.getElementById('live'); if (el) el.textContent = srText(o) || '...'; };
+    r.onerror = function (ev) { o.err = ev.error; };
+    r.onend = function () { o.base = (o.base + ' ' + o.fin).trim(); o.fin = ''; o.ended = true; if (o.want && !o.err) { try { o.ended = false; r.start(); } catch (e) { } } };
+    try { r.start(); } catch (e) { return null; }
+    return o;
+  }
+  function srText(o) { return o ? (o.base + ' ' + o.fin + ' ' + o.im).replace(/\s+/g, ' ').trim() : ''; }
+  function srStop(o) { if (!o) return; o.want = false; try { o.r.stop(); } catch (e) { } }
+  var STOP = ' de het een en of maar want dus dan ook nog niet geen wel heel veel erg mijn jouw zijn haar onze hun deze dat die dit wat wie waar hoe als omdat voor van met naar over door uit bij aan tot ik je jij hij zij ze we wij u het er hier daar is ben bent zijn was waren heb hebt heeft hebben kan kun kunt kunnen wil wilt willen moet moeten zou zouden graag even gewoon '.split(' ');
+  function keyWords(txt) { var seen = {}, out = []; (txt.toLowerCase().match(/[a-zà-ÿ]+/g) || []).forEach(function (w) { if (w.length < 5 || STOP.indexOf(w) >= 0) return; var k = w.slice(0, 5); if (!seen[k]) { seen[k] = 1; out.push(w); } }); return out; }
+  function speakCheck(text, t, kind, secs) {
+    var words = (text.match(/\S+/g) || []).length, a2 = LVL === 'a2';
+    var minW = a2 ? (kind === 'kort' ? 5 : 18) : (kind === 'kort' ? 10 : 35);
+    var low = ' ' + text.toLowerCase() + ' ', h = [], pts = 0;
+    if (!words) return { score: 0, hints: [['Er is geen antwoord herkend. Dicteer of typ wat je zei, en controleer opnieuw.', 0]], used: [], missed: [] };
+    if (words < minW) h.push(['Je antwoord heeft ' + words + ' woorden. Op ' + lvlName() + ' verwacht de examinator er ongeveer ' + minW + ' of meer. Vertel meer: een reden, een voorbeeld.', 0]);
+    else h.push(['Lengte is goed: ' + words + ' woorden.', 1]);
+    pts += Math.min(1, words / minW) * 35;
+    var conn = /\b(omdat|want|daarom|maar|dus|bijvoorbeeld|bovendien|eerst|daarna|dan|ten eerste|ten tweede|toch|hoewel|als)\b/.test(low);
+    if (kind === 'lang' || !a2) { if (conn) { h.push(['Je gebruikt verbindingswoorden. Goed!', 1]); pts += 15; } else h.push(['Gebruik verbindingswoorden: omdat, want, daarom, bijvoorbeeld, eerst, daarna.', 0]); } else pts += 15;
+    var qk = keyWords(t[1] + ' ' + t[0]), rel = qk.some(function (k) { return low.indexOf(k.slice(0, 4)) >= 0; });
+    if (rel) pts += 10; else h.push(['Ga je echt in op de vraag? Je gebruikt geen woorden uit de vraag of de situatie.', 0]);
+    var mk = keyWords(t[2]), used = [], missed = [];
+    mk.forEach(function (k) { (low.indexOf(k.slice(0, 5)) >= 0 ? used : missed).push(k); });
+    var cov = mk.length ? used.length / mk.length : 1; pts += Math.min(1, cov * 2) * 25;
+    if (!rel && used.length >= 2) { rel = true; pts += 10; h = h.filter(function (x) { return x[0].indexOf('Ga je echt in op de vraag') < 0; }); }
+    var errs = nt2Errors(text, true); errs.forEach(function (e) { h.push([e, 0]); }); pts += Math.max(0, 15 - errs.length * 5);
+    if (secs > 3) { var wpm = Math.round(words / (secs / 60)); if (wpm < 60 && words >= 3) h.push(['Je sprak ongeveer ' + wpm + ' woorden per minuut. Probeer vloeiender te spreken: oefen het antwoord nog een keer hardop.', 0]); else h.push(['Tempo: ongeveer ' + wpm + ' woorden per minuut.', 1]); }
+    pts = pts * (0.5 + 0.5 * Math.min(1, words / minW));
+    return { score: Math.round(Math.min(100, pts)), hints: h, used: used, missed: missed.slice(0, 6) };
+  }
   /* veelgemaakte NT2-fouten: d/t, werkwoord in de bijzin, de/het */
-  function nt2Errors(txt) {
+  function nt2Errors(txt, speech) {
     var out = [], t = ' ' + txt.replace(/\s+/g, ' ') + ' ', m;
     var dt = [[/\b(hij|zij|ze|het|u|men|dat|die|er)\s+word\b/gi, 'wordt'], [/\b(ik)\s+wordt\b/gi, 'word'], [/\bwordt\s+(je|jij)\b/gi, 'word'], [/\b(jij|je)\s+word\b/gi, 'wordt'],
       [/\b(hij|zij|ze|het)\s+heb\b/gi, 'heeft'], [/\b(ik)\s+heeft\b/gi, 'heb'], [/\b(ik)\s+(vindt|houdt|wordt|antwoordt)\b/gi, null]];
-    dt.forEach(function (r) { while ((m = r[0].exec(t))) out.push('d/t of werkwoordsvorm: "' + m[0].trim() + '"' + (r[1] ? ' → gebruik "' + r[1] + '"' : ' → bij "ik" geen t: ik vind, ik houd, ik word') + '.'); });
+    if (!speech) dt.forEach(function (r) { while ((m = r[0].exec(t))) out.push('d/t of werkwoordsvorm: "' + m[0].trim() + '"' + (r[1] ? ' → gebruik "' + r[1] + '"' : ' → bij "ik" geen t: ik vind, ik houd, ik word') + '.'); });
     var sub = /\b(omdat|dat|als|hoewel|terwijl|wanneer|zodat|nadat|voordat|toen)\s+(ik|je|jij|hij|zij|ze|we|wij|u|het|er)\s+(ben|bent|is|zijn|heb|hebt|heeft|hebben|ga|gaat|gaan|kan|kun|kunt|kunnen|wil|wilt|willen|moet|moeten|mag|mogen|werk|werkt|werken|woon|woont|wonen|was|waren|had|hadden|word|wordt|worden|kom|komt|komen|zal|zou)\s+\w/gi;
     while ((m = sub.exec(t))) out.push('Woordvolgorde: na "' + m[1].toLowerCase() + '" komt het werkwoord achteraan. Niet "' + m[1] + ' ' + m[2] + ' ' + m[3] + ' ...", maar "' + m[1] + ' ' + m[2] + ' ... ' + m[3] + '".');
     var words = t.toLowerCase().match(/\b(de|het)\s+[a-zà-ÿ]+/g) || [];
@@ -474,7 +516,8 @@
     if (ph === 'vraag') { render(); speakLines([['o', t[1]]], function () { if (V.sp === S && S.phase === 'vraag') spPhase(kind === 'kort' ? 'rec' : 'prep'); }); if (!synth) later(function () { spPhase(kind === 'kort' ? 'rec' : 'prep'); }, 800); return; }
     if (ph === 'prep') { render(); countdown(15, function () { spPhase('rec'); }); return; }
     if (ph === 'rec') {
-      recStart(function (blob) { S.blob = blob; S.hasRec = !!blob; if (blob) putRec('sp-' + spKey(kind, S.list[S.i][1]), blob); spPhase('na'); }).then(function () { render(); countdown(kind === 'kort' ? 20 : 30, function () { recStop(); }); });
+      S.said = ''; S.fb = null; S.t0 = Date.now();
+      recStart(function (blob) { S.blob = blob; S.hasRec = !!blob; S.dur = (Date.now() - S.t0) / 1000; if (blob) putRec('sp-' + spKey(kind, S.list[S.i][1]), blob); srStop(S.sr); setTimeout(function () { S.said = srText(S.sr); S.srErr = S.sr ? S.sr.err : 'none'; if (S.said) S.fb = speakCheck(S.said, t, kind, S.dur); spPhase('na'); }, 900); }).then(function () { S.sr = srStart(); render(); countdown(kind === 'kort' ? 20 : 30, function () { recStop(); }); });
       return;
     }
     if (ph === 'na') { V.after = function () { var m = document.getElementById('mine'); if (m && S.blob) { var a = document.createElement('audio'); a.controls = true; a.src = URL.createObjectURL(S.blob); a.style.width = '100%'; m.appendChild(a); } }; render(); }
@@ -559,10 +602,18 @@
   A.sprec = function () { spPhase('rec'); };
   A.spstop = function () { clearTimers(); recStop(); };
   A.spagain = function () { V.sp.phase = 'klaar'; render(); };
+  A.spcheck = function () {
+    var S = V.sp, kind = S.list[S.i][0], t = SP[kind][S.list[S.i][1]], el = $('#said');
+    S.said = el ? el.value.trim() : ''; S.fb = speakCheck(S.said, t, kind, S.said && S.dur ? S.dur : 0);
+    var blob = S.blob; V.after = function () { var m = document.getElementById('mine'); if (m && blob) { var a = document.createElement('audio'); a.controls = true; a.src = URL.createObjectURL(blob); a.style.width = '100%'; m.appendChild(a); } };
+    render(); var fbEl = document.querySelector('.hint'); if (fbEl) fbEl.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  };
   A.spsave = function () {
-    var S = V.sp, n = document.querySelectorAll('.spc:checked').length; rec(P().sp, spKey(S.list[S.i][0], S.list[S.i][1]), n * 25);
+    var S = V.sp, n = document.querySelectorAll('.spc:checked').length, self = n * 25, el = $('#said');
+    if (el && el.value.trim() && (!S.fb || el.value.trim() !== S.said)) { S.said = el.value.trim(); S.fb = speakCheck(S.said, SP[S.list[S.i][0]][S.list[S.i][1]], S.list[S.i][0], S.dur || 0); }
+    var r = rec(P().sp, spKey(S.list[S.i][0], S.list[S.i][1]), S.fb ? Math.round((S.fb.score + self) / 2) : self); if (S.said) r.text = S.said.slice(0, 600);
     S.i++; if (S.i >= S.list.length) { if (S.plan) markPlan('spreken', 'set'); P().sessions++; save(); toast('Opgeslagen. Goed geoefend!'); go(V.sp && V.sp.plan ? 'home' : 'spreken'); return; }
-    save(); S.phase = 'klaar'; S.blob = null; render();
+    save(); S.phase = 'klaar'; S.blob = null; S.said = ''; S.fb = null; render();
   };
   /* schrijven */
   A.zincheck = function () { var ins = document.querySelectorAll('.zin'); V.zin = [].map.call(ins, function (x) { return x.value; }); var filled = V.zin.filter(function (x) { return (x.match(/\S+/g) || []).length >= 4; }).length; V.done = true; var s = SC.find(function (x) { return x.id === V.id; }); var r = rec(P().sc, s.id, pct(filled, s.items.length)); r.text = V.zin.slice(); markPlan('schrijven', s.id); save(); render(); };
