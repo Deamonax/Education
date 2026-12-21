@@ -1,7 +1,7 @@
 # Maakt sw.js opnieuw (network-first, offline uit cache). Draai na elke wijziging.
 import hashlib, os, json
 here=os.path.dirname(os.path.abspath(__file__))
-files=["./","./index.html","./styles.css","./app.js","./woorden.js","./lezen.js","./oefenen.js","./a2.js","./sync.js","./manifest.webmanifest","./icon.svg","./icon-180.png","./icon-192.png","./icon-512.png"]
+files=["./","./index.html","./styles.css","./app.js","./woorden.js","./lezen.js","./oefenen.js","./b1-extra.js","./a2.js","./a2-extra.js","./sync.js","./manifest.webmanifest","./icon.svg","./icon-180.png","./icon-192.png","./icon-512.png"]
 h=hashlib.sha256()
 for f in files[1:]: h.update(open(os.path.join(here,f[2:]),'rb').read())
 v=h.hexdigest()[:12]

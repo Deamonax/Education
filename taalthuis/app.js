@@ -3,7 +3,8 @@
   'use strict';
   var SETS = { b1: { W: window.TT_WOORDEN, LZ: window.TT_LEZEN, LU: window.TT_LUISTER, SP: window.TT_SPREKEN, SC: window.TT_SCHRIJVEN, GR: window.TT_GRAMMATICA } };
   if (window.TT_A2) SETS.a2 = { W: TT_A2.woorden, LZ: TT_A2.lezen, LU: TT_A2.luister, SP: TT_A2.spreken, SC: TT_A2.schrijven, GR: TT_A2.grammatica };
-  var KN = window.TT_KNM, W, LZ, LU, SP, SC, GR, LVL = null, CARDS_BY = {};
+  SETS.b1.KN = window.TT_KNM; if (SETS.a2) SETS.a2.KN = (TT_A2.knm && TT_A2.knm.length) ? TT_A2.knm : window.TT_KNM;
+  var KN, W, LZ, LU, SP, SC, GR, LVL = null, CARDS_BY = {};
   var KEY = 'taalthuis-v1', INT = [0, 1, 3, 7, 14, 30, 60];
   var $ = function (s) { return document.querySelector(s); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -27,7 +28,8 @@
     });
   });
   });
-  function useLevel(l) { if (!SETS[l]) l = 'b1'; if (LVL === l) return; LVL = l; var x = SETS[l]; W = x.W; LZ = x.LZ; LU = x.LU; SP = x.SP; SC = x.SC; GR = x.GR; CARDS = CARDS_BY[l]; }
+  function useLevel(l) { if (!SETS[l]) l = 'b1'; if (LVL === l) return; LVL = l; var x = SETS[l]; W = x.W; KN = x.KN; LZ = x.LZ; LU = x.LU; SP = x.SP; SC = x.SC; GR = x.GR; CARDS = CARDS_BY[l]; }
+  function kk(i) { return (LVL === 'a2' && KN !== window.TT_KNM ? 'a' : '') + i; }
   function spKey(kind, i) { return (LVL === 'a2' ? 'a' : '') + kind + i; }
   function lvlName() { return LVL === 'a2' ? 'A2' : 'B1'; }
   function lookup(w) {
@@ -50,7 +52,7 @@
     if (p.nieuw >= 0 && p.nieuw <= 30) o.nieuw = p.nieuw | 0;
     if (p.rate >= .6 && p.rate <= 1.3) o.rate = +p.rate;
     o.sessions = p.sessions | 0;
-    ['w', 'lz', 'lu', 'sp', 'sc', 'gr', 'knm', 'days'].forEach(function (k) { if (p[k] && typeof p[k] === 'object' && !Array.isArray(p[k])) o[k] = p[k]; });
+    ['w', 'lz', 'lu', 'sp', 'sc', 'gr', 'knm', 'days', 'gf'].forEach(function (k) { if (p[k] && typeof p[k] === 'object' && !Array.isArray(p[k])) o[k] = p[k]; });
     if (p.plan && p.plan.d) o.plan = p.plan;
     return o;
   }
@@ -116,7 +118,7 @@
     var known = CARDS.filter(function (c) { var s = p.w[c.k]; return s && s.b >= 3; }).length;
     function avg(list, obj, idf) { var t = 0; list.forEach(function (x) { var r = obj[idf(x)]; t += r ? r.best : 0; }); return Math.round(t / list.length); }
     var spN = SP.kort.length + SP.lang.length, spT = 0; Object.keys(p.sp).forEach(function (k) { if ((k.charAt(0) === 'a') === (LVL === 'a2')) spT += Math.min(100, p.sp[k].best | 0); });
-    var knmOk = 0; KN.forEach(function (q, i) { var r = p.knm[i]; if (r && r.last) knmOk++; });
+    var knmOk = 0; KN.forEach(function (q, i) { var r = p.knm[kk(i)]; if (r && r.last) knmOk++; });
     return {
       woorden: pct(known, CARDS.length), lezen: avg(LZ, p.lz, function (x) { return x.id; }), luisteren: avg(LU, p.lu, function (x) { return x.id; }),
       spreken: Math.round(spT / spN), schrijven: avg(SC, p.sc, function (x) { return x.id; }), grammatica: avg(GR, p.gr, function (x) { return x.id; }), knm: pct(knmOk, KN.length)
@@ -211,7 +213,7 @@
     return '<h1>' + hi + ', ' + esc(p.naam) + ' <span class="tag">' + lvlName() + '</span></h1><p class="muted">' + (done === pl.items.length ? 'Je dagplan is klaar. Goed gedaan! Extra oefenen mag altijd.' : 'Je plan voor vandaag: ongeveer 20 minuten.') + '</p>' +
       '<div class="card"><ul class="plan">' + items + '</ul></div>' +
       '<div class="kpi"><div><b>' + today + '</b><span class="muted small">minuten vandaag</span></div><div><b>' + st + '</b><span class="muted small">dagen op rij (5+ min)</span></div><div><b>' + CARDS.filter(function (c) { var s = p.w[c.k]; return s && s.b >= 3; }).length + '</b><span class="muted small">woorden die je goed kent</span></div></div>' +
-      '<h2>Hoe sta je ervoor?</h2><div class="card"><div class="stat">' + SK.map(function (s) { return '<div>' + s[2] + ' ' + s[1] + bar(sk[s[0]]) + '</div><div class="muted small">' + sk[s[0]] + '%</div>'; }).join('') + '</div><p class="small muted" style="margin-top:12px">Echte toets: maak het gratis oefenexamen ' + lvlName() + ' op inburgeren.nl. Lukt dat steeds, dan ben je klaar voor het examen.</p></div>';
+      '<h2>Hoe sta je ervoor?</h2><div class="card"><div class="stat">' + SK.map(function (s) { return '<div>' + s[2] + ' ' + s[1] + (sk[s[0]] >= 75 ? ' <span class="tag ok">examenklaar</span>' : '') + bar(sk[s[0]]) + '</div><div class="muted small">' + sk[s[0]] + '%</div>'; }).join('') + '</div><p class="small muted" style="margin-top:10px">Een vaardigheid is "examenklaar" vanaf 75%: je hebt bijna alles geoefend en meestal goed.</p><p class="small muted" style="margin-top:12px">Echte toets: maak het gratis oefenexamen ' + lvlName() + ' op inburgeren.nl. Lukt dat steeds, dan ben je klaar voor het examen.</p></div>';
   };
 
   /* ----- woorden ----- */
@@ -262,9 +264,10 @@
     var t = LZ.find(function (x) { return x.id === V.id; }); if (!t) return VIEWS.lezen(p);
     if (!V.qz) V.qz = newQuiz(t.vragen);
     var st = V.qz, nOk = t.vragen.filter(function (q, i) { return st.ans[i] === q[2]; }).length;
-    return '<div class="row"><button class="btn ghost" data-a="nav" data-v="lezen">← Alle teksten</button><span class="spacer"></span><span class="timer" id="clock">0:00</span></div>' +
+    var nw = t.tekst.split(/\s+/).length, target = Math.max(3, Math.round(nw / 35 + t.vragen.length * 1.2));
+    return '<div class="row"><button class="btn ghost" data-a="nav" data-v="lezen">← Alle teksten</button><span class="spacer"></span><span class="muted small">doeltijd ' + target + ' min · </span><span class="timer" id="clock">0:00</span></div>' +
       '<div class="card"><span class="tag">' + t.soort + '</span><h2 style="margin-top:8px">' + esc(t.titel) + '</h2><div class="reading">' + wrapWords(t.tekst) + '</div></div>' +
-      '<div class="card">' + quizHtml(t.vragen, st, 'lzans') + (st.checked ? '<div class="hint ' + (nOk === t.vragen.length ? 'ok' : '') + '">Je score: ' + nOk + ' van ' + t.vragen.length + ' (' + Math.round((st.secs || 0) / 60) + ' min)</div><div class="row"><button class="btn" data-a="nav" data-v="lezen">Volgende tekst</button><button class="btn ghost" data-a="lzopnieuw">Opnieuw</button></div>' : '<button class="btn" data-a="lzcheck">Nakijken</button>') + '</div>';
+      '<div class="card">' + quizHtml(t.vragen, st, 'lzans') + (st.checked ? '<div class="hint ' + (nOk === t.vragen.length ? 'ok' : '') + '">Je score: ' + nOk + ' van ' + t.vragen.length + ' in ' + Math.max(1, Math.round((st.secs || 0) / 60)) + ' min (doeltijd ' + target + ' min). ' + ((st.secs || 0) / 60 > target * 1.3 ? 'Oefen ook je tempo: lees eerst de vragen, zoek dan gericht in de tekst.' : '') + '</div><div class="row"><button class="btn" data-a="nav" data-v="lezen">Volgende tekst</button><button class="btn ghost" data-a="lzopnieuw">Opnieuw</button></div>' : '<button class="btn" data-a="lzcheck">Nakijken</button>') + '</div>';
   };
 
   /* ----- luisteren ----- */
@@ -331,8 +334,21 @@
     var long = sents.filter(function (x) { return (x.match(/\S+/g) || []).length > 28; }).length;
     if (long) h.push(['Er is een heel lange zin. Maak er twee zinnen van.', 0]);
     if (!/\b(omdat|want|daarom|maar|als|dus|hoewel|bovendien)\b/i.test(txt)) h.push(['Gebruik verbindingswoorden: omdat, want, daarom, maar, bovendien.', 0]);
+    nt2Errors(txt).forEach(function (e) { h.push([e, 0]); });
     if (/\bik\b/.test(txt) === false && /\bIk\b/.test(txt) === false && email) h.push(['Vertel ook iets over jezelf (ik ...).', 0]);
     return h;
+  }
+  /* veelgemaakte NT2-fouten: d/t, werkwoord in de bijzin, de/het */
+  function nt2Errors(txt) {
+    var out = [], t = ' ' + txt.replace(/\s+/g, ' ') + ' ', m;
+    var dt = [[/\b(hij|zij|ze|het|u|men|dat|die|er)\s+word\b/gi, 'wordt'], [/\b(ik)\s+wordt\b/gi, 'word'], [/\bwordt\s+(je|jij)\b/gi, 'word'], [/\b(jij|je)\s+word\b/gi, 'wordt'],
+      [/\b(hij|zij|ze|het)\s+heb\b/gi, 'heeft'], [/\b(ik)\s+heeft\b/gi, 'heb'], [/\b(ik)\s+(vindt|houdt|wordt|antwoordt)\b/gi, null]];
+    dt.forEach(function (r) { while ((m = r[0].exec(t))) out.push('d/t of werkwoordsvorm: "' + m[0].trim() + '"' + (r[1] ? ' → gebruik "' + r[1] + '"' : ' → bij "ik" geen t: ik vind, ik houd, ik word') + '.'); });
+    var sub = /\b(omdat|dat|als|hoewel|terwijl|wanneer|zodat|nadat|voordat|toen)\s+(ik|je|jij|hij|zij|ze|we|wij|u|het|er)\s+(ben|bent|is|zijn|heb|hebt|heeft|hebben|ga|gaat|gaan|kan|kun|kunt|kunnen|wil|wilt|willen|moet|moeten|mag|mogen|werk|werkt|werken|woon|woont|wonen|was|waren|had|hadden|word|wordt|worden|kom|komt|komen|zal|zou)\s+\w/gi;
+    while ((m = sub.exec(t))) out.push('Woordvolgorde: na "' + m[1].toLowerCase() + '" komt het werkwoord achteraan. Niet "' + m[1] + ' ' + m[2] + ' ' + m[3] + ' ...", maar "' + m[1] + ' ' + m[2] + ' ... ' + m[3] + '".');
+    var words = t.toLowerCase().match(/\b(de|het)\s+[a-zà-ÿ]+/g) || [];
+    words.forEach(function (w) { var parts = w.split(' '), c = LEX[parts[1]]; if (!c || / /.test(c.bare) || c.bare.toLowerCase() !== parts[1]) return; var art = (c.k.match(/^(de|het)\s/) || [])[1]; if (art && art !== parts[0]) out.push('Lidwoord: "' + w + '" moet zijn "' + art + ' ' + parts[1] + '".'); });
+    return out.filter(function (x, i) { return out.indexOf(x) === i; }).slice(0, 8);
   }
   VIEWS['schrijven-taak'] = function (p) {
     var s = SC.find(function (x) { return x.id === V.id; }); if (!s) return VIEWS.schrijven(p);
@@ -354,18 +370,31 @@
   };
 
   /* ----- grammatica ----- */
+  function grMissList(p) { var out = []; Object.keys(p.gf || {}).forEach(function (key) { var i = key.indexOf('|'), gid = key.slice(0, i), q = key.slice(i + 1), g = GR.find(function (x) { return x.id === gid; }); if (!g) return; var k = g.kies.find(function (x) { return x[0] === q; }); if (k) out.push({ t: 'kies', gid: gid, it: k, ord: shuffle(k[1].map(function (_, j) { return j; })) }); var z = g.zin.find(function (x) { return x[0] === q; }); if (z) out.push({ t: 'zin', gid: gid, it: z, tiles: shuffle(z[0].split(' / ')), pick: [] }); }); return shuffle(out); }
+  VIEWS['grammatica-fouten'] = function (p) {
+    if (!V.ex) { V.ex = grMissList(p); V.i = 0; V.ok = 0; }
+    if (!V.ex.length) return '<h1>Geen fouten</h1><div class="card"><p>Je hebt geen grammaticafouten om te herhalen.</p><button class="btn" data-a="nav" data-v="grammatica">Terug</button></div>';
+    if (V.i >= V.ex.length) return '<h1>Klaar</h1><div class="card"><p>' + V.ok + ' van ' + V.ex.length + ' nu goed. Wat goed was, is van je foutenlijst gehaald.</p><button class="btn" data-a="nav" data-v="grammatica">Terug</button></div>';
+    var e = V.ex[V.i], g = GR.find(function (x) { return x.id === e.gid; });
+    return '<div class="row"><button class="btn ghost" data-a="nav" data-v="grammatica">← Grammatica</button><span class="spacer"></span><span class="muted small">' + (V.i + 1) + ' van ' + V.ex.length + '</span></div><div class="card"><div class="muted small">' + esc(g.naam) + '</div>' + exHtml(e) + '</div>';
+  };
   VIEWS.grammatica = function (p) {
-    return '<h1>Grammatica</h1><p class="muted">De regels die je op ' + lvlName() + ' nodig hebt, met korte oefeningen.</p><div class="grid">' +
+    var nf = Object.keys(p.gf || {}).filter(function (k) { var gid = k.split('|')[0]; return GR.some(function (g) { return g.id === gid; }); }).length;
+    return '<h1>Grammatica</h1>' + (nf ? '<div class="card row"><div style="flex:1"><b>' + nf + '</b> oefeningen die je eerder fout had</div><button class="btn" data-a="nav" data-v="grammatica-fouten">Fouten herhalen</button></div>' : '') + '<p class="muted">De regels die je op ' + lvlName() + ' nodig hebt, met korte oefeningen.</p><div class="grid">' +
       GR.map(function (g) { var r = p.gr[g.id]; return '<button class="tile" data-a="nav" data-v="grammatica-topic" data-id="' + g.id + '"><div class="t">' + esc(g.naam) + '</div><div class="s">' + (r ? 'beste ' + r.best + '%' : 'nog niet gedaan') + '</div>' + bar(r ? r.best : 0) + '</button>'; }).join('') + '</div>';
   };
   VIEWS['grammatica-topic'] = function (p) {
     var g = GR.find(function (x) { return x.id === V.id; }); if (!g) return VIEWS.grammatica(p);
-    if (!V.ex) { V.ex = shuffle(g.kies.map(function (k) { return { t: 'kies', it: k, ord: shuffle(k[1].map(function (_, i) { return i; })) }; })).concat(g.zin.map(function (z) { return { t: 'zin', it: z, tiles: shuffle(z[0].split(' / ')), pick: [] }; })); V.i = -1; V.ok = 0; }
+    if (!V.ex) { V.ex = shuffle(g.kies.map(function (k) { return { t: 'kies', gid: g.id, it: k, ord: shuffle(k[1].map(function (_, i) { return i; })) }; })).concat(g.zin.map(function (z) { return { t: 'zin', gid: g.id, it: z, tiles: shuffle(z[0].split(' / ')), pick: [] }; })); V.i = -1; V.ok = 0; }
     var hl = p.hulp === 'he' ? '<p class="rtl small muted">' + esc(g.he) + '</p>' : p.hulp === 'en' ? '<p class="small muted">' + esc(g.en) + '</p>' : '';
     var head = '<div class="row"><button class="btn ghost" data-a="nav" data-v="grammatica">← Grammatica</button></div><div class="card"><h2>' + esc(g.naam) + '</h2><p>' + esc(g.uitleg) + '</p>' + hl + '<div class="why" style="font-size:1em">' + esc(g.voorbeeld) + '</div>' + (V.i < 0 ? '<button class="btn" data-a="grgo" style="margin-top:12px">Oefenen (' + V.ex.length + ')</button>' : '') + '</div>';
     if (V.i < 0) return head;
     if (V.i >= V.ex.length) return head + '<div class="card"><p>Score: ' + V.ok + ' van ' + V.ex.length + '.</p><div class="row"><button class="btn" data-a="nav" data-v="grammatica">Ander onderwerp</button><button class="btn ghost" data-a="nav" data-v="grammatica-topic" data-id="' + g.id + '">Opnieuw</button></div></div>';
-    var e = V.ex[V.i], body = '<div class="card"><div class="muted small">Oefening ' + (V.i + 1) + ' van ' + V.ex.length + '</div>';
+    var e = V.ex[V.i], body = '<div class="card"><div class="muted small">Oefening ' + (V.i + 1) + ' van ' + V.ex.length + '</div>' + exHtml(e);
+    return head + body + '</div>';
+  };
+  function exHtml(e) {
+    var body = '';
     if (e.t === 'kies') {
       body += '<div class="q"><div class="vr" style="font-size:1.15em">' + esc(e.it[0]) + '</div>' + e.ord.map(function (oi) { var cls = 'opt'; if (e.ans != null) { if (oi === e.it[2]) cls += ' good'; else if (oi === e.ans) cls += ' wrong'; } return '<button class="' + cls + '" data-a="grkies" data-o="' + oi + '"' + (e.ans != null ? ' disabled' : '') + '>' + esc(e.it[1][oi]) + '</button>'; }).join('') + '</div>';
     } else {
@@ -373,12 +402,12 @@
         (e.done ? '<div class="hint ' + (e.good ? 'ok' : '') + '">' + (e.good ? 'Goed!' : 'Het goede antwoord: ' + esc(e.it[1])) + '</div>' : '<button class="btn" data-a="grzin"' + (e.pick.length === e.tiles.length ? '' : ' disabled') + '>Controleer</button>');
     }
     if (e.ans != null || e.done) body += '<div class="row" style="margin-top:12px"><button class="btn" data-a="grnext">Verder</button></div>';
-    return head + body + '</div>';
-  };
+    return body;
+  }
 
   /* ----- KNM ----- */
   VIEWS.knm = function (p) {
-    var th = {}; KN.forEach(function (q, i) { var t = th[q[4]] || (th[q[4]] = { n: 0, ok: 0 }); t.n++; if (p.knm[i] && p.knm[i].last) t.ok++; });
+    var th = {}; KN.forEach(function (q, i) { var t = th[q[4]] || (th[q[4]] = { n: 0, ok: 0 }); t.n++; if (p.knm[kk(i)] && p.knm[kk(i)].last) t.ok++; });
     return '<h1>KNM: Kennis van de Nederlandse Maatschappij</h1><p class="muted">Op het examen krijg je meerkeuzevragen over werk, zorg, wonen, onderwijs, instanties en geschiedenis. Hier oefen je met korte rondes; vragen die je fout had, komen vaker terug.</p>' +
       '<div class="card row"><div style="flex:1">Ronde van 8 vragen</div><button class="btn" data-a="knmstart">Start</button></div><div class="card"><div class="stat">' + Object.keys(th).map(function (k) { return '<div>' + esc(k) + bar(pct(th[k].ok, th[k].n)) + '</div><div class="muted small">' + th[k].ok + '/' + th[k].n + '</div>'; }).join('') + '</div></div>';
   };
@@ -542,18 +571,19 @@
   A.scsave = function () { var s = SC.find(function (x) { return x.id === V.id; }), n = document.querySelectorAll('.scc:checked').length, txt = V.txt; var r = rec(P().sc, s.id, pct(n, s.check.length)); r.text = txt; markPlan('schrijven', s.id); P().sessions++; save(); toast('Opgeslagen bij Voortgang.'); go('schrijven'); };
   /* grammatica */
   A.grgo = function () { V.i = 0; render(); };
-  A.grkies = function (el) { var e = V.ex[V.i]; e.ans = +el.dataset.o; if (e.ans === e.it[2]) V.ok++; render(); };
+  function grMiss(e, ok) { var p = P(); p.gf = p.gf || {}; var key = e.gid + '|' + e.it[0]; if (ok) delete p.gf[key]; else p.gf[key] = 1; }
+  A.grkies = function (el) { var e = V.ex[V.i]; e.ans = +el.dataset.o; var ok = e.ans === e.it[2]; if (ok) V.ok++; grMiss(e, ok); render(); };
   A.grpick = function (el) { var e = V.ex[V.i]; e.pick.push(+el.dataset.t); render(); };
   A.grun = function (el) { var e = V.ex[V.i]; e.pick.splice(+el.dataset.j, 1); render(); };
-  A.grzin = function () { var e = V.ex[V.i], made = e.pick.map(function (ti) { return e.tiles[ti]; }).join(' '); e.done = true; e.good = norm(made) === norm(e.it[1]); if (e.good) V.ok++; speak(e.it[1]); render(); };
-  A.grnext = function () { V.i++; if (V.i >= V.ex.length) { rec(P().gr, V.id, pct(V.ok, V.ex.length)); markPlan('grammatica', V.id); P().sessions++; save(); } render(); };
+  A.grzin = function () { var e = V.ex[V.i], made = e.pick.map(function (ti) { return e.tiles[ti]; }).join(' '); e.done = true; e.good = norm(made) === norm(e.it[1]); if (e.good) V.ok++; grMiss(e, e.good); speak(e.it[1]); render(); };
+  A.grnext = function () { V.i++; if (V.view === 'grammatica-fouten') { if (V.i >= V.ex.length) save(); render(); return; } if (V.i >= V.ex.length) { rec(P().gr, V.id, pct(V.ok, V.ex.length)); markPlan('grammatica', V.id); P().sessions++; save(); } render(); };
   /* KNM */
   A.knmstart = function () {
     var p = P(), idx = KN.map(function (_, i) { return i; });
-    idx.sort(function (a, b) { var ra = p.knm[a], rb = p.knm[b]; function w(r) { return !r ? 0 : r.last ? 10 + r.n : 1; } return (w(ra) - w(rb)) || Math.random() - .5; });
-    var list = idx.slice(0, 8); go('knm-quiz', { kq: { list: list, i: 0, ok: 0, ans: null, ord: shuffle([0, 1, 2]) } });
+    idx.sort(function (a, b) { var ra = p.knm[kk(a)], rb = p.knm[kk(b)]; function w(r) { return !r ? 0 : r.last ? 10 + r.n : 1; } return (w(ra) - w(rb)) || Math.random() - .5; });
+    var list = idx.slice(0, 8); go('knm-quiz', { kq: { list: list, i: 0, ok: 0, ans: null, ord: shuffle(KN[list[0]][1].map(function (_, i) { return i; })) } });
   };
-  A.knmans = function (el) { var S = V.kq, q = KN[S.list[S.i]]; S.ans = +el.dataset.o; var ok = S.ans === q[2]; if (ok) S.ok++; var r = P().knm[S.list[S.i]] || (P().knm[S.list[S.i]] = { n: 0, ok: 0 }); r.n++; if (ok) r.ok++; r.last = ok ? 1 : 0; save(); render(); };
+  A.knmans = function (el) { var S = V.kq, q = KN[S.list[S.i]]; S.ans = +el.dataset.o; var ok = S.ans === q[2]; if (ok) S.ok++; var key = kk(S.list[S.i]), r = P().knm[key] || (P().knm[key] = { n: 0, ok: 0 }); r.n++; if (ok) r.ok++; r.last = ok ? 1 : 0; save(); render(); };
   A.knmnext = function () { var S = V.kq; S.i++; S.ans = null; if (S.i < S.list.length) S.ord = shuffle(KN[S.list[S.i]][1].map(function (_, i) { return i; })); else { markPlan('knm', 'quiz'); P().sessions++; save(); } render(); };
 
   document.addEventListener('click', function (e) {

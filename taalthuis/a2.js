@@ -194,8 +194,8 @@ Geen huisdieren. Niet roken.
 
 Interesse? Bel Mark: 06 12 34 56 78 (na 17.00 uur).`,
 vragen:[
-['Wat zit in de huur van € 550?',['Alleen de kamer','De kamer en gas, water en licht','De kamer en internet'],1,'"inclusief gas, water en licht"'],
-['Met wie deel je de keuken?',['Met Mark','Met twee studenten','Met niemand'],1,'"Je deelt de keuken en de badkamer met twee studenten."'],
+['Wat zit in de huur van € 550?',['De kamer, de keuken en de badkamer alleen voor jou','De kamer en gas, water en licht','De kamer en internet'],1,'"inclusief gas, water en licht"'],
+['Met wie deel je de keuken?',['Met Mark, de eigenaar','Met twee studenten','Met niemand'],1,'"Je deelt de keuken en de badkamer met twee studenten."'],
 ['Wanneer kun je Mark bellen?',['Na vijf uur','\'s Ochtends','De hele dag'],0,'"na 17.00 uur"']
 ]},
 { id:'la5', titel:'Bon van de supermarkt', soort:'Kassabon', tekst:
@@ -228,7 +228,7 @@ Liefs,
 Fatima`,
 vragen:[
 ['Waar werkt Fatima nu?',['In een hotel','In een café','In een school'],0,'"Ik heb een nieuwe baan in een hotel."'],
-['Wat is niet zo leuk aan haar werk?',['Ze verdient weinig.','Ze moet vaak in het weekend werken.','Het hotel is ver weg.'],1,'"maar ik moet vaak in het weekend werken."'],
+['Wat is niet zo leuk aan haar werk?',['Ze verdient minder dan in haar vorige baan.','Ze moet vaak in het weekend werken.','Het hotel is ver weg.'],1,'"maar ik moet vaak in het weekend werken."'],
 ['Wat wil Fatima?',['Samen koffie drinken','Samen naar het hotel gaan','Samen werken'],0,'"Heb je zin om volgende week koffie te drinken?"']
 ]}
 ];
