@@ -29,6 +29,9 @@
       g.n = g.n | 0; g.ok = g.ok | 0;
       return g;
     }
+    /* echt cijfer van de toets op school: dan is dit onderwerp klaar */
+    function graded(p, u) { var g = p.school && p.school[u.id]; return g && g.result && typeof g.result.cijfer === 'number' ? g.result : null; }
+    function gradeTxt(r) { return String(r.cijfer).replace('.', ','); }
     function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
     function box(g, q) { var r = g.q[q.id]; return r ? r.b : 0; }
     function learn(g, id, ok, bucket) { var m = g[bucket || 'q'], r = m[id] || (m[id] = { b: 0, d: '', n: 0, ok: 0 }); r.n++; if (ok) { r.ok++; r.b = Math.min(5, Math.max(1, r.b + 1)); r.d = day(INT[r.b]); } else { r.b = 1; r.d = day(0); } if (!bucket) { g.n++; if (ok) g.ok++; } }
@@ -58,7 +61,9 @@
     function view(p) {
       var u = U();
       if (!u) {
-        return '<section class="card"><h1>' + icon('cap') + ' School</h1><p>Oefenen voor school: spelling en leren voor een toets.</p></section>' + (c.spellingCard ? c.spellingCard(p) : '') + S.units.map(function (x) { return '<button class="card go" data-a="s-unit" data-u="' + x.id + '">' + icon('book') + '<div><b>' + esc(x.vak + ': ' + x.title) + '</b><small>' + esc(x.sub) + '</small></div></button>'; }).join('');
+        var open = S.units.filter(function (x) { return !graded(p, x); }), done = S.units.filter(function (x) { return graded(p, x); });
+        return '<section class="card"><h1>' + icon('cap') + ' School</h1><p>Oefenen voor school: spelling en leren voor een toets.</p></section>' + (c.spellingCard ? c.spellingCard(p) : '') + open.map(function (x) { return '<button class="card go" data-a="s-unit" data-u="' + x.id + '">' + icon('book') + '<div><b>' + esc(x.vak + ': ' + x.title) + '</b><small>' + esc(x.sub) + '</small></div></button>'; }).join('') +
+          (done.length ? '<h2 class="sect">Afgerond</h2>' + done.map(function (x) { var r = graded(p, x); return '<button class="card go done-unit" data-a="s-unit" data-u="' + x.id + '">' + icon('check') + '<div><b>' + esc(x.vak + ': ' + x.title) + '</b><small>Toets gehaald met een ' + esc(gradeTxt(r)) + (r.date ? ' (' + new Date(r.date + 'T12:00').toLocaleDateString('nl-NL') + ')' : '') + '. Je hoeft dit niet meer te oefenen.</small></div></button>'; }).join('') : '');
       }
       var g = prog(p, u);
       if (st.run) return runView(p, u, g, st.run);
@@ -69,9 +74,9 @@
       var back = '<button class="ghost back" data-a="s-units">' + icon('back') + ' School</button>';
       var tabs = [['leren', 'Lezen'], ['woorden', 'Woorden'], ['tijd', 'Tijdlijn'], ['oefen', 'Oefenen'], ['toets', 'Proeftoets'], ['ouders', 'Voortgang']];
       var body = { leren: lerenTab, woorden: woordenTab, tijd: tijdTab, oefen: oefenTab, toets: toetsTab, ouders: oudersTab }[st.tab] || lerenTab;
-      var dl = daysTo(g.date);
-      return back + '<section class="card school-head"><p class="eyebrow">SCHOOL · ' + esc(u.vak.toUpperCase()) + ' · GROEP ' + u.groep + '</p><h1>' + esc(u.title) + '</h1>' +
-        '<div class="readybar" title="Klaar voor de toets"><i style="width:' + Math.round(ready(g, u) * 100) + '%"></i></div><p class="small">Klaar voor de toets: <b>' + Math.round(ready(g, u) * 100) + '%</b>' + (dl !== null && dl >= 0 ? ' · toets ' + (dl === 0 ? '<b>vandaag</b>' : dl === 1 ? '<b>morgen</b>' : 'over <b>' + dl + ' dagen</b>') : '') + '</p></section>' +
+      var dl = daysTo(g.date), gr = graded(p, u);
+      return back + (gr ? '<div class="card note good"><b>' + icon('star') + ' Toets gehaald met een ' + esc(gradeTxt(gr)) + '!</b> Dit onderwerp is klaar. Je mag het nog bekijken, maar oefenen hoeft niet meer.</div>' : '') + '<section class="card school-head"><p class="eyebrow">SCHOOL · ' + esc(u.vak.toUpperCase()) + ' · GROEP ' + u.groep + '</p><h1>' + esc(u.title) + '</h1>' +
+        '<div class="readybar" title="Klaar voor de toets"><i style="width:' + Math.round(ready(g, u) * 100) + '%"></i></div><p class="small">Klaar voor de toets: <b>' + Math.round(ready(g, u) * 100) + '%</b>' + (!gr && dl !== null && dl >= 0 ? ' · toets ' + (dl === 0 ? '<b>vandaag</b>' : dl === 1 ? '<b>morgen</b>' : 'over <b>' + dl + ' dagen</b>') : '') + '</p></section>' +
         '<div class="stabs" role="tablist">' + tabs.map(function (t) { return '<button role="tab" class="seg ' + (st.tab === t[0] ? 'on' : '') + '" data-a="s-tab" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' + body(p, u, g);
     }
     function lerenTab(p, u, g) {
@@ -121,7 +126,10 @@
       var weakT = u.texts.map(function (t) { return { t: t, r: ready(g, u, t.n) }; }).sort(function (a, b) { return a.r - b.r; }).slice(0, 3);
       var weakW = u.words.filter(function (w) { var r = g.w[w.w]; return r && r.n && r.ok / r.n < .7; });
       var wrongQ = u.Q.filter(function (q) { var r = g.q[q.id]; return r && r.b === 1 && r.n > r.ok; });
-      return '<section class="card"><h2>' + icon('flag') + ' Datum van de toets</h2><div class="setrow"><label for="sdate">Wanneer is de toets?</label><input type="date" id="sdate" value="' + esc(g.date) + '" min="' + day() + '"><small>' + (dl === null ? 'Vul de datum in, dan ziet ze hoeveel dagen ze nog heeft.' : dl < 0 ? 'Deze datum is voorbij. Vul een nieuwe in voor een volgende toets.' : 'Nog ' + dl + ' dagen. Plan elke dag 10 vragen, en 2 tot 3 dagen van tevoren een hele proeftoets.') + '</small></div></section>' +
+      var gr = graded(p, u);
+      return '<section class="card"><h2>' + icon('star') + ' Cijfer van de echte toets</h2>' + (gr ? '<p>Ingevuld: <b>' + esc(gradeTxt(gr)) + '</b>' + (gr.date ? ' op ' + new Date(gr.date + 'T12:00').toLocaleDateString('nl-NL') : '') + '. Dit onderwerp telt als afgerond: het staat niet meer in het dagplan en op het startscherm.</p><div class="actions"><button class="btn ghost" data-a="s-ungrade">Cijfer weghalen (toch weer oefenen)</button></div>' :
+        '<p class="small">Heeft ' + esc(p.name) + ' de toets op school gemaakt? Vul het cijfer in. Dan is dit onderwerp klaar.</p><div class="setrow"><label for="sgrade">Cijfer</label><input id="sgrade" inputmode="decimal" maxlength="4" placeholder="bijv. 9 of 7,5" style="max-width:7em"><label for="sgdate">Datum</label><input type="date" id="sgdate" value="' + esc(g.date && daysTo(g.date) <= 0 ? g.date : day()) + '" max="' + day() + '"><button class="btn" data-a="s-grade">Bewaar cijfer</button></div>') + '</section>' +
+        '<section class="card"><h2>' + icon('flag') + ' Datum van de toets</h2><div class="setrow"><label for="sdate">Wanneer is de toets?</label><input type="date" id="sdate" value="' + esc(g.date) + '" min="' + day() + '"><small>' + (dl === null ? 'Vul de datum in, dan ziet ze hoeveel dagen ze nog heeft.' : dl < 0 ? 'Deze datum is voorbij. Vul een nieuwe in voor een volgende toets.' : 'Nog ' + dl + ' dagen. Plan elke dag 10 vragen, en 2 tot 3 dagen van tevoren een hele proeftoets.') + '</small></div></section>' +
         '<section class="card"><h2>' + icon('chart') + ' Hoe staat het ervoor?</h2>' +
         '<div class="kv"><span>Teksten gelezen</span><b>' + Object.keys(g.read).length + ' van ' + u.texts.length + '</b></div>' +
         '<div class="kv"><span>Vragen beantwoord</span><b>' + g.n + (g.n ? ' (' + Math.round(100 * g.ok / g.n) + '% goed)' : '') + '</b></div>' +
@@ -238,6 +246,8 @@
       var p = c.P(), u = U(), g = u ? prog(p, u) : null, r, q, T, W;
       switch (a) {
         case 's-unit': st.unit = b.dataset.u; st.tab = 'leren'; break;
+        case 's-grade': { var ge2 = document.getElementById('sgrade'), gd = document.getElementById('sgdate'), v = parseFloat(String(ge2 && ge2.value || '').replace(',', '.')); if (!(v >= 1 && v <= 10)) { c.toast('Vul een cijfer in van 1 tot 10.'); return; } g.result = { cijfer: Math.round(v * 10) / 10, date: gd && /^\d{4}-\d{2}-\d{2}$/.test(gd.value) ? gd.value : day() }; if (c.zf) c.zf.addLog(p, { kind: 'school', title: u.title + ': cijfer ' + gradeTxt(g.result), flags: [] }); c.save(); c.toast(v >= 5.5 ? 'Gefeliciteerd met de ' + gradeTxt(g.result) + '!' : 'Cijfer bewaard.'); break; }
+        case 's-ungrade': delete g.result; c.save(); c.toast('Cijfer weggehaald. Het onderwerp staat weer open.'); break;
         case 's-units': c.stopSpeak(); st.unit = null; st.text = null; break;
         case 's-tab': st.tab = b.dataset.t; st.text = null; break;
         case 's-home': c.stopSpeak(); st.run = st.test = st.wq = st.tl = st.paused = null; st.text = null; break;
@@ -299,12 +309,13 @@
       busy: function () { return !!(st.run && !st.run.done) || !!(st.test && st.test.phase !== 'done') || !!st.wq || !!st.tl; },
       /* korte melding op het startscherm */
       card: function (p) {
-        var u = S.units[0]; if (!u) return '';
+        var u = S.units.filter(function (x) { return !graded(p, x); }).sort(function (a, b) { var da = daysTo(((p.school || {})[a.id] || {}).date), db = daysTo(((p.school || {})[b.id] || {}).date); return (da === null || da < 0 ? 999 : da) - (db === null || db < 0 ? 999 : db); })[0]; if (!u) return '';
         var g = p.school && p.school[u.id], dl = g ? daysTo(g.date) : null;
         if (!g && p.groep !== u.groep) return '';
         var due = g ? u.Q.filter(function (q) { var r2 = g.q[q.id]; return r2 && r2.d <= day(); }).length : 0;
         return '<button class="card go school" data-a="nav" data-p="school">' + icon('cap') + '<div><b>School: ' + esc(u.title) + '</b><small>' + (dl !== null && dl >= 0 ? (dl === 0 ? 'De toets is vandaag! ' : dl === 1 ? 'Morgen is de toets. ' : 'Nog ' + dl + ' dagen tot de toets. ') : '') + (g ? Math.round(ready(g, u) * 100) + '% klaar' + (due ? ' · ' + due + ' vragen om te herhalen' : '') : 'Lees de teksten en oefen voor de toets.') + '</small></div></button>';
       },
+      soon: function (p) { return S.units.some(function (u) { var g = p.school && p.school[u.id]; if (!g || !g.date || graded(p, u)) return false; var dd = daysTo(g.date); return dd >= -1 && dd <= 14; }); },
       count: function (p) { var n = 0; for (var k in (p.school || {})) n += (p.school[k] && p.school[k].n) | 0; return n; },
       state: function () { return st; }
     };

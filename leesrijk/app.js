@@ -238,7 +238,7 @@
       (ready ? '<div class="card note good">' + icon('flag') + '<div><b>Klaar voor week ' + (p.week + 1) + '!</b><p>Deze week ging goed. Wil je door naar de volgende stap?</p><button class="btn" data-a="nextweek">Naar week ' + (p.week + 1) + '</button></div></div>' : p.week < 12 ? weekGoal(ws, p.week + 1) : '') +
       (testDue(p) ? '<button class="card go test" data-a="nav" data-p="toets">' + icon('timer') + '<div><b>Leestoets van deze week</b><small>2 minuten met papa of mama: hoeveel woorden lees je in één minuut?</small></div></button>' : '');
   }
-  function schoolSoon(p) { var g = p.school && p.school['17e']; if (!g || !g.date) return false; var dd = Math.round((new Date(g.date + 'T12:00') - new Date()) / 864e5); return dd >= -1 && dd <= 14; }
+  function schoolSoon(p) { return !!(SC && SC.soon && SC.soon(p)); }
   /* laat zien wat er nog nodig is voor de volgende week, zodat niemand zich afvraagt waarom het niet doorgaat */
   function weekGoal(ws, next) {
     var g = E.weekProgress(ws), pct = g.acc === null ? null : Math.round(g.acc * 100), need = Math.round(g.needAcc * 100);
