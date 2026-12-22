@@ -38,7 +38,7 @@ export function createKangoeroe(ctx) {
   const fmtScore = c => `${Math.round(c.total * 4) / 4} van ${c.max} punten`;
 
   // ---------------- oefenen ----------------
-  function startPractice() { prac = { item: KG.nextPractice(K(), lvl()), chosen: null, n: 1, ok: 0 }; view = 'practice'; ctx.save(); }
+  function startPractice() { prac = { item: KG.nextPractice(K(), lvl()), chosen: null, n: 1, ok: 0, since: Date.now() }; view = 'practice'; ctx.save(); }
   function practice() {
     const it = prac.item, done = prac.chosen !== null, good = done && prac.chosen === it.answer;
     return `<div class="game-top"><button class="quiet" data-action="kg-home">${I('back')} Stoppen</button><span class="kg-count">Opgave ${prac.n} · ${prac.ok} goed</span></div>
@@ -53,6 +53,7 @@ export function createKangoeroe(ctx) {
     const it = prac.item, ok = i === it.answer;
     prac.chosen = i; if (ok) { prac.ok++; ctx.star(); }
     KG.update(K(), it.level, it.pattern, it.band, ok);
+    ctx.log?.({ game: 'kangoeroe', kind: `${it.level}.${it.pattern}`, ok, ms: Date.now() - prac.since, text: it.text });
     ctx.sound(ok ? 'win' : 'tap'); ctx.save(); ctx.render();
     ctx.speak(ok ? 'Goed zo!' : `Het goede antwoord is ${KG.LETTERS[it.answer]}. ${it.explain}`);
   }
@@ -97,6 +98,8 @@ export function createKangoeroe(ctx) {
     const res = KG.scorePaper(c.paper, c.answers, c.scoring), k = K();
     c.paper.items.forEach((it, i) => { if (c.answers[i] !== null) KG.update(k, it.level, it.pattern, it.band, c.answers[i] === it.answer, .7); });
     const rec = { t: Date.now(), level: c.paper.level, label: c.paper.label, scoring: c.scoring, total: res.total, max: res.max, secs: Math.round((Date.now() - c.started) / 1000), per: Object.fromEntries(Object.entries(res.per).map(([p, v]) => [p, { got: v.got, max: v.max, ok: v.ok, wrong: v.wrong, skip: v.skip }])) };
+    const did = c.paper.items.map((it, i) => [it, c.answers[i]]).filter(x => x[1] !== null);
+    did.forEach(([it, a]) => ctx.log?.({ game: 'wedstrijd', kind: `${it.level}.${it.pattern}`, ok: a === it.answer, ms: rec.secs * 1000 / did.length, text: it.text, span: rec.secs * 1000 }));
     k.contests.push(rec); if (k.contests.length > 30) k.contests.splice(0, k.contests.length - 30);
     result = { res, rec, timeUp }; view = 'result'; ctx.save();
     if (!ctx.isOpen()) return;
@@ -161,7 +164,7 @@ export function createKangoeroe(ctx) {
       case 'kg-home': if (active()) { contest = null; stopTimer(); } view = 'home'; prac = null; ctx.cancelVoice(); break;
       case 'kg-practice': startPractice(); break;
       case 'kg-pick': pick(+b.dataset.i); return true;
-      case 'kg-next': prac.item = KG.nextPractice(K(), lvl()); prac.chosen = null; prac.n++; ctx.cancelVoice(); ctx.save(); break;
+      case 'kg-next': prac.item = KG.nextPractice(K(), lvl()); prac.chosen = null; prac.n++; prac.since = Date.now(); ctx.cancelVoice(); ctx.save(); break;
       case 'kg-read': { const it = view === 'practice' ? prac.item : c.paper.items[c.idx]; readItem(it); return true; }
       case 'kg-contest-intro': view = 'contest-intro'; result = null; break;
       case 'kg-scoring': K().scoring = b.dataset.v === 'w4' ? 'w4' : 'kangoeroe'; ctx.save(); break;

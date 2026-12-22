@@ -522,3 +522,23 @@
 .pz-mirror .mline{position:absolute;background:#3d2f63;pointer-events:none;border-radius:2px}
 .pz-mirror.vert .mline{top:-6px;bottom:-6px;left:calc(50% - 2px);width:4px}
 .pz-mirror.horiz .mline{left:-6px;right:-6px;top:calc(50% - 2px);height:4px}
+
+/* ===== Rapport: dagoverzicht ===== */
+.day-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.day-head h2{margin:0;text-align:center}
+.day-head h2::first-letter{text-transform:uppercase}
+.day-head .icon-button:disabled{opacity:.3}
+.day-blocks{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:14px 0 8px;font-size:14px;color:var(--ink)}
+.day-blocks .icon{width:18px;height:18px;flex:none}
+.day-table{width:100%;border-collapse:collapse;font-size:14px}
+.day-table th,.day-table td{padding:8px 4px;text-align:right;white-space:nowrap}
+.day-table th:first-child{text-align:left;white-space:normal}
+.day-table thead th{font-size:12px;color:var(--muted);font-weight:700}
+.day-game{border-top:1px solid var(--line);font-weight:800}
+.day-kind th{font-weight:500;padding-left:14px}
+.day-kind th,.day-kind td{padding-top:4px;padding-bottom:4px}
+.day-table small{font-size:12px;font-weight:500}
+.day-miss{margin-top:12px}
+.day-miss summary{cursor:pointer;font-weight:800;padding:12px 0;min-height:44px}
+.day-note{font-size:12.5px;color:var(--muted);margin-top:12px}
+@media(max-width:480px){.day-card .week{grid-template-columns:1fr 1fr}.day-card{padding:16px 14px}}

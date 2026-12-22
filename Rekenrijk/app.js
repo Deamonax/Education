@@ -5,10 +5,11 @@ import {createLeger} from './leger-ui.mjs'
 import {createSter} from './ster-ui.mjs'
 import {cleanSter,titleFor as titleForSter} from './ster.mjs'
 import {cleanLeger} from './leger.mjs';
-import {cleanKanga,puzzleLevel,levelFor as kgLevelFor} from './kangoeroe.mjs';
+import {cleanKanga,puzzleLevel,patternName as kgPatternName,dayIndex as kgDayIndex,levelFor as kgLevelFor} from './kangoeroe.mjs';
 import * as PZ from './puzzles.mjs';
 import * as LM from './learner.mjs';
 import * as CO from './coach.mjs';
+import * as DB from './dagboek.mjs';
 import {PETS,GROUPS,groupProgress,collectionStats,TOTAL_PETS,parseSharedPets,TOPICS,freshProfile,safeProfile,question,nextTopic,recordAnswer,reward,ownedCount,tradeOptions,tradeCopies,tableQuestion} from './engine.mjs';
 const $=s=>document.querySelector(s);
 const icons={camera:'M4 8h4l2-3h4l2 3h4v11H4z M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',shield:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z',sparkles:'M12 3l2.6 6.4L21 12l-6.4 2.6L12 21l-2.6-6.4L3 12l6.4-2.6L12 3z',map:'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6zm6-3v15m6-12v15',heart:'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z',chart:'M4 20h16M7 16v-5m5 5V4m5 12V8',volume:'M11 5L6 9H3v6h3l5 4V5zm4 3a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14',mute:'M11 5L6 9H3v6h3l5 4V5zm5 4l5 6m0-6l-5 6',arrow:'M5 12h14m-5-5l5 5-5 5',play:'M8 4l12 8-12 8V4z',plus:'M5 7h10m-5-5v10m3 6h8',grid:'M4 4h6v6H4V4zm10 0h6v6h-6V4zM4 14h6v6H4v-6zm10 0h6v6h-6v-6z',pie:'M12 3v9h9A9 9 0 0 0 12 3zm-4 1a9 9 0 1 0 12 12H8V4z',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 4v5l3 2',share:'M12 16V3m-5 5l5-5 5 5M5 13v7h14v-7',check:'M5 12l4 4L19 6',close:'M6 6l12 12M6 18L18 6',back:'M19 12H5m7-7l-7 7 7 7',lock:'M6 10h12v11H6V10zm3 0V6a3 3 0 0 1 6 0v4',bulb:'M8 15a7 7 0 1 1 8 0l-1 3H9l-1-3zm1 6h6',star:'M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3z',flag:'M5 21V4m0 0c5-4 9 4 14 0v10c-5 4-9-4-14 0',settings:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0-5v2m0 14v2M3 12h2m14 0h2M5.6 5.6L7 7m10 10l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4'};
@@ -26,6 +27,7 @@ function cleanUser(u){if(!u||typeof u!=='object')return null;const groep=Number.
  const S=u.settings&&typeof u.settings==='object'?u.settings:{};out.settings={pace:['rustig','normaal','uitdaging'].includes(S.pace)?S.pace:'normaal',read:S.read===true,timer:S.timer!==false};
  for(const key of ['errs','best','goal'])if(u[key]&&typeof u[key]==='object'&&!Array.isArray(u[key]))out[key]=u[key];
  if(Array.isArray(u.checks))out.checks=u.checks.filter(c=>c&&typeof c==='object').slice(-20);
+ out.log=DB.clean(u.log);
  if(u.kanga)out.kanga=cleanKanga(u.kanga,groep);
  if(u.leger)out.leger=cleanLeger(u.leger);
  if(u.ster)out.ster=cleanSter(u.ster);
@@ -46,9 +48,12 @@ const profiles={get 6(){return (U()||GUEST).profile;},get 9(){return (rivalU()||
 const age=6;
 function syncLevels(u){for(const k of WKEYS)u.profile.levels[k]=Math.max(1,Math.min(6,Math.round(LM.mastery(u.skill[k])/2)));}
 store.users.forEach(syncLevels);
+/* dagboek: de opgave in leesbare tekst, voor de foutenlijst in het rapport */
+const missText=q=>q.kind==='story'&&q.text?q.text:q.kind==='sum'||q.kind==='tsum'||q.prompt?(q.explanation||q.prompt||''):[q.title,q.roof?`(dak ${q.roof})`:''].filter(Boolean).join(' ');
+function diary(u,game,q,ok,ms){if(u)DB.note(u.log,{game,kind:q.kind||q.topic,ok,ms,text:missText(q)});}
 /* x = score 0..1 (gedeeltelijk goed telt mee), ok = in een keer helemaal goed (voor de statistiek) */
 const isFact=q=>(Number.isInteger(q.table)&&(q.kind==='tsum'||q.kind==='jumps'))||(q.kind==='sum'&&q.level<=2)||!!q.quick;
-function learn(q,x,ms,opts={}){const {table=false,weight=1,ok=x>=1}=opts;const u=U();if(!u||!q)return;recordAnswer(u.profile,{topic:q.topic,level:Math.min(6,Math.ceil(q.level/2))},ok);
+function learn(q,x,ms,opts={}){const {table=false,weight=1,ok=x>=1}=opts;const u=U();if(!u||!q)return;diary(u,opts.game||(opts.check?'check':table?'tafels':'avontuur'),q,ok,ms);recordAnswer(u.profile,{topic:q.topic,level:Math.min(6,Math.ceil(q.level/2))},ok);
  if(!table&&WKEYS.includes(q.topic))LM.update(u.skill[q.topic],q.level,x,{weight,kind:q.kind,adj:store.kindAdj,kindOff:LM.kindOffset(store.kindAdj,q.kind)});
  LM.noteKind(u.kinds,q.kind,ok,ms);
  if(Number.isInteger(q.table)&&q.table>=1&&q.table<=10&&(q.kind==='tsum'||q.kind==='jumps'))LM.noteFact(u.facts,'t'+q.table,ok,ms/Math.max(1,q.cells.length));
@@ -64,16 +69,16 @@ const WORLD={add:g=>g<=5?'Plus & min':'Getallen & cijferen',tables:()=>'Keer & d
 const wname=(k,u=U())=>WORLD[k]?WORLD[k](Math.max(u?.groep||3,LM.levelInfo(LM.mastery(u.skill[k])).groep)):TOPICS[k]?.name||k;
 function mixOrder(g){const base=g<=4?['add','tables','add','logic','life','add']:g===5?['add','tables','fractions','life','logic','tables']:['add','tables','fractions','life','logic','fractions'];return base.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);}
 const overallM=u=>{const w=WKEYS.map(k=>u.skill[k]).filter(x=>x.n>=3);const src=w.length?w:WKEYS.map(k=>u.skill[k]);return src.reduce((a,x)=>a+LM.mastery(x),0)/src.length;};
-const kanga=createKangoeroe({kgBadge:r=>kgBadge(r),user:()=>U(),users:()=>store.users,save,render:()=>render(),icon,speak,sound,escape:s=>escapeHTML(s),star:()=>{p().stars++;},isOpen:()=>page==='kangoeroe',cancelVoice:()=>{if(supportsVoice)speechSynthesis.cancel();},closeModal:()=>{if($('#modal').open)$('#modal').close();},goPage:()=>{if(page!=='kangoeroe')go('kangoeroe');}});
+const kanga=createKangoeroe({kgBadge:r=>kgBadge(r),user:()=>U(),users:()=>store.users,save,render:()=>render(),icon,speak,sound,escape:s=>escapeHTML(s),star:()=>{p().stars++;},log:e=>{const u=U();if(u)DB.note(u.log,e);},isOpen:()=>page==='kangoeroe',cancelVoice:()=>{if(supportsVoice)speechSynthesis.cancel();},closeModal:()=>{if($('#modal').open)$('#modal').close();},goPage:()=>{if(page!=='kangoeroe')go('kangoeroe');}});
 const leger=createLeger({user:()=>U(),profile:p,PETS,GROUPS,petImg:(id,c)=>petImg(id,c),icon,escape:s=>escapeHTML(s),save,render:()=>render(),speak,sound,toast,modal,closeModal:()=>{if($('#modal').open)$('#modal').close();},isOpen:()=>page==='leger',
  steps:hard=>Object.fromEntries(WKEYS.map(k=>[k,hard?Math.min(LM.pickStep(U().skill[k])+2,99):LM.pickStep(U().skill[k],Math.random,'practice',0,.88)])),
- record:(q,c,ms)=>learn(q,c?LM.scoreOf({frac:1,fact:true,ms}):0,ms||0,{weight:.5,ok:!!c}),
+ record:(q,c,ms)=>learn(q,c?LM.scoreOf({frac:1,fact:true,ms}):0,ms||0,{weight:.5,ok:!!c,game:'leger'}),
  egg:score=>{pending={...reward(p()),score,revealed:false,trade:false,replay:{mode:'leger'}};p().favorite=pending.pet.id;page='reward';save();render();}});
 const ster=createSter({user:()=>U(),icon,save,render:()=>render(),speak,sound,steps:()=>Object.fromEntries(WKEYS.map(k=>[k,LM.pickStep(U().skill[k],Math.random,'practice',0,.85)])),
- record:(q,c,ms)=>learn(q,c?LM.scoreOf({frac:1,fact:true,ms}):0,ms||0,{weight:.5,ok:!!c}),toast,
+ record:(q,c,ms)=>learn(q,c?LM.scoreOf({frac:1,fact:true,ms}):0,ms||0,{weight:.5,ok:!!c,game:'ster'}),toast,
  egg:score=>{pending={...reward(p()),score,revealed:false,trade:false,replay:{mode:'ster'}};p().favorite=pending.pet.id;page='reward';save();render();}});
-const arena=createArena({profiles:()=>profiles,currentAge:()=>age,slotName:a=>{const u=a===6?U():rivalU();return u?`${u.name} · groep ${u.groep}`:'Speler';},toast,render:()=>render(),isOpen:()=>page==='battle',petImg,icon,modal,save,speak,sound,voice:()=>voice,voices:()=>availableVoices});
-const sprint=createSprint({profile:p,steps:()=>Object.fromEntries(WKEYS.map(k=>[k,LM.pickStep(U().skill[k])])),record:(q,c,ms)=>learn(q,c?LM.scoreOf({frac:1,fact:true,ms}):0,ms||0,{weight:.5,ok:!!c}),render,isOpen:()=>page==='sprint',icon,visual,modal,save,sound,speak,cancelVoice:()=>{if(supportsVoice)speechSynthesis.cancel();},untimed:()=>U()?.settings?.timer===false,best:(key,res)=>{const u=U();if(!u)return null;const prev=u.best[key]||null;if(!prev||res.correct>prev.correct||(res.correct===prev.correct&&res.secs<prev.secs))u.best[key]=res;save();return prev;},egg:(score,settings)=>{pending={...reward(p()),score,revealed:false,trade:false,replay:{mode:'sprint',settings}};p().favorite=pending.pet.id;page='reward';save();render();}});
+const arena=createArena({log:(a,q,ok,ms)=>{const u=a===6?U():rivalU();if(a===6||u!==U())diary(u,'arena',q,ok,ms);},profiles:()=>profiles,currentAge:()=>age,slotName:a=>{const u=a===6?U():rivalU();return u?`${u.name} · groep ${u.groep}`:'Speler';},toast,render:()=>render(),isOpen:()=>page==='battle',petImg,icon,modal,save,speak,sound,voice:()=>voice,voices:()=>availableVoices});
+const sprint=createSprint({profile:p,steps:()=>Object.fromEntries(WKEYS.map(k=>[k,LM.pickStep(U().skill[k])])),record:(q,c,ms)=>learn(q,c?LM.scoreOf({frac:1,fact:true,ms}):0,ms||0,{weight:.5,ok:!!c,game:'sprint'}),render,isOpen:()=>page==='sprint',icon,visual,modal,save,sound,speak,cancelVoice:()=>{if(supportsVoice)speechSynthesis.cancel();},untimed:()=>U()?.settings?.timer===false,best:(key,res)=>{const u=U();if(!u)return null;const prev=u.best[key]||null;if(!prev||res.correct>prev.correct||(res.correct===prev.correct&&res.secs<prev.secs))u.best[key]=res;save();return prev;},egg:(score,settings)=>{pending={...reward(p()),score,revealed:false,trade:false,replay:{mode:'sprint',settings}};p().favorite=pending.pet.id;page='reward';save();render();}});
 let gallery={view:'worlds',group:null,query:'',filter:'all',page:1};
 const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function saveLocal(){try{store.voice=voice;localStorage.setItem(UKEY,JSON.stringify(store));}catch{if(storageOk)toast('Bewaren lukt niet. Houd dit tabblad open om verder te spelen.');storageOk=false;}}
@@ -81,12 +86,12 @@ function save(){saveLocal();SY?.changed();}
 /* Zelfde voortgang op elk apparaat: elke speler heeft een code (zie sync.js en netlify/functions/sync.mjs) */
 let SY=null;
 const syncBusy=()=>['play','sprint','battle','kangoeroe','reward'].includes(page);
-const syncScore=u=>{const st=Object.values(u?.profile?.stats||{}).reduce((a,x)=>a+(x?.attempted|0),0);return st+(u?.profile?.rounds|0)*10;};
+const syncScore=u=>{const st=Object.values(u?.profile?.stats||{}).reduce((a,x)=>a+(x?.attempted|0),0);const kg=Object.values(u?.kanga?.skill||{}).reduce((a,l)=>a+Object.values(l||{}).reduce((b,x)=>b+(x?.n|0),0),0);return st+kg+(u?.profile?.battleStats?.played|0)*5+(u?.profile?.rounds|0)*10;};
 function syncStart(){if(!window.RijkSync)return;SY=window.RijkSync.create({key:'rekenrijk-sync',players:()=>store.users,score:syncScore,busy:syncBusy,
  apply(data,localId){const nu=cleanUser(data);if(!nu)return null;store.users=store.users.filter(x=>x.id!==nu.id||x.id===localId);const i=store.users.findIndex(x=>x.id===(localId||nu.id));if(i>=0)store.users[i]=nu;else store.users.push(nu);if(!store.active||store.active===localId)store.active=nu.id;if(store.rival===localId)store.rival=nu.id;saveLocal();return nu;},
  remove(id){store.users=store.users.filter(x=>x.id!==id);if(store.active===id)store.active=store.users[0]?.id||null;saveLocal();},
  refresh(){const d=$('#modal');if(!syncBusy()&&!d?.open&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||''))render();},
- onStatus(){const el=$('#sync-state');if(el)el.textContent=syncLine();}});}
+ onStatus(){const n=$('#dagblok');if(n&&page==='report'&&!n.querySelector('details[open]'))n.outerHTML=dayCard(U());const el=$('#sync-state');if(el)el.textContent=syncLine();}});}
 function syncLine(){const st=SY?.state();if(!st||st.online===null)return 'Bezig met verbinden…';if(!st.online)return 'Nu geen verbinding. De voortgang wordt bijgewerkt zodra er weer internet is.';return `Bijgewerkt om ${new Date(st.last).toTimeString().slice(0,5)}.`;}
 function syncJoinHtml(){return `<details class="sync-more"><summary>Speelt deze speler al op een ander apparaat?</summary><p class="small-note">Kijk daar bij de speler (tandwieltje) onder Op andere apparaten, en vul die code hier in.</p><label class="field"><span>Code</span><input id="sync-join" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KBTQ-7M4X"></label><button class="button purple" data-action="sync-add">${icon('check')} Voortgang ophalen</button></details>`;}
 function syncPanel(u){return `<div class="sync-panel"><span class="eyebrow">OP ANDERE APPARATEN</span><b class="sync-code">${SY?SY.code(u):'–'}</b><p class="small-note">Vul deze code op een andere telefoon, tablet of computer in. Dan ziet ${escapeHTML(u.name)} daar dezelfde voortgang. <span id="sync-state">${syncLine()}</span></p><details class="sync-more"><summary>Ik heb een code van een ander apparaat</summary><p class="small-note">De voortgang van ${escapeHTML(u.name)} op dit apparaat wordt dan vervangen door die van de code. Gebruik de code van het apparaat waar het meest op gespeeld is.</p><input id="sync-link" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KBTQ-7M4X"><button class="button purple" data-action="sync-link" data-id="${u.id}">Koppelen</button></details></div>`;}
@@ -203,7 +208,7 @@ case'player-save':savePlayer();break;
 case'player-delete':deletePlayer(b);break;
 case'player-reset':resetLevel(b);break;
 case'check-start':if($('#modal').open)$('#modal').close();start('mix',false,null,'check');break;
-case'report-print':window.print();break;
+case'day-prev':case'day-next':repDay=DB.shiftDay(repDay||DB.dayKey(),action==='day-prev'?-1:1);if(repDay>=DB.dayKey())repDay=null;$('#dagblok').outerHTML=dayCard(U());document.querySelector(`#dagblok [data-action=${action}]:not(:disabled)`)?.focus();break;case'report-print':window.print();break;
 case'table-start':start('tables',true,b.dataset.table==='mix'?null:Number(b.dataset.table));break;
 case'trade-preview':previewTrade(Number(b.dataset.id));break;
 case'trade-confirm':confirmTrade(Number(b.dataset.id));break;
@@ -251,6 +256,27 @@ function growthChart(u){const all=WKEYS.flatMap(k=>u.skill[k].hist.map(h=>h[0]))
  const lines=WKEYS.filter(k=>u.skill[k].hist.length).map(k=>{const h=u.skill[k].hist;const pts=h.map(([d,v])=>`${x(d).toFixed(1)},${y(v).toFixed(1)}`).join(' ');return h.length>1?`<polyline points="${pts}" fill="none" stroke="${W_COL[k]}" stroke-width="3" stroke-linejoin="round"/>`:`<circle cx="${x(h[0][0])}" cy="${y(h[0][1])}" r="4" fill="${W_COL[k]}"/>`;}).join('');
  const lab=`<text x="${L}" y="${H-8}">${first.toLocaleDateString('nl-NL',{day:'numeric',month:'short'})}</text><text x="${W-R}" y="${H-8}" text-anchor="end">vandaag</text>`;
  return `<div class="pz-scroll"><svg class="growth-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Groei van het werkniveau per wereld">${g}${ex}${lines}${lab}</svg></div><div class="chart-legend">${WKEYS.map(k=>`<span><i style="background:${W_COL[k]}"></i>${wname(k)}</span>`).join('')}<span><i class="dash"></i>verwacht voor groep ${u.groep}</span></div>`;}
+/* ---------- rapport: wat deed je kind op deze dag? ---------- */
+let repDay=null;
+const LOG_SINCE='2026-12-22';
+const durText=ms=>{if(ms<60000)return `${Math.max(1,Math.round(ms/1000))} sec`;const m=Math.round(ms/60000);return m<60?`${m} min`:`${Math.floor(m/60)} u ${m%60} min`;};
+const secText=ms=>ms<90000?`${Math.max(1,Math.round(ms/1000))} sec`:`${(ms/60000).toFixed(1).replace('.',',')} min`;
+const clock=t=>new Date(t).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
+function kindText(key){const [g,k]=key.split('|');if(g==='kangoeroe'||g==='wedstrijd'){const [l,id]=k.split('.');return ['fun','kid'].includes(l)?kgPatternName(l,id):k;}return PZ.KIND_NAMES[k]||(WORLD[k]?WORLD[k](U().groep):k);}
+function dayCard(u){const today=DB.dayKey(),key=repDay||today,isToday=key===today,s=DB.summary(u.log[key]),esc=escapeHTML,[y,m,d]=key.split('-').map(Number);
+ const title=isToday?'Vandaag':key===DB.shiftDay(today,-1)?'Gisteren':new Date(y,m-1,d).toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'});
+ const row=(cls,label,x)=>`<tr class="${cls}"><th scope="row">${esc(label)}</th><td>${x.n}</td><td>${x.ok} <small>(${Math.round(x.ok/x.n*100)}%)</small></td><td>${x.ms?secText(x.ms/x.n):'–'}</td></tr>`;
+ /* dagen van voor het dagboek: alleen de oude dagtotalen en de Kangoeroe-soorten zijn bekend */
+ let old='';if(key<=LOG_SINCE){const o=u.days[key],seen=s.games.filter(g=>!['kangoeroe','wedstrijd','arena'].includes(g.game)).reduce((a,g)=>a+g.n,0);
+  if(o&&o.n>seen)old+=`<p class="rep-sub">Daarnaast ${o.n-seen} ${o.n-seen===1?'som':'sommen'} van voor de update. Welke soort dat was, is niet bijgehouden.</p>`;
+  const di=kgDayIndex(new Date(y,m-1,d,12).getTime()),has=new Set(s.games.filter(g=>g.game==='kangoeroe'||g.game==='wedstrijd').flatMap(g=>g.kinds.map(k=>k.kind)));
+  const pats=Object.entries(u.kanga?.hist||{}).flatMap(([l,h])=>Object.entries(h).filter(([id,v])=>v.some(p=>p[0]===di)&&!has.has(l+'.'+id)).map(([id])=>kgPatternName(l,id)));
+  if(pats.length)old+=`<p class="rep-sub">Kangoeroe van voor de update: ${pats.map(esc).join(', ')}. Aantallen en tijd zijn toen niet per dag bijgehouden.</p>`;}
+ const body=s.n?`<div class="week day-top"><div><b>${s.n}</b><span>opdrachten</span></div><div><b>${Math.round(s.ok/s.n*100)}%</b><span>goed (${s.ok} van ${s.n})</span></div><div><b>${durText(s.active)}</b><span>bezig</span></div><div><b>${secText(s.ms/s.n)}</b><span>per opdracht</span></div></div>
+ <p class="day-blocks">${icon('clock')} ${s.blocks.map(([a,b])=>clock(a)===clock(b)?clock(a):`${clock(a)} tot ${clock(b)}`).join(' · ')}</p>
+ <table class="day-table"><thead><tr><th scope="col">Wat</th><th scope="col">Aantal</th><th scope="col">Goed</th><th scope="col">Per stuk</th></tr></thead><tbody>${s.games.map(g=>row('day-game',DB.GAMES[g.game],g)+g.kinds.map(k=>row('day-kind',kindText(g.game+'|'+k.kind).replace(/^./,c=>c.toUpperCase()),k)).join('')).join('')}</tbody></table>
+ ${s.misses.length?`<details class="day-miss"><summary>Wat ging er mis? (${s.misses.length})</summary><ul>${s.misses.map(([k,t])=>`<li>${esc(t)} <em>${esc(kindText(k))}</em></li>`).join('')}</ul></details>`:''}`:old?'':`<p class="empty-note">${isToday?`${esc(u.name)} heeft vandaag nog niets gedaan, of het andere apparaat heeft het nog niet doorgegeven.`:'Op deze dag is er niet geoefend.'}</p>`;
+ return `<section class="rep-card day-card" id="dagblok"><div class="day-head"><button class="icon-button" data-action="day-prev" aria-label="Dag eerder">${icon('back')}</button><h2 aria-live="polite">${title}</h2><button class="icon-button" data-action="day-next" aria-label="Dag later" ${isToday?'disabled':''}>${icon('arrow')}</button></div>${body}${old}<p class="day-note">Goed = in één keer goed, zonder hulp. Bezig = van de eerste tot de laatste opdracht, pauzes van meer dan 5 minuten niet meegeteld. ${syncLine()}</p></section>`;}
 function report(){const u=U(),now=new Date(),exp=LM.expected(u.groep,now),M=overallM(u),li=LM.levelInfo(M),mo=LM.monthsAhead(M,u.groep,now),answered=WKEYS.reduce((a,k)=>a+u.skill[k].n,0),name=escapeHTML(u.name);
  const chip=m=>m>=3?`<span class="lvl-chip ahead">${m} mnd voor</span>`:m<=-3?`<span class="lvl-chip behind">${-m} mnd achter</span>`:`<span class="lvl-chip on">op niveau</span>`;
  const rows=WKEYS.map(k=>{const sk=u.skill[k],m=LM.mastery(sk),info=LM.levelInfo(m),mm=LM.monthsAhead(m,u.groep,now),sure=' · '+sureText(sk),rng=sk.n>=3?`<small class="rep-range">80% zeker: ${rangeText(sk)}</small>`:'';return `<div class="rep-row"><div class="rep-name"><span class="world-icon ${TOPICS[k].color}">${icon(TOPICS[k].icon)}</span><div><strong>${wname(k)}</strong><small>${sk.n} opdrachten${sure}</small></div></div>${levelScale(m,exp,sk.n>=3?LM.interval(sk):null)}<div class="rep-level"><b>${sk.n?info.label:'Nog niet gemeten'}</b>${rng}${sk.n>=5&&LM.sd(sk)<.9?chip(mm):''}</div></div>`;}).join('');
@@ -273,6 +299,7 @@ function report(){const u=U(),now=new Date(),exp=LM.expected(u.groep,now),M=over
  const errs=Object.entries(u.errs||{}).filter(([k,n])=>n>=2&&CO.BUG_INFO[k]).sort((a,b)=>b[1]-a[1]).slice(0,4);
  const checks=u.checks.slice(-3).reverse();
  return `<div class="report"><div class="page-heading rep-head"><div><div class="eyebrow">RAPPORT VOOR OUDERS · ${now.toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'})}</div><h1>${name} · groep ${u.groep}</h1><p>${answered?`Werkt gemiddeld op <b>${li.label.toLowerCase()}</b>. Verwacht in deze maand: ${LM.levelInfo(exp).label.toLowerCase()}. ${answered>=20?(mo>=3?`Dat is ongeveer <b>${mo} schoolmaanden voor</b>.`:mo<=-3?`Dat is ongeveer <b>${-mo} schoolmaanden achter</b>.`:'Dat is <b>op niveau</b>.'):'Na meer opdrachten wordt dit betrouwbaarder.'}`:`Nog geen opdrachten gemaakt. Start met de niveaucheck.`}</p></div><div class="rep-actions no-print"><button class="button purple" data-action="check-start">${icon('flag')} Niveaucheck</button><button class="button secondary" data-action="report-print">Print</button><button class="button secondary" data-action="players">Andere speler</button></div></div>
+ ${dayCard(u)}
  <section class="rep-card"><h2>Werkniveau per wereld</h2><p class="rep-sub">De paarse stip is het niveau waarop ${name} ongeveer 3 van de 4 opdrachten goed maakt. De lichte balk laat zien hoe zeker dat is: met 80% kans ligt het echte niveau daarbinnen. Het streepje is wat je in deze maand van groep ${u.groep} mag verwachten.</p>${rows}</section>
  <section class="rep-card"><h2>Groei</h2>${growthChart(u)}</section>
  <div class="rep-grid"><section class="rep-card"><h2>Sterk in</h2>${kl(strong)}</section><section class="rep-card"><h2>Kan nog groeien</h2>${kl(weak)}</section></div>
