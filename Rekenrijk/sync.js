@@ -53,10 +53,14 @@
       meta.codes[p.id] = code; meta.h[code] = hashOf(p); meta.at[code] = rec.at; persist();
       return p;
     }
+    /* profiel is op de server verwijderd (door een ouder): ook hier weghalen */
+    function gone(p) { delete meta.codes[p.id]; persist(); o.remove && o.remove(p.id); adopted = true; }
+    function isGone(rec) { return !!(rec && rec.data && rec.data.__deleted); }
     function put(p, code, h, base) {
       var at = Math.max(Date.now(), (meta.at[code] || 0) + 1);
       return call('PUT', code, { at: at, base: base, data: p }).then(function (res) {
         if (res.status === 200) { meta.h[code] = h; meta.at[code] = at; persist(); return; }
+        if (res.status === 409 && isGone(res.rec)) return gone(p);
         if (res.status === 409 && res.rec && res.rec.data) return resolve(p, code, h, res.rec);
         throw new Error('opslaan mislukt ' + res.status);
       });
@@ -73,6 +77,7 @@
       if (!pull) return changed ? put(p, code, h, meta.at[code] || 0) : null;
       return call('GET', code).then(function (res) {
         var rec = res.rec;
+        if (isGone(rec)) return gone(p);
         if (!rec || !rec.data) return put(p, code, h, 0);
         if (rec.at === meta.at[code]) return changed ? put(p, code, h, rec.at) : null;
         if (!changed) { if (!(o.busy && o.busy())) adopt(code, rec, p.id); return; }
@@ -112,7 +117,7 @@
         if (have && have === localId) return Promise.resolve(find(have));
         return call('GET', code).then(function (res) {
           mark(true);
-          if (!res.rec || !res.rec.data) throw new Error('Deze code is onbekend. Kijk of hij goed is overgetypt.');
+          if (!res.rec || !res.rec.data || isGone(res.rec)) throw new Error('Deze code is onbekend. Kijk of hij goed is overgetypt.');
           if (have && have !== localId) { var other = have; delete meta.codes[other]; o.remove && o.remove(other); }
           return adopt(code, res.rec, localId);
         }, function (e) { mark(false); throw new Error('Geen verbinding. Probeer het opnieuw als er internet is.'); });
