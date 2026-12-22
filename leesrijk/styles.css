@@ -541,3 +541,7 @@ tr.flag td{background:#fff1ee}
 h2.sect{margin:22px 4px 6px;font-size:1.05em;opacity:.75}
 .card.done-unit{opacity:.85}
 .card.done-unit svg{color:#2e7d4f}
+/* dagplan: vaste volgorde, één knop */
+div.pitem{cursor:default}
+.pitem.now{border-color:var(--teal, #2f7d74);box-shadow:0 0 0 3px rgba(47,125,116,.15)}
+.pitem .pbox{font-size:15px}

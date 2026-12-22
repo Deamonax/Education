@@ -172,7 +172,7 @@
     function textLink(q) { return '<button class="btn ghost" data-a="s-text" data-n="' + q.t + '" data-from="run">' + icon('book') + ' Lees tekst ' + q.t + ' nog eens</button>'; }
     function runView(p, u, g, r) {
       if (r.done) {
-        return '<section class="card center"><p class="eyebrow">' + esc(r.title.toUpperCase()) + '</p><h1>Klaar!</h1><p class="big-score">' + r.pts + ' van de ' + r.max + ' punten</p><p>' + (r.pts >= r.max * .8 ? 'Heel goed! Wat je goed had, komt pas over een paar dagen terug.' : 'Goed geoefend. Wat fout ging, komt snel nog eens terug. Zo leer je het.') + '</p><p class="small">Je kreeg ' + (r.eggs || 0) + (r.eggs === 1 ? ' ei' : ' eieren') + '.</p><div class="actions col"><button class="btn big" data-a="s-practice">Nog 10 vragen</button><button class="btn ghost" data-a="s-home">Terug</button></div></section>';
+        return '<section class="card center"><p class="eyebrow">' + esc(r.title.toUpperCase()) + '</p><h1>Klaar!</h1><p class="big-score">' + r.pts + ' van de ' + r.max + ' punten</p><p>' + (r.pts >= r.max * .8 ? 'Heel goed! Wat je goed had, komt pas over een paar dagen terug.' : 'Goed geoefend. Wat fout ging, komt snel nog eens terug. Zo leer je het.') + '</p><p class="small">' + (!r.eggs && c.zf && c.zf.banked(p) ? 'Je eieren krijg je als je dagplan klaar is.' : 'Je kreeg ' + (r.eggs || 0) + (r.eggs === 1 ? ' ei' : ' eieren') + '.') + '</p><div class="actions col"><button class="btn big" data-a="s-practice">Nog 10 vragen</button><button class="btn ghost" data-a="s-home">Terug</button></div></section>';
       }
       var q = r.list[r.i], fb = r.a !== null && q.max === 1, graded = !!r.ticks && q.max > 1;
       var ok = q.type === 'mc' ? r.a === 0 : q.type === 'wn' ? r.a === q.truth : null;

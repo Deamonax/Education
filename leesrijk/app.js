@@ -39,6 +39,8 @@
     if (p.spelling && typeof p.spelling === 'object' && !Array.isArray(p.spelling)) o.spelling = p.spelling;
     if (Array.isArray(p.act)) o.act = p.act.filter(function (r) { return r && typeof r.t === 'string'; }).slice(-300);
     if (p.eggDay && typeof p.eggDay.d === 'string') o.eggDay = { d: p.eggDay.d, n: p.eggDay.n | 0 };
+    if (p.eggBank && typeof p.eggBank.d === 'string') o.eggBank = { d: p.eggBank.d, n: p.eggBank.n | 0 };
+    if (p.planRun && typeof p.planRun.d === 'string') o.planRun = { d: p.planRun.d, n: p.planRun.n | 0 };
     return o;
   }
   var store = { players: [], active: null };
@@ -230,9 +232,9 @@
       '<section class="card hello">' + (p.fav !== null ? '<img class="hello-pet" src="' + V.pets[p.fav].image + '" alt="' + esc(V.pets[p.fav].name) + '">' : '') + '<div><p class="eyebrow">WEEK ' + p.week + ' VAN 12</p><h1>' + esc(wk.short || wk.title) + '</h1><p>' + esc(wk.title) + '</p></div>' +
       '<div class="weekdots">' + Array.from({ length: 12 }, function (_, i) { var n = i + 1; return '<i class="' + (n < p.week ? 'done' : n === p.week ? 'now' : '') + '" title="Week ' + n + '"></i>'; }).join('') + '</div></section>' +
       (ZF ? ZF.plan(p, { schoolSoon: schoolSoon(p) }) : '') +
-      (done ? '<div class="card today-done">' + icon('check') + '<div><b>Je hebt vandaag geoefend. Goed gedaan!</b><small>Morgen komt er een nieuwe oefening.</small></div><button class="btn ghost" data-a="start">Nog een keer</button></div>'
+      (ZF && !ZF.doneToday(p, 'dagplan') ? '' : (done ? '<div class="card today-done">' + icon('check') + '<div><b>Je hebt vandaag geoefend. Goed gedaan!</b><small>Morgen komt er een nieuwe oefening.</small></div><button class="btn ghost" data-a="start">Nog een keer</button></div>'
         : '<button class="card go primary" data-a="start"><span class="playdot">' + icon('play') + '</span><div><b>Start de oefening van vandaag</b><small>Ongeveer 10 minuten' + (due ? ' · ' + due + ' herhaalwoorden' : '') + '</small></div></button>') +
-      (SP ? SP.card(p) : '') + (SC ? SC.card(p) : '') +
+      (SP ? SP.card(p) : '') + (SC ? SC.card(p) : '')) +
       '<button class="card go alt" data-a="nav" data-p="samen">' + icon('heart') + '<div><b>Samen lezen</b><small>5 minuten hardop lezen met papa of mama. Zij luisteren en tikken fouten aan.</small></div></button>' +
       '<div class="row3"><div class="stat">' + icon('star') + '<b>' + p.stars + '</b><span>sterren</span></div><div class="stat">' + icon('flag') + '<b>' + streak + '</b><span>' + (streak === 1 ? 'dag' : 'dagen') + ' op rij</span></div><div class="stat">' + icon('book') + '<b>' + p.books.length + '</b><span>' + (p.books.length === 1 ? 'boek' : 'boeken') + ' in je kast</span></div></div>' +
       (ready ? '<div class="card note good">' + icon('flag') + '<div><b>Klaar voor week ' + (p.week + 1) + '!</b><p>Deze week ging goed. Wil je door naar de volgende stap?</p><button class="btn" data-a="nextweek">Naar week ' + (p.week + 1) + '</button></div></div>' : p.week < 12 ? weekGoal(ws, p.week + 1) : '') +
@@ -492,7 +494,7 @@
     var pct = sess.total ? Math.round(100 * sess.right / sess.total) : 0, ws = W(p, sess.week);
     return '<div class="done"><div class="burst">' + icon('star') + '</div><h2>Klaar voor vandaag!</h2><p>Je deed ' + sess.total + ' oefeningen en had er ' + sess.right + ' goed (' + pct + '%).</p>' +
       '<p class="small">Er staat een nieuw boek in je boekenkast. Flitstijd nu: <b>' + p.flashW.ms + ' ms</b>.</p>' +
-      (sess.guess ? '<div class="fb oops"><b>Je ging heel snel en had veel fout.</b><small>Neem de tijd: dan leer je echt iets. Deze keer telt niet mee en zijn er geen eieren.</small></div>' : '') + '<div class="egg-row">' + Array.from({ length: sess.eggs || 0 }).map(function () { return '<span class="egg-mini" style="--c1:' + V.groups[p.eggGroup].tint + ';--c2:' + V.groups[p.eggGroup].color + '"></span>'; }).join('') + '</div>' + (sess.eggs ? '<p><b>Je hebt ' + sess.eggs + (sess.eggs === 1 ? ' ei' : ' eieren') + ' verdiend!</b></p>' : '') +
+      (sess.guess ? '<div class="fb oops"><b>Je ging heel snel en had veel fout.</b><small>Neem de tijd: dan leer je echt iets. Deze keer telt niet mee en zijn er geen eieren.</small></div>' : '') + (!sess.eggs && !sess.guess && ZF && ZF.banked(p) ? '<p class="small center">Je eieren krijg je als je hele dagplan klaar is. Gespaard: ' + ZF.banked(p) + '.</p>' : '') + '<div class="egg-row">' + Array.from({ length: sess.eggs || 0 }).map(function () { return '<span class="egg-mini" style="--c1:' + V.groups[p.eggGroup].tint + ';--c2:' + V.groups[p.eggGroup].color + '"></span>'; }).join('') + '</div>' + (sess.eggs ? '<p><b>Je hebt ' + sess.eggs + (sess.eggs === 1 ? ' ei' : ' eieren') + ' verdiend!</b></p>' : '') +
       '<div class="actions col">' + (p.eggs ? '<button class="btn big" data-a="nav" data-p="eieren">' + icon('egg') + ' Maak je eieren open</button>' : '') + '<button class="btn ghost" data-a="nav" data-p="samen">' + icon('heart') + ' Eerst samen hardop lezen</button><button class="btn ghost" data-a="nav" data-p="home">Terug naar het begin</button></div>' +
       (E.weekReady(ws) && p.week < 12 ? '<p class="small">Deze week ging goed. Op het beginscherm kun je naar week ' + (p.week + 1) + '.</p>' : '') + '</div>';
   }

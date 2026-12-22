@@ -37,7 +37,18 @@
     function addLog(p, rec) { rec.t = rec.t || new Date().toISOString(); rec.flags = rec.flags || []; log(p).push(rec); if (p.act.length > 300) p.act.splice(0, p.act.length - 300); }
 
     /* ---------- beloningen met een dagplafond ---------- */
+    /* Eieren pas aan het eind: zolang het dagplan van vandaag niet klaar is, worden ze gespaard. */
+    function banked(p) { return p && p.eggBank && p.eggBank.d === day() ? p.eggBank.n | 0 : 0; }
     function eggs(p, n, why) {
+      if (n > 0 && !doneToday(p, 'dagplan')) {
+        if (!p.eggBank || p.eggBank.d !== day()) p.eggBank = { d: day(), n: 0 };
+        p.eggBank.n += n;
+        c.toast('Je ' + (n === 1 ? 'ei' : 'eieren') + ' krijg je aan het eind van je dagplan. Gespaard: ' + p.eggBank.n + '.');
+        return 0;
+      }
+      return payEggs(p, n);
+    }
+    function payEggs(p, n) {
       if (!p.eggDay || p.eggDay.d !== day()) p.eggDay = { d: day(), n: 0 };
       var g = Math.max(0, Math.min(n, EGG_CAP - p.eggDay.n));
       p.eggDay.n += g; p.eggs = (p.eggs | 0) + g;
@@ -156,6 +167,15 @@
     }
 
     /* ---------- dagplan voor het kind ---------- */
+    var planItems = [];
+    function goItem(x) {
+      var p = c.P(); if (!p || !x) return;
+      if (!p.planRun || p.planRun.d !== day()) p.planRun = { d: day(), n: planItems.filter(function (y) { return y.done; }).length };
+      c.save();
+      var b = document.createElement('button'); b.hidden = true;
+      x.a.replace(/data-([a-z-]+)="([^"]*)"/g, function (_, k, v) { b.setAttribute('data-' + k, v); });
+      document.body.appendChild(b); b.click(); b.remove();
+    }
     function plan(p, h) {
       var t = day(), items = [
         { k: 'oefening', label: 'De oefening van vandaag', a: 'data-a="start"', done: doneToday(p, 'oefening') },
@@ -163,9 +183,14 @@
         { k: 'zelf', label: 'Zelf hardop lezen', a: 'data-a="nav" data-p="zelf"', done: doneToday(p, 'zelf') }
       ];
       if (h.schoolSoon) items.push({ k: 'school', label: 'Leren voor de toets', a: 'data-a="nav" data-p="school"', done: doneToday(p, 'school') });
-      var n = items.filter(function (x) { return x.done; }).length, all = n === items.length;
-      if (all && !doneToday(p, 'dagplan')) { addLog(p, { kind: 'dagplan', flags: [] }); var g = eggs(p, 2); c.save(); if (g) setTimeout(function () { c.toast('Dagplan klaar! Je krijgt ' + g + ' extra eieren.'); }, 300); }
-      return '<section class="card dagplan"><h2>' + icon('flag') + ' Mijn plan voor vandaag <small>' + n + ' van ' + items.length + '</small></h2><div class="plist">' + items.map(function (x) { return '<button class="pitem' + (x.done ? ' done' : '') + '" ' + x.a + '><span class="pbox">' + (x.done ? icon('check') : '') + '</span><span>' + esc(x.label) + '</span></button>'; }).join('') + '</div>' + (all ? '<p class="small">Alles gedaan. Knap! Morgen staat er een nieuw plan klaar.</p>' : '<p class="small">Doe ze in je eigen tempo. Haasten levert geen extra eieren op.</p>') + '</section>';
+      var n = items.filter(function (x) { return x.done; }).length, all = n === items.length, next = items.filter(function (x) { return !x.done; })[0];
+      planItems = items;
+      if (all && !doneToday(p, 'dagplan')) { addLog(p, { kind: 'dagplan', flags: [] }); var bank = banked(p); p.eggBank = { d: t, n: 0 }; var g = payEggs(p, bank + 2); p.planRun = null; c.save(); if (g) setTimeout(function () { c.toast('Dagplan klaar! Je krijgt ' + g + (g === 1 ? ' ei' : ' eieren') + '.'); }, 300); }
+      /* net iets afgemaakt tijdens het plan? dan meteen door naar het volgende */
+      if (next && p.planRun && p.planRun.d === t && n > (p.planRun.n | 0)) { p.planRun.n = n; c.save(); setTimeout(function () { c.toast('Goed zo! Nu: ' + next.label); goItem(next); }, 600); }
+      var bk = banked(p);
+      return '<section class="card dagplan"><h2>' + icon('flag') + ' Mijn plan voor vandaag <small>' + n + ' van ' + items.length + '</small></h2><div class="plist">' + items.map(function (x, i) { return '<div class="pitem' + (x.done ? ' done' : '') + (x === next ? ' now' : '') + '"><span class="pbox">' + (x.done ? icon('check') : (i + 1)) + '</span><span>' + esc(x.label) + '</span></div>'; }).join('') + '</div>' +
+        (next ? '<div class="actions"><button class="btn big" data-a="z-plango">' + icon('play') + ' ' + (n ? 'Ga verder: ' + esc(next.label) : 'Start mijn plan') + '</button></div><p class="small">Alles achter elkaar. ' + (bk ? 'Je hebt ' + bk + (bk === 1 ? ' ei' : ' eieren') + ' gespaard. ' : '') + 'De eieren krijg je als alles klaar is.</p>' : '<p class="small">Alles klaar voor vandaag. Goed gedaan!</p>') + (all ? '<p class="small">Alles gedaan. Knap! Morgen staat er een nieuw plan klaar.</p>' : '<p class="small">Doe ze in je eigen tempo. Haasten levert geen extra eieren op.</p>') + '</section>';
     }
 
     /* ---------- overzicht voor ouders ---------- */
@@ -197,6 +222,7 @@
       var p = c.P();
       switch (a) {
         case 'z-pin': pinKey(b.dataset.d); return true;
+        case 'z-plango': { var nx = planItems.filter(function (x) { return !x.done; })[0]; if (nx) goItem(nx); return true; }
         case 'z-pinreset': { var v = (document.getElementById('pinreset').value || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), code = String(c.syncCode(p) || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (v && code && v === code) unlock(); else c.toast('Die code klopt niet.'); return true; }
         case 'z-setpin': { var el = document.getElementById('zpin'), val = (el.value || '').trim(); if (val && !/^\d{4}$/.test(val)) { c.toast('Gebruik precies 4 cijfers.'); return true; } p.settings.pin = val; c.save(); unlockedUntil = Date.now() + UNLOCK_MS; c.toast(val ? 'Oudercode bewaard.' : 'Ouderslot staat uit.'); return true; }
         case 'z-lock': lockNow(); c.toast('Op slot.'); c.render(); return true;
@@ -212,7 +238,7 @@
 
     return {
       begin: begin, end: end, mark: mark, answered: answered, current: current, addLog: addLog,
-      eggs: eggs, doneToday: doneToday, readCheck: readCheck, guessing: guessing,
+      eggs: eggs, banked: banked, doneToday: doneToday, readCheck: readCheck, guessing: guessing,
       needsPin: needsPin, askPin: askPin, locked: locked, pinOn: pinOn,
       zelfView: zelfView, plan: plan, parentPanel: parentPanel, hydrateAudio: hydrateAudio, settingsRow: settingsRow,
       busy: function () { return !!(Z && Z.phase === 'rec'); },
