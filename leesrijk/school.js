@@ -15,7 +15,7 @@
     S.units.forEach(function (u) {
       var cnt = {};
       u.texts = TX[u.id] || [];
-      u.Q = u.qs.map(function (q) { var t = Array.isArray(q[1]) ? q[1][0] : q[1], k = q[0] + '-' + (Array.isArray(q[1]) ? q[1].join('_') : t); cnt[k] = (cnt[k] || 0) + 1; return { id: k + '-' + cnt[k], type: q[0], t: t, ts: Array.isArray(q[1]) ? q[1] : [t], q: q[2], opts: q[0] === 'mc' ? q[3] : null, truth: q[0] === 'wn' ? q[3] : null, why: q[0] === 'wn' ? q[4] : null, keys: q[0] === 'open' || q[0] === 'link' ? q[3] : null, max: q[0] === 'open' || q[0] === 'link' ? 2 : 1 }; });
+      u.Q = u.qs.map(function (q) { var t = Array.isArray(q[1]) ? q[1][0] : q[1], k = q[0] + '-' + (Array.isArray(q[1]) ? q[1].join('_') : t); cnt[k] = (cnt[k] || 0) + 1; return { id: k + '-' + cnt[k], type: q[0], t: t, ts: Array.isArray(q[1]) ? q[1] : [t], q: q[2], opts: q[0] === 'mc' ? q[3] : null, pic: q[0] === 'mc' ? q[4] || null : null, truth: q[0] === 'wn' ? q[3] : null, why: q[0] === 'wn' ? q[4] : null, keys: q[0] === 'open' || q[0] === 'link' ? q[3] : null, max: q[0] === 'open' || q[0] === 'link' ? 2 : 1 }; });
       if (u.items) u.Q = u.items;
     });
     function U() { return S.units.find(function (u) { return u.id === st.unit; }) || null; }
@@ -50,13 +50,14 @@
     }
     function mdHtml(u, body) {
       return body.split(/\n\s*\n/).map(function (b) {
+        var pm = /^\[plaatje:(\w+)\]$/.exec(b.trim()); if (pm) return u.pics && u.pics[pm[1]] ? '<div class="spicbox">' + u.pics[pm[1]](false) + '</div>' : '';
         var lines = b.split('\n');
         if (lines.every(function (l) { return /^- /.test(l); })) return '<ul>' + lines.map(function (l) { return '<li>' + inline(u, l.slice(2)) + '</li>'; }).join('') + '</ul>';
         if (lines.every(function (l) { return /^\d+\. /.test(l); })) return '<ol>' + lines.map(function (l) { return '<li>' + inline(u, l.replace(/^\d+\. /, '')) + '</li>'; }).join('') + '</ol>';
         return '<p>' + inline(u, lines.join(' ')) + '</p>';
       }).join('');
     }
-    function plain(body) { return body.replace(/\*\*?/g, '').replace(/^- /gm, '').replace(/^(\d+)\. /gm, '$1: ').replace(/\n+/g, ' '); }
+    function plain(body) { return body.replace(/\[plaatje:\w+\]/g, '').replace(/\*\*?/g, '').replace(/^- /gm, '').replace(/^(\d+)\. /gm, '$1: ').replace(/\n+/g, ' '); }
 
     /* ---------- schermen ---------- */
     function view(p) {
@@ -138,6 +139,7 @@
       var weakW = u.words.filter(function (w) { var r = g.w[w.w]; return r && r.n && r.ok / r.n < .7; });
       var wrongQ = u.Q.filter(function (q) { var r = g.q[q.id]; return r && r.b === 1 && r.n > r.ok; });
       return gradeCard(p, u, g) + dateCard(p, u, g) +
+        (u.bron ? '<section class="card"><h2>' + icon('book') + ' Over deze teksten</h2><p class="small">' + esc(u.bron) + '</p></section>' : '') +
         '<section class="card"><h2>' + icon('chart') + ' Hoe staat het ervoor?</h2>' +
         '<div class="kv"><span>Teksten gelezen</span><b>' + Object.keys(g.read).length + ' van ' + u.texts.length + '</b></div>' +
         '<div class="kv"><span>Vragen beantwoord</span><b>' + g.n + (g.n ? ' (' + Math.round(100 * g.ok / g.n) + '% goed)' : '') + '</b></div>' +
@@ -167,6 +169,7 @@
     function qHtml(q, r, mode) {
       var head = '<p class="eyebrow">' + TYPES[q.type].toUpperCase() + (q.max > 1 ? ' · 2 PUNTEN' : '') + '</p><h2 class="qq">' + esc(q.q) + ' <button class="mini" data-a="s-sayq" aria-label="Lees de vraag voor">' + icon('sound') + '</button></h2>';
       var fb = mode === 'run' && r.a !== null;
+      if (q.pic) { var pu = S.units.find(function (x) { return x.Q.indexOf(q) >= 0; }); if (pu && pu.pics && pu.pics[q.pic]) head += '<div class="spicbox">' + pu.pics[q.pic](!fb) + '</div>'; }
       if (q.type === 'mc') return head + '<div class="qopts">' + r.order.map(function (oi) { var cls = !fb ? (r.a === oi ? 'picked' : '') : oi === 0 ? 'right' : oi === r.a ? 'wrong' : 'dim'; return '<button class="qopt ' + cls + '" data-a="s-pick" data-o="' + oi + '"' + (fb ? ' disabled' : '') + '>' + esc(q.opts[oi]) + '</button>'; }).join('') + '</div>';
       if (q.type === 'wn') return head + '<div class="wnopts">' + [[true, 'Waar'], [false, 'Niet waar']].map(function (o) { var cls = !fb ? (r.a === o[0] ? 'picked' : '') : o[0] === q.truth ? 'right' : o[0] === r.a ? 'wrong' : 'dim'; return '<button class="qopt ' + cls + '" data-a="s-pick" data-o="' + o[0] + '"' + (fb ? ' disabled' : '') + '>' + o[1] + '</button>'; }).join('') + '</div>' + (fb ? '<p class="why">' + esc(q.why) + '</p>' : '');
       /* open en verband */

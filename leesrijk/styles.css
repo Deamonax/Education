@@ -602,3 +602,4 @@ div.pitem{cursor:default}
 .tdock{position:sticky;bottom:calc(var(--navh,78px) + env(safe-area-inset-bottom,0px));z-index:3;background:linear-gradient(to top,var(--bg) 82%,transparent);padding:10px 0 8px}
 .tdock .note{margin:0 0 8px;padding:12px 14px}.tdock .note p{margin:2px 0 0;font-size:15px}.tdock .actions{margin:0}
 @media (max-width:600px){.tq .tmap svg{max-height:40vh}.tq .qq{font-size:21px;line-height:1.3;letter-spacing:.02em;word-spacing:.05em}.tq{padding:12px}.tchips.test{max-height:26vh}.tq .qopts.two{grid-template-columns:1fr 1fr}.tq .qopt{font-size:15px;padding:10px;letter-spacing:0;overflow-wrap:anywhere}}
+.spicbox{margin:12px 0}.spic{letter-spacing:0;word-spacing:0;display:block;width:100%;height:auto;border-radius:16px;font-family:Verdana,Tahoma,sans-serif}
