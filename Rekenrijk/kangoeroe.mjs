@@ -1001,7 +1001,9 @@ export function update(k, lvl, pattern, band, ok, weight = 1) {
 export function nextPractice(k, lvl, r = Math.random) {
   const ids = patternIds(lvl), sk = k.skill[lvl] || {};
   const recent = (k.last || []).slice(-2);
-  const scored = ids.map(id => { const s = sk[id]; const unseen = !s || s.n < 2; return { id, score: (unseen ? -100 : mastery(s)) + r() * 8 + (recent.includes(id) ? 60 : 0) }; }).sort((a, b) => a.score - b.score);
+  // Een patroon dat ook op het makkelijkste niveau nog te moeilijk is (na 6+ pogingen minder dan 40% kans),
+  // komt even minder vaak: anders krijgt een kind steeds dezelfde te moeilijke soort en haakt het af.
+  const scored = ids.map(id => { const s = sk[id]; const unseen = !s || s.n < 2; const tooHard = s && s.n >= 6 && pCorrect(s.th, 1) < .4; return { id, score: (unseen ? -100 : mastery(s)) + r() * 8 + (recent.includes(id) ? 60 : 0) + (tooHard ? 45 : 0) }; }).sort((a, b) => a.score - b.score);
   const pattern = scored[0].id, s = sk[pattern] || { th: 1.5 };
   // band waarbij de kans op goed het dichtst bij 70% ligt
   const band = [1, 2, 3].map(b => ({ b, d: Math.abs(pCorrect(s.th, b) - .7) })).sort((a, b) => a.d - b.d)[0].b;

@@ -253,11 +253,23 @@
 
   /* ================= DE OEFENING VAN VANDAAG ================= */
   /* Elke dag andere woorden: we kiezen steeds eerst wat het langst niet (of nog nooit) aan bod is geweest. */
+  /* Niveau voor de oefenwoorden: niet laten zakken door één slechte avond.
+     Neem het hoogste van de schatting en de mediaan van de laatste 3 niveauchecks (min een marge). */
+  function robustLevel(p) {
+    var m = LL.mastery(p.lv.lezen), cs = (p.checks || []).slice(-3).map(function (c) { return c.M; }).filter(function (x) { return typeof x === 'number'; }).sort(function (a, b) { return a - b; });
+    if (cs.length >= 2) { var med = cs.length % 2 ? cs[(cs.length - 1) / 2] : (cs[cs.length / 2 - 1] + cs[cs.length / 2]) / 2; m = Math.max(m, med - .3); }
+    return m;
+  }
+  /* Stopte ze de laatste keren halverwege? Dan een korte oefening. */
+  function wantsShort(p) {
+    var oe = (p.act || []).filter(function (r) { return r.kind === 'oefening'; }).slice(-3);
+    return oe.filter(function (r) { return r.flags && r.flags.indexOf('gestopt') >= 0; }).length >= 2;
+  }
   function buildSession(p) {
     var n = p.week, wk = E.week(n), r = Math.random, rules = E.ruleWeeks(n), steps = [], seen = p.seen, used = [];
     var pick = function (list, k) { var out = E.fresh(list.filter(function (x) { return used.indexOf(x) < 0; }), k, seen, r); used = used.concat(out); return out; };
     /* op niveau: uit de woorden die het langst niet geweest zijn, kies die het dichtst bij haar niveau liggen (ongeveer 80% kans) */
-    var target = LL.mastery(p.lv.lezen) - .4;
+    var target = robustLevel(p) - .4;
     var pickNear = function (list, k, pseudo) { var c = E.fresh(list.filter(function (x) { return used.indexOf(x) < 0; }), k * 3, seen, r); c.sort(function (a, b) { return Math.abs(LL.difficulty(a, pseudo) - target) - Math.abs(LL.difficulty(b, pseudo) - target) + (r() - .5) * .8; }); var out = c.slice(0, k); used = used.concat(out); return out; };
     steps.push({ type: 'regel' });
     var syllWeeks = rules.some(function (w) { return w.mode === 'syll'; }), patWeeks = rules.filter(function (w) { return w.mode !== 'syll'; });
@@ -286,8 +298,13 @@
     steps.push({ type: 'dictee', items: dict });
     steps.push({ type: 'klaar' });
     E.markSeen(seen, used); save();
-    if (ZF) ZF.begin('oefening', 'Week ' + n);
-    return { week: n, steps: steps, si: 0, ii: 0, st: {}, started: Date.now(), right: 0, total: 0 };
+    var kort = wantsShort(p);
+    if (kort) {
+      steps = steps.filter(function (x) { return x.type !== 'lang' && x.type !== 'zoek'; });
+      steps.forEach(function (x) { if (x.items && x.items.length > 3) x.items = x.items.slice(0, Math.max(3, Math.ceil(x.items.length * .6))); });
+    }
+    if (ZF) ZF.begin('oefening', 'Week ' + n + (kort ? ' (kort)' : ''));
+    return { week: n, steps: steps, si: 0, ii: 0, st: {}, started: Date.now(), right: 0, total: 0, kort: kort };
   }
   function cur() { return sess.steps[sess.si]; }
   function item() { var s = cur(); return s.items ? s.items[sess.ii] : null; }
@@ -831,7 +848,7 @@
       case 'openegg': openEgg(); break;
       case 'qpick': { var qs = page === 'samen' ? samen : bieb; if (!qs || !qs.qa) return; var qi = +b.dataset.q, oi = +b.dataset.o; if (qs.qa.ans[qi] !== undefined) return; qs.qa.ans[qi] = oi; p.begrip.n++; if (oi === 0) p.begrip.ok++; save(); render(); speak(oi === 0 ? 'Goed!' : 'Het goede antwoord is: ' + qs.q[qi][1][0]); break; }
       case 'sayq': { var qs2 = page === 'samen' ? samen : bieb, q = qs2.q[+b.dataset.q]; speak(q[0] + ' ... ' + qs2.qa.order[+b.dataset.q].map(function (o) { return q[1][o]; }).join('. Of: '), { force: true }); break; }
-      case 'checkstart': startCheck(); break;
+      case 'checkstart': { var lt = (p.tests || []).slice(-1)[0], lc = (p.checks || []).slice(-1)[0], nowT = Date.now(); if ((lt && nowT - Date.parse(lt.date) < 30 * 60000) || (lc && nowT - Date.parse(lc.date) < 20 * 3600000)) { toast('Je hebt net al getest. Doe de niveaucheck liever morgen, uitgerust. Dan meet hij beter.'); speak('Doe de niveaucheck liever morgen.'); break; } startCheck(); break; }
       case 'checkgo': nextCheckItem(); break;
       case 'cpick': pickCheck(b.dataset.w); break;
       case 'cnext': nextCheck(); break;
@@ -848,7 +865,7 @@
       case 'synclink': syncLink('#linkcode', p.id); break;
       case 'pick': store.active = b.dataset.id; save(); closeModal(); sess = null; go('home'); break;
       case 'start': sess = buildSession(p); go('sessie'); later(function () { if (P().settings.read) sayRule(); }, 300); break;
-      case 'quit': if (sess && sess.total && !confirm('Stoppen? Wat je al gedaan hebt, is bewaard.')) return; if (ZF && ZF.current()) { var qr = ZF.end({ flags: ['gestopt'] }); if (qr && !qr.n) p.act.pop(); save(); } sess = null; go('home'); break;
+      case 'quit': if (sess && sess.total && !confirm('Stoppen? Wat je al gedaan hebt, is bewaard.')) return; if (ZF && ZF.current()) { var qr = ZF.end({ flags: ['gestopt'], stap: sess ? (STEP_NAMES[cur().type] || cur().type) : '' }); if (qr && !qr.n) p.act.pop(); } if (sess && sess.right >= 4) { var part = Math.floor(sess.right / 4); p.stars += part; toast('Goed geoefend! Je krijgt ' + part + (part === 1 ? ' ster' : ' sterren') + ' voor wat je deed.'); } save(); sess = null; go('home'); break;
       case 'next': if (cur().type === 'regel') stopSpeak(); nextItem(); break;
       case 'sayrule': sayRule(); break;
       case 'sayword': speak(item(), { force: true }); break;

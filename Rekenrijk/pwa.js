@@ -2,7 +2,16 @@
 let installPrompt=null;
 window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;});
 window.addEventListener('appinstalled',()=>{installPrompt=null;});
-if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).catch(()=>{console.warn('Offline bewaren is niet gelukt. Het spel blijft online beschikbaar.');});});}
+/* Updates: een nieuwe versie wordt pas actief op een veilig moment: bij het opstarten, of als de app op de achtergrond staat. Nooit midden in een ronde. */
+if('serviceWorker' in navigator){window.addEventListener('load',()=>{
+ const t0=Date.now();let reloading=false;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloading)return;reloading=true;if(document.hidden||Date.now()-t0<8000)location.reload();});
+ navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(reg=>{
+  const apply=()=>{if(reg.waiting&&navigator.serviceWorker.controller)reg.waiting.postMessage('rr-update-now');};
+  if(reg.waiting)apply();
+  reg.addEventListener('updatefound',()=>{const w=reg.installing;if(!w)return;w.addEventListener('statechange',()=>{if(w.state==='installed'&&(document.hidden||Date.now()-t0<8000))apply();});});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)apply();else reg.update().catch(()=>{});});
+ }).catch(()=>{console.warn('Offline bewaren is niet gelukt. Het spel blijft online beschikbaar.');});});}
 document.addEventListener('click',async event=>{
  if(!event.target.closest('[data-action="pwa-install"]'))return;
  if(installPrompt){const prompt=installPrompt;installPrompt=null;await prompt.prompt();await prompt.userChoice;return;}
