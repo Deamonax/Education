@@ -9,6 +9,7 @@
 window.LR_SCHOOL = window.LR_SCHOOL || { units: [] };
 window.LR_SCHOOL.units.push({
   id: '17e', vak: 'Geschiedenis', title: 'Nederland in de 17e eeuw', sub: 'Faqta: Machtsvertoon', groep: 6,
+  tijdNote: 'De 17e eeuw is van 1601 tot en met 1700. Het afschaffen van de slavernij (1863) was veel later.', tijdEnd: 1700,
   intro: 'De 17e eeuw zijn de jaren 1601 tot en met 1700. Je zegt ook wel: de jaren 1600. Nederland was toen heel rijk door de handel. Daarom heet deze tijd ook de Gouden Eeuw. Maar niet iedereen had het goed.',
   kern: {
     1: ['Nederland had geen koning. Het heette de Republiek der Zeven Verenigde Nederlanden.', 'Elke provincie bestuurde zichzelf, maar bij oorlog werkten ze samen.', 'De raadspensionaris deed de politiek. De stadhouder was de baas van het leger en de vloot.'],

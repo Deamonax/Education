@@ -72,7 +72,7 @@
       if (st.tl) return tlGameView(u);
       if (st.text) return textView(p, u, g);
       var back = '<button class="ghost back" data-a="s-units">' + icon('back') + ' School</button>';
-      var tabs = [['leren', 'Lezen'], ['woorden', 'Woorden'], ['tijd', 'Tijdlijn'], ['oefen', 'Oefenen'], ['toets', 'Proeftoets'], ['ouders', 'Voortgang']];
+      var tabs = [['leren', 'Lezen'], ['woorden', 'Woorden'], ['tijd', 'Tijdlijn'], ['oefen', 'Oefenen'], ['toets', 'Proeftoets'], ['ouders', 'Voortgang']].filter(function (t) { return t[0] !== 'tijd' || (u.timeline && u.timeline.length); });
       var body = { leren: lerenTab, woorden: woordenTab, tijd: tijdTab, oefen: oefenTab, toets: toetsTab, ouders: oudersTab }[st.tab] || lerenTab;
       var dl = daysTo(g.date), gr = graded(p, u);
       return back + (gr ? '<div class="card note good"><b>' + icon('star') + ' Toets gehaald met een ' + esc(gradeTxt(gr)) + '!</b> Dit onderwerp is klaar. Je mag het nog bekijken, maar oefenen hoeft niet meer.</div>' : '') + '<section class="card school-head"><p class="eyebrow">SCHOOL · ' + esc(u.vak.toUpperCase()) + ' · GROEP ' + u.groep + '</p><h1>' + esc(u.title) + '</h1>' +
@@ -83,7 +83,7 @@
       var next = u.texts.find(function (t) { return !g.read[t.n]; });
       return '<section class="card"><h2>' + icon('flag') + ' Waar gaat het over?</h2><p>' + esc(u.intro) + '</p><button class="btn ghost" data-a="s-say" data-k="intro">' + icon('sound') + ' Lees voor</button></section>' +
         (next ? '<button class="card go primary" data-a="s-text" data-n="' + next.n + '"><span class="playdot">' + icon('book') + '</span><div><b>Lees tekst ' + next.n + ': ' + esc(next.title) + '</b><small>Daarna kijk je wat je onthouden hebt.</small></div></button>' : '<div class="card note good">' + icon('check') + '<div><b>Alle teksten gelezen!</b><p>Ga nu oefenen. Elke dag 10 vragen werkt het best.</p><button class="btn" data-a="s-tab" data-t="oefen">Naar oefenen</button></div></div>') +
-        '<section class="card"><h2>' + icon('book') + ' De 12 teksten</h2><div class="tlist">' + u.texts.map(function (t) {
+        '<section class="card"><h2>' + icon('book') + ' De ' + u.texts.length + ' teksten</h2><div class="tlist">' + u.texts.map(function (t) {
           var r = ready(g, u, t.n);
           return '<button class="trow" data-a="s-text" data-n="' + t.n + '"><span class="tn ' + (g.read[t.n] ? 'done' : '') + '">' + (g.read[t.n] ? icon('check') : t.n) + '</span><span class="tt">' + esc(t.title) + '</span><span class="dots" title="Hoe goed je het weet">' + [1, 2, 3].map(function (k) { return '<i class="' + (r * 3 >= k - .01 ? 'on' : '') + '"></i>'; }).join('') + '</span></button>';
         }).join('') + '</div><p class="small">De bolletjes laten zien hoe goed je de vragen over die tekst weet.</p></section>';
@@ -107,7 +107,7 @@
         }).join('');
     }
     function tijdTab(p, u) {
-      return '<section class="card"><h2>' + icon('timer') + ' Tijdlijn</h2><p class="small">De 17e eeuw is van 1601 tot en met 1700. Het afschaffen van de slavernij (1863) was veel later.</p><ol class="tline">' + u.timeline.map(function (e) { return '<li' + (e[0] > 1700 ? ' class="later"' : '') + '><b>' + e[0] + '</b><span>' + esc(e[1]) + '</span><button class="mini" data-a="s-text" data-n="' + e[2] + '">tekst ' + e[2] + '</button></li>'; }).join('') + '</ol><div class="actions"><button class="btn" data-a="s-tl">' + icon('play') + ' Zet op volgorde</button></div></section>';
+      return '<section class="card"><h2>' + icon('timer') + ' Tijdlijn</h2>' + (u.tijdNote ? '<p class="small">' + esc(u.tijdNote) + '</p>' : '') + '<ol class="tline">' + (u.timeline || []).map(function (e) { return '<li' + (u.tijdEnd && e[0] > u.tijdEnd ? ' class="later"' : '') + '><b>' + e[0] + '</b><span>' + esc(e[1]) + '</span><button class="mini" data-a="s-text" data-n="' + e[2] + '">tekst ' + e[2] + '</button></li>'; }).join('') + '</ol><div class="actions"><button class="btn" data-a="s-tl">' + icon('play') + ' Zet op volgorde</button></div></section>';
     }
     function oefenTab(p, u, g) {
       var due = u.Q.filter(function (q) { var r = g.q[q.id]; return r && r.d <= day(); }).length, fresh = u.Q.filter(function (q) { return !g.q[q.id]; }).length;
