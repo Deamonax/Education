@@ -61,7 +61,7 @@
 
     /* ---------- schermen ---------- */
     /* elk vak heeft een eigen kleur (styles.css, data-vk) en een gids: een vriendje dat ze zelf al heeft */
-    var VK = ['spelling', 'lezen', 'teken', 'dictee', 'topo', 'water', 'tijd', 'reken', 'woord'];
+    var VK = ['spelling', 'lezen', 'teken', 'dictee', 'topo', 'water', 'tijd', 'reken', 'woord', 'werkw'];
     function vakOf(u) { return u.ui === 'topo' ? 'topo' : u.id === 'water' ? 'water' : 'tijd'; }
     function gids(p, vk) { var src = c.gids && c.gids(p, VK.indexOf(vk)); return src ? '<img class="gids" src="' + src + '" alt="">' : ''; }
     function tile(p, vk, attr, titel, sub, pct) { return '<button class="tegel vk" data-vk="' + vk + '" ' + attr + '><span class="tt1">' + esc(titel) + '</span><span class="tt2">' + esc(sub) + '</span>' + (pct === null ? '' : '<span class="tbar"><i style="width:' + Math.round(100 * pct) + '%"></i></span>') + gids(p, vk) + '</button>'; }

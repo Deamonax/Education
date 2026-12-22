@@ -762,3 +762,10 @@ p.wz{background:var(--zacht);border-radius:14px;padding:14px 16px;margin:0 0 16p
 .otrij{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:9px 0}.otrij .tbar{grid-column:1/-1;display:block;height:9px;border-radius:9px;background:color-mix(in srgb,var(--brand2) 14%,#fff);overflow:hidden}.otrij .tbar i{display:block;height:100%;background:var(--brand2);border-radius:9px}
 .otpl{display:flex;gap:24px}
 .tegels+.card{margin-top:16px}
+
+/* werkwoorden */
+.vk[data-vk=werkw],body[data-vak=werkw]{--brand2:#3f54a8}
+.wwinf{display:inline-block;background:var(--zacht);color:var(--diep);border-radius:12px;padding:6px 18px;font-size:24px;font-weight:800;margin:6px 0 10px}
+.ctw.goedw{background:#cdeed9;outline:2px solid #5aa979}
+.kofs{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}.kofs b{margin-right:6px}.kofs span{display:grid;place-items:center;min-width:42px;height:42px;border-radius:12px;background:var(--zacht);color:var(--diep);font-weight:800;font-size:20px}
+.sp-input::placeholder{font-size:.68em;letter-spacing:0}
