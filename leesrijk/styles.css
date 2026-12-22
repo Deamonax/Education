@@ -556,3 +556,6 @@ div.pitem{cursor:default}
 .rvw.skip{opacity:.35}
 .rvsum{font-size:17px}
 @media (max-width:560px){.rvtext{font-size:20px;line-height:2}}
+.rvw.sug{background:#fff1d6;border-bottom:2px dashed #d98a1e}
+.rvsug{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#fff7e8;border:1px solid #f1d39b;border-radius:12px;padding:8px 12px;margin:8px 0;font-size:15px}
+.rvtext.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:4px 10px;line-height:1.6}

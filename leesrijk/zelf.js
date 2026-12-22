@@ -130,7 +130,7 @@
           try { Z.mr = new MediaRecorder(stream); Z.mr.ondataavailable = function (e) { if (e.data && e.data.size) Z.chunks.push(e.data); }; Z.mr.start(1000); } catch (e) { Z.mr = null; }
           try { var AC = window.AudioContext || window.webkitAudioContext; Z.ac = new AC(); var src = Z.ac.createMediaStreamSource(stream), an = Z.ac.createAnalyser(); an.fftSize = 1024; src.connect(an); var buf = new Uint8Array(an.fftSize); Z.vu = setInterval(function () { an.getByteTimeDomainData(buf); var s = 0; for (var i = 0; i < buf.length; i++) { var v = (buf[i] - 128) / 128; s += v * v; } var rms = Math.sqrt(s / buf.length); Z.frames++; if (rms > .015) Z.voiced++; var m = document.getElementById('vu'); if (m) m.style.width = Math.min(100, Math.round(rms * 600)) + '%'; }, 100); } catch (e) { }
         }
-        Z.t0 = Date.now(); Z.phase = 'rec'; begin('zelf', Z.title); c.render();
+        Z.t0 = Date.now(); Z.phase = 'rec'; Z.sr = srStart(c.P()); begin('zelf', Z.title); c.render();
         Z.tick = setInterval(function () { var el = document.getElementById('zclock'); var s = Math.round((Date.now() - Z.t0) / 1000); if (el) el.textContent = Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); if (s >= 300) recStop(); }, 500);
       };
       c.stopSpeak();
@@ -151,6 +151,7 @@
         var rec = end({ title: Z.title, secs: Math.round(secs), words: Z.words.length, wpm: chk.ok ? chk.wpm : null, try: chk.ok ? null : chk.wpm, voiced: voiced === null ? null : Math.round(voiced * 100), rec: id, round: Z.round, flags: flags, text: id ? Z.text : undefined });
         Z.secs = secs; Z.flags = flags; Z.res = rec; Z.blob = blob; Z.phase = 'done';
         if (flags.indexOf('te snel') < 0) { Z.wpm.push(chk.wpm); if (Z.round === 1 && !doneToday(p, 'zelf-beloond')) { Z.eggs = eggs(p, 2); addLog(p, { kind: 'zelf-beloond', flags: [] }); } else Z.eggs = 0; p.stars = (p.stars | 0) + 1; }
+        srStop(Z.sr); var zsr = Z.sr; setTimeout(function () { var t = srText(zsr); if (t) { rec.asr = t; c.save(); } asrHealth(p, blob, secs, zsr); }, 900);
         if (id) putRec(id, blob).then(function () { prune(p); c.save(); upload(p, rec, blob); }).catch(function () { upload(p, rec, blob); });
         c.save(); c.render();
         if (flags.indexOf('te snel') >= 0) c.speak('Dat ging veel te snel om echt hardop te lezen. Lees de hele tekst hardop. Dan telt hij wel.', { force: true });
@@ -213,11 +214,11 @@
       for (var i = 6; i >= 0; i--) { var d = new Date(); d.setDate(d.getDate() - i); var k = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); days.push({ k: k, lab: d.toLocaleDateString('nl-NL', { weekday: 'short' }), min: (p.days[k] && p.days[k].act) || 0, plan: log(p).some(function (r) { return r.kind === 'dagplan' && r.t.slice(0, 10) === k; }) }); }
       var max = Math.max(15, Math.max.apply(null, days.map(function (x) { return x.min; })));
       var flagged = L.filter(function (r) { return r.flags && r.flags.length; }).slice(-8).reverse();
-      var recs = L.filter(function (r) { return r.kind === 'zelf'; }).slice(-6).reverse();
+      var recs = log(p).filter(function (r) { return (r.kind === 'zelf' || r.kind === 'toets') && r.rec; }).slice(-8).reverse();
       var when = function (r) { var d = new Date(r.t); return d.toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }); };
       var res = function (r) { return r.kind === 'zelf' ? (r.wpm ? r.wpm + ' wpm, ' + r.secs + ' s' : r.try ? 'poging van ' + r.try + ' wpm' : '') + (r.voiced !== null && r.voiced !== undefined ? ' · stem ' + r.voiced + '% van de tijd' : '') : r.n ? r.ok + ' van ' + r.n + ' goed' + (r.rt ? ' · ' + r.rt + ' s per antwoord' : '') : ''; };
       var FL = { 'gestopt': 'halverwege gestopt', 'raden': 'antwoordde heel snel en vaak fout (raden?)', 'te snel': 'onmogelijk snel, telt niet mee', 'stil': 'bijna geen stem gehoord', 'snel klaar': 'veel korter dan normaal' };
-      var todo = log(p).filter(function (r) { return r.kind === 'zelf' && r.rec && !r.check; }).length;
+      var todo = log(p).filter(function (r) { return (r.kind === 'zelf' || r.kind === 'toets') && r.rec && !r.check; }).length;
       return (todo ? '<button class="card go primary" data-a="z-review" data-t="next"><span class="playdot">' + icon('play') + '</span><div><b>' + todo + (todo === 1 ? ' opname' : ' opnames') + ' om na te kijken</b><small>Luisteren en fouten aantikken, ongeveer 2 minuten per tekst.</small></div></button>' : '') + '<section class="card ouder-dash"><h2>' + icon('chart') + ' Deze week alleen geoefend</h2><p class="small">Actieve minuten per dag: alleen de tijd dat ' + esc(p.name) + ' echt iets deed (stilzitten telt na 45 seconden niet meer mee). Een vlag betekent dat het dagplan af was.</p>' +
         '<div class="actbars">' + days.map(function (x) { return '<div class="ab"><span class="v">' + (x.min ? Math.round(x.min) : '') + '</span><i style="height:' + Math.round(100 * x.min / max) + '%"></i><span class="l">' + x.lab + (x.plan ? ' ' + icon('flag') : '') + '</span></div>'; }).join('') + '</div>' +
         (flagged.length ? '<h3 class="warn">Let op</h3><ul class="flaglist">' + flagged.map(function (r) { return '<li><b>' + when(r) + '</b> · ' + esc(NAMES[r.kind] || r.kind) + (r.title ? ': ' + esc(r.title) : '') + ' · ' + r.flags.map(function (f) { return FL[f] || f; }).join(', ') + (r.stap ? ' (bij: ' + esc(r.stap) + ')' : '') + '</li>'; }).join('') + '</ul>' : '<p class="small">Geen verdachte pogingen gevonden.</p>') +
@@ -225,14 +226,75 @@
         (recs.length ? '<h3>Opnames nakijken</h3><p class="small">Luister en tik de woorden aan die fout gingen. Werkt ook op je eigen telefoon of iPad: open LeesRijk met de synccode van ' + esc(p.name) + '.</p>' + recs.map(function (r) { var ck = r.check; return '<div class="recrow"><div><b>' + when(r) + '</b> · ' + esc(r.title) + '<br><small>' + res(r) + (r.flags.length ? ' · ' + r.flags.map(function (f) { return FL[f] || f; }).join(', ') : '') + (ck ? ' · <b>nagekeken: ' + ck.err + (ck.err === 1 ? ' fout' : ' fouten') + (ck.cwpm ? ', ' + ck.cwpm + ' goede woorden per minuut' : '') + '</b>' : '') + '</small></div>' + (r.rec ? '<button class="btn ' + (ck ? 'ghost' : '') + '" data-a="z-review" data-t="' + esc(r.t) + '">' + (ck ? 'Opnieuw nakijken' : 'Nakijken') + '</button>' : '<small>geen opname</small>') + '</div>'; }).join('') : '') +
         '</section>';
     }
+    /* ---------- meeluisteren: spraakherkenning van het apparaat geeft voorstellen (ouder beslist) ---------- */
+    var SRC = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+    function asrOn(p) { return !!SRC && !(p && p.settings && p.settings.asr === false); }
+    function srStart(p) {
+      if (!asrOn(p)) return null;
+      var o = { base: '', fin: '', im: '', want: true, err: null }, r;
+      try { r = new SRC(); } catch (e) { return null; }
+      o.r = r; r.lang = 'nl-NL'; r.continuous = true; r.interimResults = true;
+      r.onresult = function (e) { var f = '', im = ''; for (var i = 0; i < e.results.length; i++) { if (e.results[i].isFinal) f += e.results[i][0].transcript + ' '; else im += e.results[i][0].transcript + ' '; } o.fin = f; o.im = im; };
+      r.onerror = function (ev) { o.err = ev.error; };
+      r.onend = function () { o.base = (o.base + ' ' + o.fin).trim(); o.fin = ''; if (o.want && !o.err) { try { r.start(); } catch (e) { } } };
+      try { r.start(); } catch (e) { return null; }
+      return o;
+    }
+    function srText(o) { return o ? (o.base + ' ' + o.fin + ' ' + o.im).replace(/\s+/g, ' ').trim() : ''; }
+    function srStop(o) { if (!o) return; o.want = false; try { o.r.stop(); } catch (e) { } }
+    function nrm(w) { return String(w).toLowerCase().replace(/[^a-zà-ÿ0-9]/g, ''); }
+    function lev(a, b) { var m = a.length, n = b.length, d = []; for (var i = 0; i <= m; i++) { d[i] = [i]; } for (var j = 1; j <= n; j++) d[0][j] = j; for (i = 1; i <= m; i++) for (j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; }
+    function same(a, b) { if (!a || !b) return false; if (a === b) return true; var L = Math.max(a.length, b.length); return L >= 5 && lev(a, b) <= 1; }
+    /* Leg wat het apparaat hoorde naast de tekst. Woorden die niet terugkomen = voorstel voor een fout. */
+    function align(expected, heard) {
+      var E2 = expected.map(nrm), H = String(heard || '').split(/\s+/).map(nrm).filter(Boolean), n = E2.length, m = H.length;
+      if (!m) return null;
+      var S = [], i, j; for (i = 0; i <= n; i++) { S[i] = []; for (j = 0; j <= m; j++) S[i][j] = 0; }
+      for (i = 1; i <= n; i++) for (j = 1; j <= m; j++) S[i][j] = same(E2[i - 1], H[j - 1]) ? S[i - 1][j - 1] + 1 : Math.max(S[i - 1][j], S[i][j - 1]);
+      var hit = {}; i = n; j = m; while (i > 0 && j > 0) { if (same(E2[i - 1], H[j - 1])) { hit[i - 1] = 1; i--; j--; } else if (S[i - 1][j] >= S[i][j - 1]) i--; else j--; }
+      var keys = Object.keys(hit).map(Number); if (keys.length < 3) return null; /* te weinig gehoord voor een zinnig voorstel */
+      /* waar stopte ze? het laatste woord in een stuk waar het meeste gehoord werd (losse "de" of "het" verderop tellen niet) */
+      var last = -1; keys.forEach(function (k) { var c2 = 0; for (var q = Math.max(0, k - 7); q <= k; q++) if (hit[q]) c2++; if (c2 >= 4 && k > last) last = k; });
+      if (last < 0) last = Math.max.apply(null, keys);
+      var miss = []; for (i = 0; i <= last; i++) if (!hit[i] && E2[i]) miss.push(i);
+      return { miss: miss, last: last, hits: keys.length };
+    }
+    /* algemene opname (voor de leestoets): begin, en klaar met een logregel en upload */
+    function recBegin() {
+      var p = c.P(), h = { chunks: [], t0: Date.now() };
+      h.sr = srStart(p);
+      if (canRecord()) navigator.mediaDevices.getUserMedia({ audio: true }).then(function (s) { h.stream = s; if (h.stopped) { s.getTracks().forEach(function (t) { t.stop(); }); return; } try { h.mr = new MediaRecorder(s); h.mr.ondataavailable = function (e) { if (e.data && e.data.size) h.chunks.push(e.data); }; h.mr.start(1000); } catch (e) { h.mr = null; } }).catch(function () { });
+      return h;
+    }
+    function recFinish(h, meta) {
+      if (!h) return; h.stopped = true; var secs = (Date.now() - h.t0) / 1000;
+      var done = function (blob) {
+        if (h.stream) h.stream.getTracks().forEach(function (t) { t.stop(); });
+        srStop(h.sr);
+        setTimeout(function () {
+          var p = c.P(); if (!p) return;
+          asrHealth(p, blob, secs, h.sr);
+          var id = blob ? 'r' + Date.now() : null; if (!id) return;
+          var rec = { t: new Date().toISOString(), kind: meta.kind, title: meta.title, secs: Math.round(secs), words: meta.words.length, text: meta.words.join(' '), rec: id, live: meta.live || null, pseudo: !!meta.pseudo, asr: srText(h.sr) || undefined, flags: [] };
+          addLog(p, rec); c.save();
+          putRec(id, blob).then(function () { prune(p); c.save(); upload(p, rec, blob); }).catch(function () { upload(p, rec, blob); });
+        }, 900);
+      };
+      if (h.mr && h.mr.state !== 'inactive') { h.mr.onstop = function () { done(h.chunks.length ? new Blob(h.chunks, { type: h.mr.mimeType || 'audio/webm' }) : null); }; h.mr.stop(); } else done(null);
+    }
+    /* werkt meeluisteren niet samen met opnemen op dit apparaat? dan zetten we het uit */
+    function asrHealth(p, blob, secs, sr) { if (sr && secs > 8 && (!blob || blob.size < 3000) && p.settings) { p.settings.asr = false; c.save(); c.toast('Meeluisteren staat uit: het werkte op dit apparaat niet samen met opnemen.'); } }
+
     /* ---------- nakijken: luisteren, fouten aantikken, opslaan ---------- */
     var RV = null;
     function reviewOpen(t) {
-      var p = c.P(), list = log(p).filter(function (r) { return r.kind === 'zelf' && r.rec; });
+      var p = c.P(), list = log(p).filter(function (r) { return (r.kind === 'zelf' || r.kind === 'toets') && r.rec; });
       var r = t === 'next' ? list.filter(function (x) { return !x.check; }).slice(-1)[0] : list.filter(function (x) { return x.t === t; })[0];
       if (!r) { c.toast('Geen opname gevonden.'); return; }
       var toks = String(r.text || '').split(/\s+/).filter(Boolean);
-      RV = { r: r, toks: toks, err: (r.check && r.check.idx || []).slice(), last: r.check && r.check.last != null ? r.check.last : toks.length - 1, mode: 'fout', rate: 1 };
+      var lv = r.live || null;
+      RV = { r: r, toks: toks, err: (r.check ? r.check.idx : lv ? lv.err : []).slice(), last: r.check && r.check.last != null ? r.check.last : lv && lv.last != null ? lv.last : toks.length - 1, mode: 'fout', rate: 1 };
+      RV.sug = r.asr && !r.pseudo ? align(toks, r.asr) : null;
       reviewRender();
       var dlg = document.getElementById('modal'); if (dlg && !dlg.__rv) { dlg.__rv = 1; dlg.addEventListener('close', function () { if (RV) reviewClose(); }); }
       var box = document.getElementById('rvaudio');
@@ -252,17 +314,45 @@
       c.modal('<div class="rv"><h2>' + esc(r.title) + '</h2><p class="small">' + new Date(r.t).toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' + fmt(r.secs) + ' gelezen</p>' +
         '<div id="rvaudio" class="rvbar"' + (RV.audio ? '' : ' hidden') + '><button class="btn big" id="rvplay" data-a="z-rvplay">' + (RV.audio && !RV.audio.paused ? '❚❚ Pauze' : icon('play') + ' Luister') + '</button><button class="btn ghost" data-a="z-rvback">⟲ 5 s</button><button class="btn ghost" data-a="z-rvrate">' + (RV.rate === 1 ? '1×' : '0,75×') + '</button><span id="rvtime" class="small">0:00</span></div>' +
         '<div class="seg2"><button class="seg ' + (RV.mode === 'fout' ? 'on' : '') + '" data-a="z-rvmode" data-m="fout">Tik = fout</button><button class="seg ' + (RV.mode === 'tot' ? 'on' : '') + '" data-a="z-rvmode" data-m="tot">Tik = tot hier gelezen</button></div>' +
-        '<div class="rvtext">' + RV.toks.map(function (w, i) { return '<span class="rvw' + (RV.err.indexOf(i) >= 0 ? ' bad' : '') + (i > RV.last ? ' skip' : '') + '" data-a="z-rvw" data-i="' + i + '">' + esc(w) + '</span>'; }).join(' ') + '</div>' +
+        (RV.sug ? '<div class="rvsug"><span><b>Voorstel van het apparaat:</b> ' + RV.sug.miss.length + ' woorden niet gehoord (oranje)' + (RV.sug.last < RV.toks.length - 1 ? ', gestopt rond woord ' + (RV.sug.last + 1) : '') + '. Klopt vaak niet helemaal: luister zelf.</span><button class="btn ghost" data-a="z-rvsug">Neem over</button></div>' : (r.pseudo ? '<p class="small">Bij onzinwoorden geeft het apparaat geen voorstel: het hoort daar echte woorden in.</p>' : '')) +
+        (r.live ? '<p class="small">Wat je tijdens de toets aantikte, staat er al in. Luister en verbeter waar nodig.</p>' : '') +
+        '<div class="rvtext' + (r.kind === 'toets' ? ' grid' : '') + '">' + RV.toks.map(function (w, i) { var sg = RV.sug && RV.sug.miss.indexOf(i) >= 0 && RV.err.indexOf(i) < 0; return '<span class="rvw' + (RV.err.indexOf(i) >= 0 ? ' bad' : '') + (sg ? ' sug' : '') + (i > RV.last ? ' skip' : '') + '" data-a="z-rvw" data-i="' + i + '">' + esc(w) + '</span>'; }).join(' ') + '</div>' +
         '<p class="rvsum"><b>' + errs + (errs === 1 ? ' fout' : ' fouten') + '</b> · ' + read + ' van ' + RV.toks.length + ' woorden gelezen' + (cw ? ' · <b>' + cw + '</b> goede woorden per minuut' : '') + '</p>' +
-        '<div class="actions"><button class="btn big" data-a="z-rvsave">Klaar, bewaar</button></div></div>');
+        '<div class="actions"><button class="btn big" data-a="z-rvsave">Klaar, bewaar</button><button class="btn ghost" data-a="z-rvshare">' + icon('heart') + ' Stuur naar Claude</button></div><p class="small">"Stuur naar Claude" deelt de opname en een tekstbestand (tekst, jouw markeringen, eerdere resultaten). Kies in het deelmenu de Claude-app, of bewaar ze en voeg ze toe in een gesprek.</p></div>');
       var a = RV.audio; if (a) { var el = document.getElementById('rvtime'); if (el) el.textContent = fmt(a.currentTime) + (isFinite(a.duration) ? ' / ' + fmt(a.duration) : ''); }
+    }
+    function shareText() {
+      var r = RV.r, p = c.P(), errs = RV.err.filter(function (i) { return i <= RV.last; }).sort(function (a, b) { return a - b; });
+      var tests = (p.tests || []).slice(-4).map(function (t) { return '- ' + t.date.slice(0, 10) + ': echte woorden ' + t.real + ' (fouten ' + t.realErr + '), onzinwoorden ' + t.pseudo + ' (fouten ' + t.pseudoErr + ')'; }).join('\n');
+      var zelfs = log(p).filter(function (x) { return x.kind === 'zelf' && x.wpm; }).slice(-5).map(function (x) { return '- ' + x.t.slice(0, 10) + ' ' + x.title + ': ' + x.wpm + ' wpm' + (x.check ? ', nagekeken ' + x.check.err + ' fouten, ' + x.check.cwpm + ' goede woorden per minuut' : ''); }).join('\n');
+      return 'LeesRijk opname om na te kijken\n\n' +
+        'Kind: ' + p.name + ', groep ' + p.groep + ', LeesRijk week ' + p.week + '\n' +
+        'Wat: ' + (r.kind === 'toets' ? 'leestoets, ' + (r.pseudo ? 'onzinwoorden' : 'echte woorden') + ', 1 minuut, woorden kolom voor kolom' : 'zelf hardop lezen (alleen, zonder ouder)') + '\n' +
+        'Titel: ' + r.title + '\nDatum: ' + r.t.slice(0, 16).replace('T', ' ') + '\nDuur: ' + (r.secs || '?') + ' seconden\n\n' +
+        'TEKST OF WOORDRIJ (' + RV.toks.length + ' woorden, genummerd vanaf 1):\n' + RV.toks.map(function (w, i) { return (i + 1) + '. ' + w; }).join('\n') + '\n\n' +
+        'NAKIJK VAN DE OUDER: ' + errs.length + ' fouten' + (errs.length ? ' bij woord ' + errs.map(function (i) { return (i + 1) + ' (' + RV.toks[i] + ')'; }).join(', ') : '') + '; gelezen tot woord ' + (RV.last + 1) + '\n' +
+        (r.live ? 'Tijdens de toets aangetikt: fouten ' + (r.live.err || []).map(function (i) { return i + 1; }).join(', ') + '; laatste woord ' + (r.live.last != null ? r.live.last + 1 : '?') + '\n' : '') +
+        (r.asr ? '\nWAT DE SPRAAKHERKENNING VAN HET APPARAAT HOORDE (onbetrouwbaar, maakt van fouten vaak goede woorden):\n' + r.asr + '\n' : '') +
+        (tests ? '\nEERDERE LEESTOETSEN:\n' + tests + '\n' : '') + (zelfs ? '\nEERDER ZELF GELEZEN:\n' + zelfs + '\n' : '') +
+        '\nVraag: kijk deze opname na zoals een leesspecialist: welke fouten, welk soort, welke klankpatronen, en wat oefenen we nu?\n';
+    }
+    function shareReview() {
+      var r = RV.r, p = c.P(), base = 'leesrijk-' + nrm(p.name) + '-' + r.t.slice(0, 10) + '-' + (r.kind === 'toets' ? 'toets' : 'lezen');
+      var txt = new File([shareText()], base + '.txt', { type: 'text/plain' });
+      audioFor(p, r).then(function (b) {
+        var files = [txt];
+        if (b) { var ext = /mp4|m4a|aac/.test(b.type) ? 'm4a' : /ogg/.test(b.type) ? 'ogg' : /wav/.test(b.type) ? 'wav' : 'webm'; files.unshift(new File([b], base + '.' + ext, { type: b.type || 'audio/webm' })); }
+        if (navigator.canShare && navigator.canShare({ files: files })) { navigator.share({ files: files, title: 'LeesRijk opname ' + r.title }).catch(function () { }); return; }
+        files.forEach(function (f) { var a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 1000); });
+        c.toast('Bestanden bewaard. Voeg ze toe in een gesprek met Claude.');
+      });
     }
     function reviewClose() { if (RV && RV.audio) { try { RV.audio.pause(); } catch (e) { } } RV = null; }
     function hydrateAudio() { var els = document.querySelectorAll('audio[data-rec]'); Array.prototype.forEach.call(els, function (el) { var p = c.P(), r = log(p).filter(function (x) { return x.rec === el.dataset.rec; })[0]; if (!r) return; audioFor(p, r).then(function (b) { if (b) el.src = URL.createObjectURL(b); else el.outerHTML = '<small>opname nog niet online</small>'; }); }); uploadPending(c.P()); }
 
     /* ---------- instellingen ---------- */
     function settingsRow(p) {
-      return '<div class="setrow"><label for="zpin">Oudercode (4 cijfers)</label><input id="zpin" inputmode="numeric" maxlength="4" pattern="\\d{4}" autocomplete="off" value="' + esc(p.settings.pin || '') + '" placeholder="bijv. 2580"><button class="btn ghost" data-a="z-setpin">Bewaar</button><small>Met een code kan ' + esc(p.name) + ' zelf oefenen, maar niet bij de leestoets, het rapport, de instellingen en "naar de volgende week". Na ontgrendelen blijft het 10 minuten open. Leeg laten = geen slot.</small></div>';
+      return (SRC ? '<div class="setrow"><label><input type="checkbox" data-a="z-asr"' + (asrOn(p) ? ' checked' : '') + '> Meeluisteren bij opnames</label><small>De spraakherkenning van dit apparaat luistert mee en geeft bij het nakijken een voorstel welke woorden fout gingen. Het blijft een voorstel: u beslist.</small></div>' : '') + '<div class="setrow"><label for="zpin">Oudercode (4 cijfers)</label><input id="zpin" inputmode="numeric" maxlength="4" pattern="\\d{4}" autocomplete="off" value="' + esc(p.settings.pin || '') + '" placeholder="bijv. 2580"><button class="btn ghost" data-a="z-setpin">Bewaar</button><small>Met een code kan ' + esc(p.name) + ' zelf oefenen, maar niet bij de leestoets, het rapport, de instellingen en "naar de volgende week". Na ontgrendelen blijft het 10 minuten open. Leeg laten = geen slot.</small></div>';
     }
 
     function act(a, b) {
@@ -270,6 +360,9 @@
       switch (a) {
         case 'z-pin': pinKey(b.dataset.d); return true;
         case 'z-review': reviewOpen(b.dataset.t); return true;
+        case 'z-asr': p.settings.asr = !!b.checked; c.save(); return true;
+        case 'z-rvsug': if (RV && RV.sug) { RV.sug.miss.forEach(function (i) { if (RV.err.indexOf(i) < 0) RV.err.push(i); }); if (RV.sug.last >= 0) RV.last = RV.sug.last; reviewRender(); } return true;
+        case 'z-rvshare': if (RV) shareReview(); return true;
         case 'z-rvplay': if (RV && RV.audio) { if (RV.audio.paused) RV.audio.play().catch(function () { }); else RV.audio.pause(); } return true;
         case 'z-rvback': if (RV && RV.audio) RV.audio.currentTime = Math.max(0, RV.audio.currentTime - 5); return true;
         case 'z-rvrate': if (RV) { RV.rate = RV.rate === 1 ? .75 : 1; if (RV.audio) RV.audio.playbackRate = RV.rate; reviewRender(); } return true;
@@ -297,7 +390,7 @@
       zelfView: zelfView, plan: plan, parentPanel: parentPanel, hydrateAudio: hydrateAudio, settingsRow: settingsRow,
       busy: function () { return !!(Z && Z.phase === 'rec'); },
       reset: function () { if (Z && Z.phase !== 'rec') Z = null; },
-      act: act, reviewClose: reviewClose,
+      act: act, reviewClose: reviewClose, recBegin: recBegin, recFinish: recFinish, align: align,
       state: function () { return { Z: Z, open: open, unlockedUntil: unlockedUntil }; }
     };
   };
