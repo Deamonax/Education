@@ -61,7 +61,7 @@
 
     /* ---------- schermen ---------- */
     /* elk vak heeft een eigen kleur (styles.css, data-vk) en een gids: een vriendje dat ze zelf al heeft */
-    var VK = ['spelling', 'lezen', 'teken', 'dictee', 'topo', 'water', 'tijd', 'reken'];
+    var VK = ['spelling', 'lezen', 'teken', 'dictee', 'topo', 'water', 'tijd', 'reken', 'woord'];
     function vakOf(u) { return u.ui === 'topo' ? 'topo' : u.id === 'water' ? 'water' : 'tijd'; }
     function gids(p, vk) { var src = c.gids && c.gids(p, VK.indexOf(vk)); return src ? '<img class="gids" src="' + src + '" alt="">' : ''; }
     function tile(p, vk, attr, titel, sub, pct) { return '<button class="tegel vk" data-vk="' + vk + '" ' + attr + '><span class="tt1">' + esc(titel) + '</span><span class="tt2">' + esc(sub) + '</span>' + (pct === null ? '' : '<span class="tbar"><i style="width:' + Math.round(100 * pct) + '%"></i></span>') + gids(p, vk) + '</button>'; }
@@ -268,7 +268,7 @@
     if (!TP) S.units = S.units.filter(function (x) { return x.ui !== 'topo'; });
 
     /* ---------- taal en lezen (cito.js) ---------- */
-    function learnRaw(g, id, ok) { learn(g, id, ok); g.n--; if (ok) g.ok--; }
+    function learnRaw(g, id, ok) { var r0 = g.q[id]; if (ok && r0 && r0.d > day()) { r0.n++; r0.ok++; return; } /* nog niet aan de beurt: telt niet als nieuwe dag */ learn(g, id, ok); g.n--; if (ok) g.ok--; }
     var CT = window.LR_CITO_UI ? window.LR_CITO_UI(c, { box: box, learnRaw: learnRaw, day: day, daysTo: daysTo, shuffle: shuffle, prog: prog }) : null;
 
     /* ---------- acties ---------- */

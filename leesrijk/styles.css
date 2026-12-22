@@ -744,3 +744,10 @@ h2.hubs{font-size:19px;margin:24px 2px 10px}
 .qopts.rplaat{grid-template-columns:repeat(4,1fr)!important}.rplaat .qopt{display:grid;place-items:center;padding:10px}.rmini{width:100%;max-width:120px;max-height:120px}.rgoed{width:120px}
 .rvb{background:var(--zacht);border-color:transparent}
 @media (max-width:600px){.qopts.rplaat{grid-template-columns:1fr 1fr!important}.rmini{max-height:84px}.rpic{max-height:32vh;padding:4px}.rtab{font-size:16px}.rtab th,.rtab td{padding:7px 5px}.rpad{gap:6px}.rpad button{min-height:48px}.rvak{min-width:120px;min-height:50px;font-size:25px;line-height:32px}}
+
+/* woorden */
+.vk[data-vk=woord],body[data-vak=woord]{--brand2:#5a6a12}
+.wgroot{display:flex;align-items:center;gap:12px;font-size:32px;font-weight:800;color:var(--diep);margin:2px 0 8px;letter-spacing:.02em}
+.wz,.squiz .qq.wz{font-size:var(--fs);line-height:1.65;font-weight:500;letter-spacing:calc(var(--ls) / 2)}
+p.wz{background:var(--zacht);border-radius:14px;padding:14px 16px;margin:0 0 16px}
+.wdik{color:var(--diep);font-weight:800;background:color-mix(in srgb,var(--brand2) 20%,#fff);border-radius:5px;padding:0 5px}
