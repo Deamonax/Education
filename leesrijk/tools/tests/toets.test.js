@@ -1,0 +1,12 @@
+// Oefentoetsen: versies compleet, niets overlapt met de oefenstof, zelfde zaadje geeft dezelfde toets, goed antwoord wordt goed gerekend, geen lengtevoordeel.
+global.window = global; global.document = { addEventListener() { } };
+['spelling-staal', 'cito-teksten', 'cito-data', 'cito-rekenen', 'cito-toets', 'cito'].forEach(f => require('../../' + f + '.js'));
+const P = window.LR_TOETS_PURE; let f = 0; const bad = s => { f++; console.log('FOUT', s); };
+const N = { lezen: 16, teken: 15, dictee: 15, reken: 24 };
+const oef = window.LR_CITO_DICTEE.z.map(z => /\{(.+?)\}/.exec(z[1])[1]), staal = [].concat(...window.LR_STAAL.cats.map(c => c.words)), zin = [].concat(...window.LR_CITO_TEKENS.map(d => d.z));
+[1, 2].forEach(v => { Object.keys(N).forEach(vak => { for (let s = 1; s < (vak === 'reken' ? 400 : 60); s++) { const a = P.maak(vak, v, s * 7919), b = P.maak(vak, v, s * 7919); if (JSON.stringify(a) !== JSON.stringify(b)) bad('niet hetzelfde ' + vak); if (a.length !== N[vak]) bad(vak + v + ' aantal ' + a.length); a.forEach(x => { if (!P.klopt(x, x.goed)) bad('goed is fout ' + vak + ' ' + x.v + ' ' + x.goed); if (P.klopt(x, '') || P.klopt(x, undefined)) bad('leeg is goed'); if (x.o && (new Set(x.o).size !== 4 || !x.o.includes(x.goed))) bad('keuzes ' + vak + ' ' + x.v); if (x.o) x.o.forEach(q => { if (q !== x.goed && P.klopt(x, q)) bad('fout is goed'); }); }); } });
+  let L = 0, n = 0; P.T[v].forEach(t => { const g = t.q.filter(q => q[0] === 'gat').length; if ((t.tekst.match(/\[\[1\]\]/g) || []).length !== g) bad('gat ' + t.titel); if (window.LR_CITO_TEKSTEN.some(y => y.titel === t.titel)) bad('tekst dubbel'); t.q.forEach(q => { n++; const l = q[2].map(z => z.length); if (l[0] > Math.max(...l.slice(1))) L++; }); }); console.log('versie', v, 'goed langst', L, '/', n); if (L / n > .4) bad('lengte versie ' + v);
+  P.W[v].forEach(z => { const w = /\{(.+?)\}/.exec(z[1])[1]; if (oef.includes(w)) bad('woord al geoefend in dictee: ' + w); if (staal.includes(w)) bad('woord staat ook in Spelling: ' + w); if (!window.LR_STAAL.cats.some(c => c.id === z[0]) && !window.LR_CITO_DICTEE.extra[z[0]]) bad('cat ' + z[0]); });
+  Object.values(P.Z[v]).flat().forEach(s => { if (zin.includes(s)) bad('zin al geoefend ' + s); }); });
+if (process.argv[2]) P.maak('teken', +process.argv[2], 5).forEach(x => console.log(x.v, '\n   *', x.o.map(o => (o === x.goed ? '[goed] ' : '') + o).join('\n    ')));
+console.log('oefentoetsen: fouten', f); process.exit(f ? 1 : 0);

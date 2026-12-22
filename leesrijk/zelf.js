@@ -73,7 +73,7 @@
     function needsPin(a, b) {
       var p = c.P(); if (!locked(p)) return false;
       var d = b && b.dataset || {};
-      return (a === 'nav' && ['rapport', 'instellingen', 'toets'].indexOf(d.p) >= 0) || a === 'nextweek' || a === 'tbegin' || (a === 'samen' && d.k) || a === 'sp-ouders' || (a === 's-tab' && d.t === 'ouders') || (a === 's-ct' && d.do === 'ouders') || a === 'delete' || a === 'z-del';
+      return (a === 'nav' && ['rapport', 'instellingen', 'toets'].indexOf(d.p) >= 0) || a === 'nextweek' || a === 'tbegin' || (a === 'samen' && d.k) || a === 'sp-ouders' || (a === 's-tab' && d.t === 'ouders') || (a === 's-ct' && (d.do === 'ouders' || d.do === 'otstart' || d.do === 'otweg')) || a === 'delete' || a === 'z-del';
     }
     function askPin(b) {
       pending = b; pinBuf = '';

@@ -70,7 +70,7 @@
   window.LR_CITO_PURE = { parse: parse, build: build, bare: bare, wrongs: wrongs, kind: kind, KIND: KIND };
 
   window.LR_CITO_UI = function (c, H) {
-    var esc = c.esc, icon = c.icon, S = { on: null, run: null }, NM = { lezen: 'Slim lezen', teken: 'Leestekens', dictee: 'Zinnendictee', reken: 'Slim rekenen', woord: 'Woorden' }, RK = null, WD = null, MODS = ['teken', 'lezen', 'dictee'];
+    var esc = c.esc, icon = c.icon, S = { on: null, run: null }, NM = { lezen: 'Slim lezen', teken: 'Leestekens', dictee: 'Zinnendictee', reken: 'Slim rekenen', woord: 'Woorden' }, RK = null, WD = null, OT = null, MODS = ['teken', 'lezen', 'dictee'];
     var STAAL = {}; ((window.LR_STAAL || {}).cats || []).forEach(function (k) { STAAL[k.id] = k; });
     var DIDX = {}, dcat = function (id) { var k = STAAL[id] || {}, x = DIC.extra[id] || {}; return { naam: k.name || x.naam || '', rule: k.rule || x.rule || '', mark: k.mark || x.mark || '' }; };
     DIC.z.forEach(function (z, i) { var m = /\{(.+?)\}/.exec(z[1]); DIDX['d-' + m[1]] = { id: 'd-' + m[1], cat: z[0], w: m[1], zin: z[1].replace(/[{}]/g, ''), voor: z[1].split('{')[0], na: z[1].split('}')[1] }; });
@@ -94,7 +94,7 @@
     function bar(x) { return '<div class="readybar"><i style="width:' + Math.round(100 * x) + '%"></i></div>'; }
     function back(t) { return '<button class="ghost back" data-a="s-ct" data-do="' + (t || 'dicht') + '">' + icon('back') + ' School</button>'; }
     function view(p) {
-      var g = G(p); if (S.run) return S.run.m === 'reken' ? RK.view(p, g) : S.run.m === 'woord' ? WD.view(p, g) : S.run.m === 'lezen' ? leesView(p, g) : S.run.m === 'teken' ? tekView(p, g) : dicView(p, g);
+      var g = G(p); if (S.on === 'toets' && OT) return OT.view(p, g); if (S.run) return S.run.m === 'reken' ? RK.view(p, g) : S.run.m === 'woord' ? WD.view(p, g) : S.run.m === 'lezen' ? leesView(p, g) : S.run.m === 'teken' ? tekView(p, g) : dicView(p, g);
       if (S.on === 'ouders') return ouders(p, g); if (S.on === 'reken') return RK.home(p, g); if (S.on === 'woord') return WD.home(p, g); if (S.on === 'lezen') return leesHome(p, g); if (S.on === 'teken') return tekHome(p, g); if (S.on === 'dictee') return dicHome(p, g); return '';
     }
     function top(r) { return '<div class="runtop"><button class="ghost" data-a="s-ct" data-do="stop">' + icon('x') + ' Stop</button><span class="small">' + Math.min(r.i + 1, r.list.length) + ' van ' + r.list.length + '</span></div>' + bar(r.i / r.list.length); }
@@ -242,6 +242,7 @@
         (WD ? '<section class="card"><h2>' + icon('book') + ' Woorden</h2>' + WD.ouders(g, kv) + '</section>' : '') +
         '<section class="card"><h2>' + icon('split') + ' Leestekens</h2>' + TEK.map(function (d) { var l = TL.filter(function (z) { return z.d === d && g.q[z.id]; }), n = 0, ok = 0; l.forEach(function (z) { n += g.q[z.id].n; ok += g.q[z.id].ok; }); return kv(d.naam, n ? ok + ' van ' + n + ' goed' : 'nog niet geoefend', n >= 3 && ok / n < .6); }).join('') + '</section>' +
         '<section class="card"><h2>' + icon('pen') + ' Zinnendictee</h2>' + (Object.keys(dc).length ? Object.keys(dc).sort(function (a, b) { return dc[a][0] / dc[a][1] - dc[b][0] / dc[b][1]; }).slice(0, 10).map(function (k) { return kv(dcat(k).naam, dc[k][0] + ' van ' + dc[k][1] + ' goed', dc[k][0] / dc[k][1] < .6); }).join('') : '<p>Nog niet geoefend.</p>') + '</section>' +
+        (OT ? '<section class="card"><h2>' + icon('timer') + ' Oefentoetsen</h2>' + OT.ouders(g) + '</section>' : '') +
         '<section class="card"><h2>' + icon('heart') + ' Tip</h2><p>Laat haar na een fout hardop vertellen waaraan ze het antwoord kan zien. Dat helpt meer dan nog een tekst. Leg dit overzicht naast het rapport van school: groeien dezelfde onderdelen?</p></section>';
     }
 
@@ -251,6 +252,7 @@
     function start(p, g, m) { S.on = m; if (m === 'reken') RK.start(p, g); else if (m === 'woord') WD.start(p, g); else if (m === 'lezen') startLees(p, g, nextText(g)); else if (m === 'teken') startTeken(p, g); else startDic(p, g); }
     function act(b) {
       var p = c.P(); if (!p) return; var g = G(p), r = S.run, it = r && r.list[r.i], d = b.dataset, i = +d.i, up = true;
+      if (OT && OT.act(d, p, g)) return;
       if (RK && RK.act(d, p, g)) return;
       if (WD && WD.act(d, p, g)) return;
       switch (d.do) {
@@ -287,10 +289,11 @@
     var XX = { S: S, G: G, begin: begin, finish: finish, count: count, endCard: endCard, top: top, dock: dock, note: note, nextBtn: nextBtn, back: back, sayBtn: sayBtn };
     if (window.LR_REKEN) { RK = window.LR_REKEN(c, H, XX); MODS = ['teken', 'lezen', 'reken', 'dictee']; }
     if (window.LR_WOORDEN) { WD = window.LR_WOORDEN(c, H, XX); MODS.splice(3, 0, 'woord'); }
+    if (window.LR_TOETS && RK) OT = window.LR_TOETS(c, H, XX, { dcat: dcat });
     return {
       view: function (p) { return S.on ? view(p) : null; }, tiles: tiles, act: act, today: today, done: function (p, m) { return G(p).last[m] === H.day(); }, naam: function (m) { return NM[m]; }, wat: function (m) { return m === 'woord' ? 'Nieuwe woorden en woorden van vorige keer, ongeveer 6 minuten.' : m === 'reken' ? 'Acht sommen met plaatjes en verhalen, ongeveer 8 minuten.' : m === 'lezen' ? 'Eén tekst met vragen, ongeveer 8 minuten.' : m === 'teken' ? 'Acht zinnen goed maken, ongeveer 5 minuten.' : 'Tien woorden schrijven. Zet het geluid aan.'; },
       plan: function (p) { var m = today(p); return { k: 'cito', m: m, label: label(m), a: 'data-a="s-ct" data-do="vandaag"' }; },
-      busy: function () { return !!(S.run && !S.run.done); }, reset: function () { if (!S.run || S.run.done) { S.run = null; S.on = null; } }, state: function () { return S; }
+      busy: function () { return !!(S.run && !S.run.done) || !!(OT && S.on === 'toets' && OT.busy()); }, toets: function () { return OT; }, reset: function () { if (OT) OT.reset(); if (S.on === 'toets' && OT && OT.busy()) return; if (!S.run || S.run.done) { S.run = null; S.on = null; } }, state: function () { return S; }
     };
   };
 })();
