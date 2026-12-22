@@ -61,10 +61,11 @@
 
     /* ---------- schermen ---------- */
     function view(p) {
+      var cv = CT && CT.view(p); if (cv) return cv;
       var u = U();
       if (!u) {
         var open = S.units.filter(function (x) { return !graded(p, x); }), done = S.units.filter(function (x) { return graded(p, x); });
-        return '<section class="card"><h1>' + icon('cap') + ' School</h1><p>Oefenen voor school: spelling en leren voor een toets.</p></section>' + (c.spellingCard ? c.spellingCard(p) : '') + open.map(function (x) { return '<button class="card go" data-a="s-unit" data-u="' + x.id + '">' + icon('book') + '<div><b>' + esc(x.vak + ': ' + x.title) + '</b><small>' + esc(x.sub) + '</small></div></button>'; }).join('') +
+        return '<section class="card"><h1>' + icon('cap') + ' School</h1><p>Oefenen voor school: spelling en leren voor een toets.</p></section>' + (c.spellingCard ? c.spellingCard(p) : '') + (CT && p.groep >= 6 ? CT.cards(p) : '') + open.map(function (x) { return '<button class="card go" data-a="s-unit" data-u="' + x.id + '">' + icon('book') + '<div><b>' + esc(x.vak + ': ' + x.title) + '</b><small>' + esc(x.sub) + '</small></div></button>'; }).join('') +
           (done.length ? '<h2 class="sect">Afgerond</h2>' + done.map(function (x) { var r = graded(p, x); return '<button class="card go done-unit" data-a="s-unit" data-u="' + x.id + '">' + icon('check') + '<div><b>' + esc(x.vak + ': ' + x.title) + '</b><small>Toets gehaald met een ' + esc(gradeTxt(r)) + (r.date ? ' (' + new Date(r.date + 'T12:00').toLocaleDateString('nl-NL') + ')' : '') + '. Je hoeft dit niet meer te oefenen.</small></div></button>'; }).join('') : '');
       }
       var g = prog(p, u);
@@ -256,12 +257,17 @@
     var TP = window.LR_TOPO_UI && window.LR_TOPO_MAP && topoUnit ? window.LR_TOPO_UI(c, { box: box, learn: learn, day: day, shuffle: shuffle, cijfer: cijfer, gradeCard: gradeCard, dateCard: dateCard, prog: function (p) { return prog(p, topoUnit); } }) : null;
     if (!TP) S.units = S.units.filter(function (x) { return x.ui !== 'topo'; });
 
+    /* ---------- taal en lezen (cito.js) ---------- */
+    function learnRaw(g, id, ok) { learn(g, id, ok); g.n--; if (ok) g.ok--; }
+    var CT = window.LR_CITO_UI ? window.LR_CITO_UI(c, { box: box, learnRaw: learnRaw, day: day, daysTo: daysTo, shuffle: shuffle, prog: prog }) : null;
+
     /* ---------- acties ---------- */
     function rerender() { c.render(); }
     function act(a, b) {
       var p = c.P(), u = U(), g = u ? prog(p, u) : null, r, q, T, W;
       switch (a) {
         case 's-topo': if (TP) TP.act(b); return;
+        case 's-ct': if (CT) CT.act(b); return;
         case 's-unit': st.unit = b.dataset.u; st.tab = 'leren'; break;
         case 's-grade': { var ge2 = document.getElementById('sgrade'), gd = document.getElementById('sgdate'), v = parseFloat(String(ge2 && ge2.value || '').replace(',', '.')); if (!(v >= 1 && v <= 10)) { c.toast('Vul een cijfer in van 1 tot 10.'); return; } g.result = { cijfer: Math.round(v * 10) / 10, date: gd && /^\d{4}-\d{2}-\d{2}$/.test(gd.value) ? gd.value : day() }; if (c.zf) c.zf.addLog(p, { kind: 'school', title: u.title + ': cijfer ' + gradeTxt(g.result), flags: [] }); c.save(); c.toast(v >= 5.5 ? 'Gefeliciteerd met de ' + gradeTxt(g.result) + '!' : 'Cijfer bewaard.'); break; }
         case 's-ungrade': delete g.result; c.save(); c.toast('Cijfer weggehaald. Het onderwerp staat weer open.'); break;
@@ -322,8 +328,8 @@
     return {
       view: view,
       act: act,
-      reset: function () { c.stopSpeak(); if (!st.test && !st.run) { st.text = null; st.wq = st.tl = null; } if (TP) TP.reset(); },
-      busy: function () { return !!(st.run && !st.run.done) || !!(st.test && st.test.phase !== 'done') || !!st.wq || !!st.tl || !!(TP && TP.busy()); },
+      reset: function () { c.stopSpeak(); if (!st.test && !st.run) { st.text = null; st.wq = st.tl = null; } if (TP) TP.reset(); if (CT) CT.reset(); },
+      busy: function () { return !!(st.run && !st.run.done) || !!(st.test && st.test.phase !== 'done') || !!st.wq || !!st.tl || !!(TP && TP.busy()) || !!(CT && CT.busy()); },
       /* korte melding op het startscherm */
       card: function (p) {
         var u = S.units.filter(function (x) { return !graded(p, x); }).sort(function (a, b) { var da = daysTo(((p.school || {})[a.id] || {}).date), db = daysTo(((p.school || {})[b.id] || {}).date); return (da === null || da < 0 ? 999 : da) - (db === null || db < 0 ? 999 : db); })[0]; if (!u) return '';
@@ -334,7 +340,7 @@
       },
       soon: function (p) { return S.units.some(function (u) { var g = p.school && p.school[u.id]; if (!g || !g.date || graded(p, u)) return false; var dd = daysTo(g.date); return dd >= -1 && dd <= 14; }); },
       count: function (p) { var n = 0; for (var k in (p.school || {})) n += (p.school[k] && p.school[k].n) | 0; return n; },
-      state: function () { return st; }, topo: TP
+      state: function () { return st; }, topo: TP, cito: CT
     };
   };
 })();

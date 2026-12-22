@@ -73,7 +73,7 @@
     function needsPin(a, b) {
       var p = c.P(); if (!locked(p)) return false;
       var d = b && b.dataset || {};
-      return (a === 'nav' && ['rapport', 'instellingen', 'toets'].indexOf(d.p) >= 0) || a === 'nextweek' || a === 'tbegin' || (a === 'samen' && d.k) || a === 'sp-ouders' || (a === 's-tab' && d.t === 'ouders') || a === 'delete' || a === 'z-del';
+      return (a === 'nav' && ['rapport', 'instellingen', 'toets'].indexOf(d.p) >= 0) || a === 'nextweek' || a === 'tbegin' || (a === 'samen' && d.k) || a === 'sp-ouders' || (a === 's-tab' && d.t === 'ouders') || (a === 's-ct' && d.do === 'ouders') || a === 'delete' || a === 'z-del';
     }
     function askPin(b) {
       pending = b; pinBuf = '';
@@ -196,6 +196,12 @@
         { k: 'spelling', label: 'Spelling: 10 woorden', a: 'data-a="nav" data-p="spelling"', done: doneToday(p, 'spelling') },
         { k: 'zelf', label: 'Zelf hardop lezen', a: 'data-a="nav" data-p="zelf"', done: doneToday(p, 'zelf') }
       ];
+      /* taal en lezen groep 6: een onderdeel per dag. Zinnendictee komt in plaats van de spelling; staat er een schooltoets aan te komen, dan om de dag. */
+      if (h.cito) {
+        var cd = doneToday(p, 'cito'), ci = { k: 'cito', label: h.cito.label, a: h.cito.a, done: cd };
+        if (h.cito.m === 'dictee' && !items[1].done) items[1] = ci;
+        else if (cd || !h.schoolSoon || new Date().getDate() % 2 === 0) items.push(ci);
+      }
       if (h.schoolSoon) items.push({ k: 'school', label: 'Leren voor de toets', a: 'data-a="nav" data-p="school"', done: doneToday(p, 'school') });
       var n = items.filter(function (x) { return x.done; }).length, all = n === items.length, next = items.filter(function (x) { return !x.done; })[0];
       planItems = items;
@@ -208,7 +214,7 @@
     }
 
     /* ---------- overzicht voor ouders ---------- */
-    var NAMES = { oefening: 'Oefening van vandaag', spelling: 'Spelling', zelf: 'Zelf hardop lezen', school: 'School', samen: 'Samen lezen', dagplan: 'Dagplan klaar' };
+    var NAMES = { oefening: 'Oefening van vandaag', spelling: 'Spelling', zelf: 'Zelf hardop lezen', school: 'School', cito: 'Taal en lezen', samen: 'Samen lezen', dagplan: 'Dagplan klaar' };
     function parentPanel(p) {
       var L = log(p).filter(function (r) { return NAMES[r.kind] && r.kind !== 'dagplan'; }), days = [];
       for (var i = 6; i >= 0; i--) { var d = new Date(); d.setDate(d.getDate() - i); var k = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); days.push({ k: k, lab: d.toLocaleDateString('nl-NL', { weekday: 'short' }), min: (p.days[k] && p.days[k].act) || 0, plan: log(p).some(function (r) { return r.kind === 'dagplan' && r.t.slice(0, 10) === k; }) }); }

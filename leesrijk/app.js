@@ -156,7 +156,7 @@
   var ZF = window.LR_ZELF ? window.LR_ZELF({ P: P, save: save, render: function () { render(); }, esc: esc, icon: icon, toast: toast, modal: modal, closeModal: closeModal, speak: speak, stopSpeak: stopSpeak, sylHtml: sylHtml, words: function (t) { return E.words(t); }, todayTexts: function (p) { return todayTexts(p); }, syncCode: function (p) { return SY ? SY.code(p) : ''; } }) : null;
   /* Spelling volgens Staal (spelling.js) */
   var SP = window.LR_SPELLING_UI ? window.LR_SPELLING_UI({ zf: ZF, P: P, save: save, render: function () { render(); }, esc: esc, icon: icon, speak: speak, stopSpeak: stopSpeak, toast: toast }) : null;
-  var SC = window.LR_SCHOOL_UI ? window.LR_SCHOOL_UI({ zf: ZF, spellingCard: function (p) { return SP ? SP.card(p) : ''; }, P: P, save: save, render: function () { render(); }, esc: esc, icon: icon, speak: speak, stopSpeak: stopSpeak, toast: toast }) : null;
+  var SC = window.LR_SCHOOL_UI ? window.LR_SCHOOL_UI({ zf: ZF, go: function (x) { page = x; }, spellingCard: function (p) { return SP ? SP.card(p) : ''; }, P: P, save: save, render: function () { render(); }, esc: esc, icon: icon, speak: speak, stopSpeak: stopSpeak, toast: toast }) : null;
 
   function render() {
     applyLook();
@@ -231,7 +231,7 @@
     return (needCheck ? '<button class="card go test" data-a="checkstart">' + icon('eye') + '<div><b>' + (p.checks.length ? 'Tijd voor een nieuwe niveaucheck' : 'Doe eerst de niveaucheck') + '</b><small>5 minuten. Zo weet LeesRijk welke woorden bij jou passen. Je krijgt 2 eieren.</small></div></button>' : '') + (p.eggs ? '<button class="card go eggs" data-a="nav" data-p="eieren"><span class="egg-mini" style="--c1:' + V.groups[p.eggGroup].tint + ';--c2:' + V.groups[p.eggGroup].color + '"></span><div><b>Je hebt ' + p.eggs + (p.eggs === 1 ? ' ei' : ' eieren') + ' om open te maken!</b><small>Wie zit erin? Tik hier.</small></div></button>' : '') +
       '<section class="card hello">' + (p.fav !== null ? '<img class="hello-pet" src="' + V.pets[p.fav].image + '" alt="' + esc(V.pets[p.fav].name) + '">' : '') + '<div><p class="eyebrow">WEEK ' + p.week + ' VAN 12</p><h1>' + esc(wk.short || wk.title) + '</h1><p>' + esc(wk.title) + '</p></div>' +
       '<div class="weekdots">' + Array.from({ length: 12 }, function (_, i) { var n = i + 1; return '<i class="' + (n < p.week ? 'done' : n === p.week ? 'now' : '') + '" title="Week ' + n + '"></i>'; }).join('') + '</div></section>' +
-      (ZF ? ZF.plan(p, { schoolSoon: schoolSoon(p) }) : '') +
+      (ZF ? ZF.plan(p, { schoolSoon: schoolSoon(p), cito: SC && SC.cito && p.groep >= 6 ? SC.cito.plan(p) : null }) : '') +
       (ZF && !ZF.doneToday(p, 'dagplan') ? '' : (done ? '<div class="card today-done">' + icon('check') + '<div><b>Je hebt vandaag geoefend. Goed gedaan!</b><small>Morgen komt er een nieuwe oefening.</small></div><button class="btn ghost" data-a="start">Nog een keer</button></div>'
         : '<button class="card go primary" data-a="start"><span class="playdot">' + icon('play') + '</span><div><b>Start de oefening van vandaag</b><small>Ongeveer 10 minuten' + (due ? ' · ' + due + ' herhaalwoorden' : '') + '</small></div></button>') +
       (SP ? SP.card(p) : '') + (SC ? SC.card(p) : '')) +
@@ -957,6 +957,6 @@
   /* offline (alleen via internet, niet bij dubbelklikken) */
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && location.hostname !== 'localhost') { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { }); }); }
   syncStart();
-  window.__lr = { store: function () { return store; }, sess: function () { return sess; }, chk: function () { return chk; }, school: function () { return SC && SC.state(); }, spelling: function () { return SP && SP.state(); }, zelf: function () { return ZF && ZF.state(); }, render: function () { render(); }, E: E, topo: function () { return SC && SC.topo; }, sync: function () { return SY; } };
+  window.__lr = { store: function () { return store; }, sess: function () { return sess; }, chk: function () { return chk; }, school: function () { return SC && SC.state(); }, spelling: function () { return SP && SP.state(); }, zelf: function () { return ZF && ZF.state(); }, render: function () { render(); }, E: E, topo: function () { return SC && SC.topo; }, cito: function () { return SC && SC.cito; }, sync: function () { return SY; } };
   render();
 })();
