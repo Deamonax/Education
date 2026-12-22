@@ -101,7 +101,20 @@
     function putRec(id, blob) { return db().then(function (d) { return new Promise(function (res) { var tx = d.transaction('rec', 'readwrite'); tx.objectStore('rec').put(blob, id); tx.oncomplete = res; tx.onerror = res; }); }); }
     function getRec(id) { return db().then(function (d) { return new Promise(function (res) { var q = d.transaction('rec').objectStore('rec').get(id); q.onsuccess = function () { res(q.result || null); }; q.onerror = function () { res(null); }; }); }); }
     function delRec(id) { return db().then(function (d) { return new Promise(function (res) { var tx = d.transaction('rec', 'readwrite'); tx.objectStore('rec').delete(id); tx.oncomplete = res; tx.onerror = res; }); }); }
-    function prune(p) { var recs = log(p).filter(function (r) { return r.rec; }); recs.slice(0, Math.max(0, recs.length - 20)).forEach(function (r) { delRec(r.rec).catch(function () { }); delete r.rec; }); }
+    /* ---------- opnames ook online, zodat papa of mama ze op een ander apparaat kan nakijken ---------- */
+    function recUrl(p, id) { var code = c.syncCode ? c.syncCode(p) : ''; return code ? '/api/rec?code=' + encodeURIComponent(code) + '&id=' + encodeURIComponent(id) : null; }
+    function upload(p, r, blob) {
+      var url = r && r.rec && blob && recUrl(p, r.rec); if (!url || typeof fetch !== 'function') return;
+      fetch(url, { method: 'PUT', headers: { 'content-type': (blob.type || 'audio/webm').split(';')[0] }, body: blob }).then(function (res) { if (res.ok) { r.up = 1; c.save(); } }).catch(function () { });
+    }
+    function uploadPending(p) { log(p).filter(function (r) { return r.rec && !r.up; }).slice(-10).forEach(function (r) { getRec(r.rec).then(function (b) { if (b) upload(p, r, b); }).catch(function () { }); }); }
+    function audioFor(p, r) {
+      return getRec(r.rec).catch(function () { return null; }).then(function (b) {
+        if (b) return b; var url = recUrl(p, r.rec); if (!url) return null;
+        return fetch(url).then(function (res) { return res.ok ? res.blob() : null; }).catch(function () { return null; });
+      });
+    }
+    function prune(p) { var recs = log(p).filter(function (r) { return r.rec; }); recs.slice(0, Math.max(0, recs.length - 20)).forEach(function (r) { delRec(r.rec).catch(function () { }); delete r.rec; delete r.text; }); }
 
     /* ---------- zelf hardop lezen ---------- */
     var Z = null; /* { phase, which, title, words, round, t0, secs, rec, chunks, stream, voiced, frames, result } */
@@ -135,10 +148,10 @@
         if (Z.stream) Z.stream.getTracks().forEach(function (t) { t.stop(); });
         try { if (Z.ac) Z.ac.close(); } catch (e) { }
         var id = blob ? 'r' + Date.now() : null;
-        var rec = end({ title: Z.title, secs: Math.round(secs), words: Z.words.length, wpm: chk.ok ? chk.wpm : null, try: chk.ok ? null : chk.wpm, voiced: voiced === null ? null : Math.round(voiced * 100), rec: id, round: Z.round, flags: flags });
+        var rec = end({ title: Z.title, secs: Math.round(secs), words: Z.words.length, wpm: chk.ok ? chk.wpm : null, try: chk.ok ? null : chk.wpm, voiced: voiced === null ? null : Math.round(voiced * 100), rec: id, round: Z.round, flags: flags, text: id ? Z.text : undefined });
         Z.secs = secs; Z.flags = flags; Z.res = rec; Z.blob = blob; Z.phase = 'done';
         if (flags.indexOf('te snel') < 0) { Z.wpm.push(chk.wpm); if (Z.round === 1 && !doneToday(p, 'zelf-beloond')) { Z.eggs = eggs(p, 2); addLog(p, { kind: 'zelf-beloond', flags: [] }); } else Z.eggs = 0; p.stars = (p.stars | 0) + 1; }
-        if (id) putRec(id, blob).then(function () { prune(p); c.save(); }).catch(function () { });
+        if (id) putRec(id, blob).then(function () { prune(p); c.save(); upload(p, rec, blob); }).catch(function () { upload(p, rec, blob); });
         c.save(); c.render();
         if (flags.indexOf('te snel') >= 0) c.speak('Dat ging veel te snel om echt hardop te lezen. Lees de hele tekst hardop. Dan telt hij wel.', { force: true });
       };
@@ -204,14 +217,48 @@
       var when = function (r) { var d = new Date(r.t); return d.toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }); };
       var res = function (r) { return r.kind === 'zelf' ? (r.wpm ? r.wpm + ' wpm, ' + r.secs + ' s' : r.try ? 'poging van ' + r.try + ' wpm' : '') + (r.voiced !== null && r.voiced !== undefined ? ' · stem ' + r.voiced + '% van de tijd' : '') : r.n ? r.ok + ' van ' + r.n + ' goed' + (r.rt ? ' · ' + r.rt + ' s per antwoord' : '') : ''; };
       var FL = { 'gestopt': 'halverwege gestopt', 'raden': 'antwoordde heel snel en vaak fout (raden?)', 'te snel': 'onmogelijk snel, telt niet mee', 'stil': 'bijna geen stem gehoord', 'snel klaar': 'veel korter dan normaal' };
-      return '<section class="card ouder-dash"><h2>' + icon('chart') + ' Deze week alleen geoefend</h2><p class="small">Actieve minuten per dag: alleen de tijd dat ' + esc(p.name) + ' echt iets deed (stilzitten telt na 45 seconden niet meer mee). Een vlag betekent dat het dagplan af was.</p>' +
+      var todo = log(p).filter(function (r) { return r.kind === 'zelf' && r.rec && !r.check; }).length;
+      return (todo ? '<button class="card go primary" data-a="z-review" data-t="next"><span class="playdot">' + icon('play') + '</span><div><b>' + todo + (todo === 1 ? ' opname' : ' opnames') + ' om na te kijken</b><small>Luisteren en fouten aantikken, ongeveer 2 minuten per tekst.</small></div></button>' : '') + '<section class="card ouder-dash"><h2>' + icon('chart') + ' Deze week alleen geoefend</h2><p class="small">Actieve minuten per dag: alleen de tijd dat ' + esc(p.name) + ' echt iets deed (stilzitten telt na 45 seconden niet meer mee). Een vlag betekent dat het dagplan af was.</p>' +
         '<div class="actbars">' + days.map(function (x) { return '<div class="ab"><span class="v">' + (x.min ? Math.round(x.min) : '') + '</span><i style="height:' + Math.round(100 * x.min / max) + '%"></i><span class="l">' + x.lab + (x.plan ? ' ' + icon('flag') : '') + '</span></div>'; }).join('') + '</div>' +
         (flagged.length ? '<h3 class="warn">Let op</h3><ul class="flaglist">' + flagged.map(function (r) { return '<li><b>' + when(r) + '</b> · ' + esc(NAMES[r.kind] || r.kind) + (r.title ? ': ' + esc(r.title) : '') + ' · ' + r.flags.map(function (f) { return FL[f] || f; }).join(', ') + (r.stap ? ' (bij: ' + esc(r.stap) + ')' : '') + '</li>'; }).join('') + '</ul>' : '<p class="small">Geen verdachte pogingen gevonden.</p>') +
         '<h3>Laatste activiteiten</h3><div class="scroll"><table class="tbl"><tr><th>Wanneer</th><th>Wat</th><th>Min.</th><th>Resultaat</th></tr>' + L.slice(-12).reverse().map(function (r) { return '<tr' + (r.flags && r.flags.length ? ' class="flag"' : '') + '><td>' + when(r) + '</td><td>' + esc(NAMES[r.kind]) + (r.title ? '<br><small>' + esc(r.title) + '</small>' : '') + '</td><td>' + (r.min || '') + '</td><td>' + res(r) + '</td></tr>'; }).join('') + '</table></div>' +
-        (recs.length ? '<h3>Opnames om terug te luisteren</h3><p class="small">Alleen op dit apparaat bewaard (de laatste 20).</p>' + recs.map(function (r) { return '<div class="recrow"><div><b>' + when(r) + '</b> · ' + esc(r.title) + '<br><small>' + res(r) + (r.flags.length ? ' · ' + r.flags.map(function (f) { return FL[f] || f; }).join(', ') : '') + '</small></div>' + (r.rec ? '<audio controls preload="none" data-rec="' + r.rec + '"></audio>' : '<small>geen opname</small>') + '</div>'; }).join('') : '') +
+        (recs.length ? '<h3>Opnames nakijken</h3><p class="small">Luister en tik de woorden aan die fout gingen. Werkt ook op je eigen telefoon of iPad: open LeesRijk met de synccode van ' + esc(p.name) + '.</p>' + recs.map(function (r) { var ck = r.check; return '<div class="recrow"><div><b>' + when(r) + '</b> · ' + esc(r.title) + '<br><small>' + res(r) + (r.flags.length ? ' · ' + r.flags.map(function (f) { return FL[f] || f; }).join(', ') : '') + (ck ? ' · <b>nagekeken: ' + ck.err + (ck.err === 1 ? ' fout' : ' fouten') + (ck.cwpm ? ', ' + ck.cwpm + ' goede woorden per minuut' : '') + '</b>' : '') + '</small></div>' + (r.rec ? '<button class="btn ' + (ck ? 'ghost' : '') + '" data-a="z-review" data-t="' + esc(r.t) + '">' + (ck ? 'Opnieuw nakijken' : 'Nakijken') + '</button>' : '<small>geen opname</small>') + '</div>'; }).join('') : '') +
         '</section>';
     }
-    function hydrateAudio() { var els = document.querySelectorAll('audio[data-rec]'); Array.prototype.forEach.call(els, function (el) { getRec(el.dataset.rec).then(function (b) { if (b) el.src = URL.createObjectURL(b); else el.outerHTML = '<small>opname niet op dit apparaat</small>'; }).catch(function () { }); }); }
+    /* ---------- nakijken: luisteren, fouten aantikken, opslaan ---------- */
+    var RV = null;
+    function reviewOpen(t) {
+      var p = c.P(), list = log(p).filter(function (r) { return r.kind === 'zelf' && r.rec; });
+      var r = t === 'next' ? list.filter(function (x) { return !x.check; }).slice(-1)[0] : list.filter(function (x) { return x.t === t; })[0];
+      if (!r) { c.toast('Geen opname gevonden.'); return; }
+      var toks = String(r.text || '').split(/\s+/).filter(Boolean);
+      RV = { r: r, toks: toks, err: (r.check && r.check.idx || []).slice(), last: r.check && r.check.last != null ? r.check.last : toks.length - 1, mode: 'fout', rate: 1 };
+      reviewRender();
+      var dlg = document.getElementById('modal'); if (dlg && !dlg.__rv) { dlg.__rv = 1; dlg.addEventListener('close', function () { if (RV) reviewClose(); }); }
+      var box = document.getElementById('rvaudio');
+      audioFor(p, r).then(function (b) {
+        if (!RV || RV.r !== r) return;
+        if (!b) { if (box) box.innerHTML = '<p class="small warn">De opname staat nog niet online. Open LeesRijk één keer op het apparaat waarop ' + esc(p.name) + ' heeft gelezen, met internet.</p>'; return; }
+        var au = RV.audio = new Audio(URL.createObjectURL(b)); au.playbackRate = RV.rate;
+        au.ontimeupdate = function () { var el = document.getElementById('rvtime'); if (el) el.textContent = fmt(au.currentTime) + (isFinite(au.duration) ? ' / ' + fmt(au.duration) : ''); };
+        au.onended = au.onpause = au.onplay = function () { var pb = document.getElementById('rvplay'); if (pb) pb.innerHTML = au.paused ? icon('play') + ' Luister' : '❚❚ Pauze'; };
+        if (box) box.hidden = false;
+      });
+    }
+    function fmt(s) { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+    function reviewRender() {
+      var r = RV.r, p = c.P(), errs = RV.err.filter(function (i) { return i <= RV.last; }).length, read = RV.last + 1;
+      var cw = r.secs ? Math.round((read - errs) / (r.secs / 60)) : null;
+      c.modal('<div class="rv"><h2>' + esc(r.title) + '</h2><p class="small">' + new Date(r.t).toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' + fmt(r.secs) + ' gelezen</p>' +
+        '<div id="rvaudio" class="rvbar"' + (RV.audio ? '' : ' hidden') + '><button class="btn big" id="rvplay" data-a="z-rvplay">' + (RV.audio && !RV.audio.paused ? '❚❚ Pauze' : icon('play') + ' Luister') + '</button><button class="btn ghost" data-a="z-rvback">⟲ 5 s</button><button class="btn ghost" data-a="z-rvrate">' + (RV.rate === 1 ? '1×' : '0,75×') + '</button><span id="rvtime" class="small">0:00</span></div>' +
+        '<div class="seg2"><button class="seg ' + (RV.mode === 'fout' ? 'on' : '') + '" data-a="z-rvmode" data-m="fout">Tik = fout</button><button class="seg ' + (RV.mode === 'tot' ? 'on' : '') + '" data-a="z-rvmode" data-m="tot">Tik = tot hier gelezen</button></div>' +
+        '<div class="rvtext">' + RV.toks.map(function (w, i) { return '<span class="rvw' + (RV.err.indexOf(i) >= 0 ? ' bad' : '') + (i > RV.last ? ' skip' : '') + '" data-a="z-rvw" data-i="' + i + '">' + esc(w) + '</span>'; }).join(' ') + '</div>' +
+        '<p class="rvsum"><b>' + errs + (errs === 1 ? ' fout' : ' fouten') + '</b> · ' + read + ' van ' + RV.toks.length + ' woorden gelezen' + (cw ? ' · <b>' + cw + '</b> goede woorden per minuut' : '') + '</p>' +
+        '<div class="actions"><button class="btn big" data-a="z-rvsave">Klaar, bewaar</button></div></div>');
+      var a = RV.audio; if (a) { var el = document.getElementById('rvtime'); if (el) el.textContent = fmt(a.currentTime) + (isFinite(a.duration) ? ' / ' + fmt(a.duration) : ''); }
+    }
+    function reviewClose() { if (RV && RV.audio) { try { RV.audio.pause(); } catch (e) { } } RV = null; }
+    function hydrateAudio() { var els = document.querySelectorAll('audio[data-rec]'); Array.prototype.forEach.call(els, function (el) { var p = c.P(), r = log(p).filter(function (x) { return x.rec === el.dataset.rec; })[0]; if (!r) return; audioFor(p, r).then(function (b) { if (b) el.src = URL.createObjectURL(b); else el.outerHTML = '<small>opname nog niet online</small>'; }); }); uploadPending(c.P()); }
 
     /* ---------- instellingen ---------- */
     function settingsRow(p) {
@@ -222,6 +269,13 @@
       var p = c.P();
       switch (a) {
         case 'z-pin': pinKey(b.dataset.d); return true;
+        case 'z-review': reviewOpen(b.dataset.t); return true;
+        case 'z-rvplay': if (RV && RV.audio) { if (RV.audio.paused) RV.audio.play().catch(function () { }); else RV.audio.pause(); } return true;
+        case 'z-rvback': if (RV && RV.audio) RV.audio.currentTime = Math.max(0, RV.audio.currentTime - 5); return true;
+        case 'z-rvrate': if (RV) { RV.rate = RV.rate === 1 ? .75 : 1; if (RV.audio) RV.audio.playbackRate = RV.rate; reviewRender(); } return true;
+        case 'z-rvmode': if (RV) { RV.mode = b.dataset.m; reviewRender(); } return true;
+        case 'z-rvw': if (RV) { var wi = +b.dataset.i; if (RV.mode === 'tot') RV.last = wi; else { var k = RV.err.indexOf(wi); if (k >= 0) RV.err.splice(k, 1); else RV.err.push(wi); } reviewRender(); } return true;
+        case 'z-rvsave': if (RV) { var R2 = RV.r, idx = RV.err.filter(function (i) { return i <= RV.last; }).sort(function (x, y) { return x - y; }), rd = RV.last + 1; R2.check = { err: idx.length, idx: idx, last: RV.last, words: rd, cwpm: R2.secs ? Math.round((rd - idx.length) / (R2.secs / 60)) : null, at: new Date().toISOString() }; c.save(); reviewClose(); c.closeModal(); c.toast('Nagekeken en bewaard.'); c.render(); } return true;
         case 'z-plango': { var nx = planItems.filter(function (x) { return !x.done; })[0]; if (nx) goItem(nx); return true; }
         case 'z-pinreset': { var v = (document.getElementById('pinreset').value || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), code = String(c.syncCode(p) || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (v && code && v === code) unlock(); else c.toast('Die code klopt niet.'); return true; }
         case 'z-setpin': { var el = document.getElementById('zpin'), val = (el.value || '').trim(); if (val && !/^\d{4}$/.test(val)) { c.toast('Gebruik precies 4 cijfers.'); return true; } p.settings.pin = val; c.save(); unlockedUntil = Date.now() + UNLOCK_MS; c.toast(val ? 'Oudercode bewaard.' : 'Ouderslot staat uit.'); return true; }
@@ -243,7 +297,7 @@
       zelfView: zelfView, plan: plan, parentPanel: parentPanel, hydrateAudio: hydrateAudio, settingsRow: settingsRow,
       busy: function () { return !!(Z && Z.phase === 'rec'); },
       reset: function () { if (Z && Z.phase !== 'rec') Z = null; },
-      act: act,
+      act: act, reviewClose: reviewClose,
       state: function () { return { Z: Z, open: open, unlockedUntil: unlockedUntil }; }
     };
   };

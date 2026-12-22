@@ -545,3 +545,14 @@ h2.sect{margin:22px 4px 6px;font-size:1.05em;opacity:.75}
 div.pitem{cursor:default}
 .pitem.now{border-color:var(--teal, #2f7d74);box-shadow:0 0 0 3px rgba(47,125,116,.15)}
 .pitem .pbox{font-size:15px}
+/* nakijken van opnames (ook op telefoon) */
+#modal .rv{max-width:760px}
+.rvbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0;position:sticky;top:0;background:#fff;padding:6px 0;z-index:2}
+.seg2{display:flex;gap:6px;margin:8px 0}
+.seg2 .seg{flex:1}
+.rvtext{font-size:22px;line-height:2.1;margin:10px 0 6px;user-select:none;-webkit-user-select:none}
+.rvw{display:inline-block;padding:0 4px;border-radius:8px;cursor:pointer;border-bottom:2px solid transparent}
+.rvw.bad{background:#fde2dc;color:#a3321c;border-bottom-color:#d9533a;text-decoration:line-through}
+.rvw.skip{opacity:.35}
+.rvsum{font-size:17px}
+@media (max-width:560px){.rvtext{font-size:20px;line-height:2}}

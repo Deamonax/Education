@@ -221,7 +221,7 @@
       '</div><label class="field"><span>Nieuwe lezer</span><input id="newname" maxlength="20" autocomplete="off" placeholder="Naam"></label><label class="field"><span>Groep</span><select id="newgroep">' + [3, 4, 5, 6, 7, 8].map(function (g) { return '<option value="' + g + '">Groep ' + g + '</option>'; }).join('') + '</select></label><button class="btn" data-a="create">Toevoegen</button><details class="sync-more"><summary>Lezer van een ander apparaat toevoegen</summary><label class="field"><span>Code</span><input id="joincode" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KBTQ-7M4X"></label><button class="btn ghost" data-a="syncadd">Voortgang ophalen</button></details><button class="btn ghost" data-a="nav" data-p="instellingen">' + icon('gear') + ' Instellingen van ' + esc(P().name) + '</button>');
   }
   function modal(html) { var d = $('#modal'); d.innerHTML = '<button class="x" data-a="close" aria-label="Sluiten">' + icon('x') + '</button>' + html; if (!d.open) d.showModal(); }
-  function closeModal() { var d = $('#modal'); if (d.open) d.close(); }
+  function closeModal() { var d = $('#modal'); if (d.open) d.close(); if (ZF && ZF.reviewClose) ZF.reviewClose(); }
 
   /* ---------- home ---------- */
   function home(p) {
