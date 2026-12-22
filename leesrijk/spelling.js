@@ -62,7 +62,7 @@
       if (st.view === 'cat' && st.cat) return catView(g, byId[st.cat]);
       if (st.view === 'ouders') return oudersView(g);
       var wk = byId[g.week], today = g.log.filter(function (x) { return x.date === day(); });
-      return '<section class="card sp-head"><p class="eyebrow">SPELLING · STAAL · GROEP 6</p><h1>Spelling</h1><p>Elk woord in vier stappen: <b>horen</b>, <b>categorie kiezen</b>, <b>regel zeggen</b>, <b>schrijven</b>. Net als in de klas.</p>' + (today.length ? '<p class="small">Vandaag al ' + today.reduce(function (a, x) { return a + x.n; }, 0) + ' woorden geoefend.</p>' : '') + '</section>' +
+      return '<section class="card sp-head"><p class="eyebrow">Staal, groep 6</p><h1>Spelling</h1><p>Elk woord in vier stappen: <b>horen</b>, <b>categorie kiezen</b>, <b>regel zeggen</b>, <b>schrijven</b>. Net als in de klas.</p>' + (today.length ? '<p class="small">Vandaag al ' + today.reduce(function (a, x) { return a + x.n; }, 0) + ' woorden geoefend.</p>' : '') + '</section>' +
         '<button class="card go primary" data-a="sp-daily"><span class="playdot">' + icon('play') + '</span><div><b>Elke dag: 10 woorden herhalen</b><small>' + (wk ? 'Met extra ' + esc(wk.name) + ' (deze week op school)' : 'Wat lastig is, komt vaker terug') + '</small></div></button>' +
         '<button class="card go" data-a="sp-dictee">' + icon('pen') + '<div><b>Dictee</b><small>10 woorden horen en schrijven, met een cijfer</small></div></button>' +
         (wk ? '<button class="card go alt" data-a="sp-cat" data-c="' + wk.id + '">' + icon('flag') + '<div><b>Deze week op school: ' + esc(label(wk)) + '</b><small>' + esc(wk.rule) + '</small></div></button>' : '') +
@@ -72,7 +72,7 @@
     }
     function catView(g, k) {
       return '<button class="ghost back" data-a="sp-home">' + icon('back') + ' Categoriekaart</button>' +
-        '<section class="card sp-rule"><p class="eyebrow">' + (k.n ? 'CATEGORIE ' + k.n : 'RIJTJE / WEETWOORD') + (k.id === g.week ? ' · DEZE WEEK' : '') + '</p><h1>' + esc(k.name) + '</h1><p class="rule">' + esc(k.rule) + '</p><button class="btn ghost" data-a="sp-sayrule" data-c="' + k.id + '">' + icon('sound') + ' Lees de regel voor</button><p>' + esc(k.help) + '</p></section>' +
+        '<section class="card sp-rule"><p class="eyebrow">' + (k.n ? 'Categorie ' + k.n : 'Rijtje / weetwoord') + (k.id === g.week ? ' · deze week' : '') + '</p><h1>' + esc(k.name) + '</h1><p class="rule">' + esc(k.rule) + '</p><button class="btn ghost" data-a="sp-sayrule" data-c="' + k.id + '">' + icon('sound') + ' Lees de regel voor</button><p>' + esc(k.help) + '</p></section>' +
         '<section class="card"><h2>' + icon('eye') + ' Voorbeelden</h2><p class="small">Tik op een woord om het te horen. Het gekleurde stukje is waar de regel over gaat.</p><div class="sp-words">' + k.words.map(function (w) { return '<button class="sp-word" data-a="sp-say" data-w="' + esc(w) + '">' + marked(k, w) + '</button>'; }).join('') + '</div></section>' +
         '<div class="actions col"><button class="btn big" data-a="sp-catrun" data-c="' + k.id + '">' + icon('play') + ' Oefen 8 woorden</button></div>';
     }
@@ -91,7 +91,7 @@
     function runView(g, r) {
       if (r.i >= r.list.length) {
         var dict = r.mode === 'dictee', cijfer = (Math.round((1 + 9 * r.ok / r.n) * 10) / 10).toFixed(1).replace('.', ',');
-        return '<section class="card center"><p class="eyebrow">' + esc(r.title.toUpperCase()) + '</p><h1>Klaar!</h1>' + (dict ? '<p class="grade big">' + cijfer + '</p>' : '') + '<p class="big-score">' + r.ok + ' van de ' + r.n + ' woorden in één keer goed</p>' +
+        return '<section class="card center"><p class="eyebrow">' + esc(r.title) + '</p><h1>Klaar!</h1>' + (dict ? '<p class="grade big">' + cijfer + '</p>' : '') + '<p class="big-score">' + r.ok + ' van de ' + r.n + ' woorden in één keer goed</p>' +
           (r.wrong.length ? '<div class="sp-wrong"><p><b>Kijk nog eens naar:</b></p>' + r.wrong.map(function (x) { return '<p class="sp-wrongw">' + marked(x.k, x.w) + ' <span class="small">' + esc(label(x.k)) + '</span></p>'; }).join('') + '</div>' : '<p>Alles goed. Knap gedaan!</p>') +
           '<p class="small">' + (!r.eggs && c.zf && c.zf.banked(c.P()) ? 'Je eieren krijg je als je dagplan klaar is.' : 'Je kreeg ' + r.eggs + (r.eggs === 1 ? ' ei' : ' eieren') + '.') + '</p><div class="actions col"><button class="btn big" data-a="' + (dict ? 'sp-dictee' : 'sp-daily') + '">' + (dict ? 'Nog een dictee' : 'Nog 10 woorden') + '</button><button class="btn ghost" data-a="sp-home">Terug</button></div></section>';
       }
@@ -99,20 +99,20 @@
       var hear = '<button class="sp-hear" data-a="sp-again" aria-label="Luister nog eens">' + icon('sound') + '<span>Luister</span></button>';
       if (k.type === 'kies') {
         var gp = gap(k, it.w), done = r.pick !== null && r.pick !== undefined;
-        return top + '<section class="card squiz center"><p class="eyebrow">' + esc(k.name.toUpperCase()) + '</p><p class="small">' + esc(k.rule) + '</p>' + hear + '<p class="sp-gapw">' + esc(gp.pre) + '<span class="sp-gap' + (done ? (r.pick === gp.opt ? ' ok' : ' bad') : '') + '">' + (done ? esc(gp.opt) : '_ _') + '</span>' + esc(gp.post) + '</p>' +
+        return top + '<section class="card squiz center"><p class="eyebrow">' + esc(k.name) + '</p><p class="small">' + esc(k.rule) + '</p>' + hear + '<p class="sp-gapw">' + esc(gp.pre) + '<span class="sp-gap' + (done ? (r.pick === gp.opt ? ' ok' : ' bad') : '') + '">' + (done ? esc(gp.opt) : '_ _') + '</span>' + esc(gp.post) + '</p>' +
           '<div class="wnopts">' + k.opts.map(function (o) { var cls = !done ? '' : o === gp.opt ? 'right' : o === r.pick ? 'wrong' : 'dim'; return '<button class="qopt ' + cls + '" data-a="sp-pick" data-o="' + o + '"' + (done ? ' disabled' : '') + '>' + o + '</button>'; }).join('') + '</div></section>' +
           (done ? '<div class="actions col"><button class="btn big" data-a="sp-next">Verder</button></div>' : '');
       }
       /* stap 1 en 2: horen en categorie kiezen (in dictee overslaan) */
       if (r.step === 'cat') {
-        return top + '<section class="card squiz center"><p class="eyebrow">STAP 1 EN 2: LUISTER EN KIES</p>' + hear + '<h2 class="qq">Wat voor woord is het?</h2><div class="qopts">' + r.chips.map(function (x) { return '<button class="qopt" data-a="sp-chip" data-c="' + x.id + '">' + esc(label(x)) + '</button>'; }).join('') + '</div></section>';
+        return top + '<section class="card squiz center"><p class="eyebrow">Stap 1 en 2: luister en kies</p>' + hear + '<h2 class="qq">Wat voor woord is het?</h2><div class="qopts">' + r.chips.map(function (x) { return '<button class="qopt" data-a="sp-chip" data-c="' + x.id + '">' + esc(label(x)) + '</button>'; }).join('') + '</div></section>';
       }
       if (r.step === 'rule') {
-        return top + '<section class="card squiz center"><p class="eyebrow">STAP 3: ZEG DE REGEL HARDOP</p>' + (r.chipOk ? '<p class="sp-good">' + icon('check') + ' Goed, het is een ' + esc(k.name.toLowerCase()) + '.</p>' : '<p class="sp-oops">Het is een <b>' + esc(label(k)) + '</b>.</p>') + '<p class="rule">' + esc(k.rule) + '</p><button class="btn ghost" data-a="sp-sayrule" data-c="' + k.id + '">' + icon('sound') + ' Lees de regel voor</button></section><div class="actions col"><button class="btn big" data-a="sp-ruledone">Ik heb de regel gezegd</button></div>';
+        return top + '<section class="card squiz center"><p class="eyebrow">Stap 3: zeg de regel hardop</p>' + (r.chipOk ? '<p class="sp-good">' + icon('check') + ' Goed, het is een ' + esc(k.name.toLowerCase()) + '.</p>' : '<p class="sp-oops">Het is een <b>' + esc(label(k)) + '</b>.</p>') + '<p class="rule">' + esc(k.rule) + '</p><button class="btn ghost" data-a="sp-sayrule" data-c="' + k.id + '">' + icon('sound') + ' Lees de regel voor</button></section><div class="actions col"><button class="btn big" data-a="sp-ruledone">Ik heb de regel gezegd</button></div>';
       }
       /* stap 4: schrijven */
       var res = r.res;
-      return top + '<section class="card squiz center"><p class="eyebrow">' + (r.mode === 'dictee' ? 'DICTEE' : 'STAP 4: SCHRIJF HET WOORD') + '</p>' + hear + (r.mode !== 'dictee' ? '<p class="small">' + esc(label(k)) + ': ' + esc(k.rule) + '</p>' : '') +
+      return top + '<section class="card squiz center"><p class="eyebrow">' + (r.mode === 'dictee' ? 'Dictee' : 'Stap 4: schrijf het woord') + '</p>' + hear + (r.mode !== 'dictee' ? '<p class="small">' + esc(label(k)) + ': ' + esc(k.rule) + '</p>' : '') +
         '<form class="sp-form" data-sp-form="1" autocomplete="off"><input id="spin" class="sp-input' + (res === 'ok' ? ' ok' : res === 'bad' ? ' bad' : '') + '" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" enterkeyhint="done" value="' + esc(r.typed || '') + '"' + (res === 'ok' ? ' disabled' : '') + ' placeholder="' + (res === 'bad' ? 'Schrijf het goed over' : 'Typ het woord') + '"></form>' +
         '<div class="sp-extra">' + ['é', 'ë', 'ï', '\'', 'y'].map(function (ch) { return '<button class="mini" data-a="sp-ins" data-ch="' + esc(ch) + '">' + esc(ch) + '</button>'; }).join('') + '</div>' +
         (res === 'bad' ? '<div class="card note oops">' + icon('eye') + '<div><b>Bijna. Zo schrijf je het:</b><p class="sp-answer">' + marked(k, it.w) + '</p><p class="small">' + esc(label(k)) + ': ' + esc(k.rule) + '</p></div></div>' : '') +

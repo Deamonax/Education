@@ -162,12 +162,12 @@
     function zelfView(p) {
       if (!Z) {
         var tt = c.todayTexts(p);
-        return '<section class="card"><p class="eyebrow">ALLEEN OEFENEN</p><h1>Zelf hardop lezen</h1><p>Lees de tekst hardop. LeesRijk neemt je op, zodat papa of mama later kan luisteren hoe goed je las. Lees hem een paar keer: elke keer gaat het vlotter.</p>' + (canRecord() ? '' : '<p class="small">Opnemen kan niet op dit apparaat. Je kunt wel lezen.</p>') + '</section>' +
+        return '<section class="card"><p class="eyebrow">Alleen oefenen</p><h1>Zelf hardop lezen</h1><p>Lees de tekst hardop. LeesRijk neemt je op, zodat papa of mama later kan luisteren hoe goed je las. Lees hem een paar keer: elke keer gaat het vlotter.</p>' + (canRecord() ? '' : '<p class="small">Opnemen kan niet op dit apparaat. Je kunt wel lezen.</p>') + '</section>' +
           '<button class="card go primary" data-a="z-pick" data-t="week"><span class="playdot">' + icon('book') + '</span><div><b>' + esc(tt.text.title) + '</b><small>Tekst van vandaag</small></div></button>' +
           '<button class="card go" data-a="z-pick" data-t="g6">' + icon('book') + '<div><b>' + esc(tt.g6.title) + '</b><small>Groep 6-tekst, moeilijker</small></div></button>';
       }
       var words = Z.words.map(function (w) { return esc(w); }).join(' ');
-      var top = '<p class="eyebrow">ZELF HARDOP LEZEN · KEER ' + Z.round + '</p><h2>' + esc(Z.title) + '</h2>', ctl = '';
+      var top = '<p class="eyebrow">Zelf hardop lezen · keer ' + Z.round + '</p><h2>' + esc(Z.title) + '</h2>', ctl = '';
       if (Z.phase === 'ready') ctl = '<p>Klaar? Druk op de knop en lees de hele tekst hardop. Druk op Klaar als je bij het laatste woord bent.</p><div class="actions"><button class="btn ghost" data-a="z-listen">' + icon('sound') + ' Eerst luisteren</button><button class="btn big" data-a="z-rec">' + icon('play') + ' Start met lezen</button></div>';
       if (Z.phase === 'rec') ctl = '<div class="zrec"><span class="dot"></span><b id="zclock">0:00</b><span class="vu"><i id="vu"></i></span></div><div class="actions"><button class="btn big" data-a="z-stop">' + icon('check') + ' Klaar met lezen</button></div>';
       if (Z.phase === 'done') {
@@ -210,7 +210,7 @@
       if (next && p.planRun && p.planRun.d === t && n > (p.planRun.n | 0)) { p.planRun.n = n; c.save(); setTimeout(function () { c.toast('Goed zo! Nu: ' + next.label); goItem(next); }, 600); }
       var bk = banked(p);
       return '<section class="card dagplan"><h2>' + icon('flag') + ' Mijn plan voor vandaag <small>' + n + ' van ' + items.length + '</small></h2><div class="plist">' + items.map(function (x, i) { return '<div class="pitem' + (x.done ? ' done' : '') + (x === next ? ' now' : '') + '"><span class="pbox">' + (x.done ? icon('check') : (i + 1)) + '</span><span>' + esc(x.label) + '</span></div>'; }).join('') + '</div>' +
-        (next ? '<div class="actions"><button class="btn big" data-a="z-plango">' + icon('play') + ' ' + (n ? 'Ga verder: ' + esc(next.label) : 'Start mijn plan') + '</button></div><p class="small">Alles achter elkaar. ' + (bk ? 'Je hebt ' + bk + (bk === 1 ? ' ei' : ' eieren') + ' gespaard. ' : '') + 'De eieren krijg je als alles klaar is.</p>' : '<p class="small">Alles klaar voor vandaag. Goed gedaan!</p>') + (all ? '<p class="small">Alles gedaan. Knap! Morgen staat er een nieuw plan klaar.</p>' : '<p class="small">Doe ze in je eigen tempo. Haasten levert geen extra eieren op.</p>') + '</section>';
+        (next ? '<div class="actions"><button class="btn big" data-a="z-plango">' + icon('play') + ' ' + (n ? 'Ga verder: ' + esc(next.label) : 'Start mijn plan') + '</button></div><p class="small">Alles achter elkaar. ' + (bk ? 'Je hebt ' + bk + (bk === 1 ? ' ei' : ' eieren') + ' gespaard. ' : '') + 'De eieren krijg je als alles klaar is.</p>' : '<p class="small">Alles klaar voor vandaag. Goed gedaan!</p>') + (all ? '<p class="small">Alles gedaan. Knap! Morgen staat er een nieuw plan klaar.</p>' : '') + '</section>';
     }
 
     /* ---------- overzicht voor ouders ---------- */

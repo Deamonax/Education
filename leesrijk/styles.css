@@ -26,7 +26,7 @@ p{margin:6px 0}
 .main{max-width:760px;margin:0 auto;padding:12px 16px 24px}
 .small{font-size:13px;color:var(--muted)}
 .center{text-align:center}
-.eyebrow{font-size:12px;letter-spacing:.12em;font-weight:700;color:var(--brand2);margin:0}
+.eyebrow{font-size:14px;letter-spacing:0;font-weight:700;color:var(--brand2);margin:0 0 2px}
 
 /* boven en onder */
 .top{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);max-width:760px;margin:0 auto}
@@ -41,8 +41,8 @@ p{margin:6px 0}
 
 /* kaarten en knoppen */
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin:0 0 14px;box-shadow:0 2px 0 rgba(31,78,95,.05)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:14px;background:var(--brand2);color:#fff;font-weight:800;padding:13px 20px;min-height:50px;box-shadow:0 3px 0 #1d5654;font-size:16px}
-.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #1d5654}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:14px;background:var(--brand2);color:#fff;font-weight:800;padding:13px 20px;min-height:50px;box-shadow:0 3px 0 var(--diep);font-size:16px}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--diep)}
 .btn[disabled]{opacity:.45;cursor:default}
 .btn.big{font-size:18px;padding:16px 26px;min-height:58px}
 .btn.ghost{background:#fff;color:var(--brand);border:1.5px solid #bcd3cf;box-shadow:0 2px 0 #d6e4e1}
@@ -374,12 +374,12 @@ dialog .x{position:absolute;right:12px;top:12px;border:0;background:#f1f4f3;bord
 /* de ei-kaart op Vandaag leende per ongeluk het rooster van de eieren-pagina */
 .card.go.eggs{display:flex;max-width:none;margin:0 0 14px;grid-template-columns:none}
 /* één duidelijke hoofdknop voor het kind */
-.card.go.primary{background:var(--brand2);border-color:transparent;color:#fff;padding:22px;box-shadow:0 5px 0 #1d5654;min-height:96px}
+.card.go.primary{background:var(--brand2);border-color:transparent;color:#fff;padding:22px;box-shadow:0 5px 0 var(--diep);min-height:96px}
 .card.go.primary b{font-size:22px}
 .card.go.primary small{color:#fff;font-size:15px}
 .card.go.primary .playdot{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:#fff;color:var(--brand2);flex:none}
 .card.go.primary .playdot .ic{width:30px;height:30px;padding:0;background:none;margin-left:4px}
-.card.go.primary:active{transform:translateY(3px);box-shadow:0 2px 0 #1d5654}
+.card.go.primary:active{transform:translateY(3px);box-shadow:0 2px 0 var(--diep)}
 .card.today-done{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#eef8f2;border-color:#bfe3cf}
 .card.today-done>.ic{width:38px;height:38px;padding:8px;border-radius:50%;background:#2f8a5b;color:#fff;flex:none}
 .card.today-done>div{flex:1 1 220px}
@@ -622,3 +622,110 @@ div.pitem{cursor:default}
 .ctm{min-width:52px;min-height:52px;border-radius:12px;border:2px solid var(--warm);background:#fff;font-size:28px;font-weight:700}.ctm.on{background:var(--warm);color:#fff}.ctm.leeg{font-size:15px;padding:0 12px}
 .ctdz{font-size:20px;line-height:1.7}.ctgat{font-weight:700;color:var(--brand);border-bottom:3px solid var(--brand2);padding:0 6px}
 .kv .warnt{color:var(--warm)}
+
+/* ================= opknapbeurt: vakkleuren, rust en ritme ================= */
+:root{--diep:color-mix(in srgb,var(--brand2) 74%,#0d2a30);--zacht:color-mix(in srgb,var(--brand2) 11%,#fff)}
+.vk[data-vk=spelling],body[data-vak=spelling]{--brand2:#2f62ac}
+.vk[data-vk=lezen],body[data-vak=lezen]{--brand2:#14756a}
+.vk[data-vk=teken],body[data-vak=teken]{--brand2:#7a4596}
+.vk[data-vk=dictee],body[data-vak=dictee]{--brand2:#b34a1e}
+.vk[data-vk=topo],body[data-vak=topo]{--brand2:#3c7a35}
+.vk[data-vk=water],body[data-vak=water]{--brand2:#1a719f}
+.vk[data-vk=tijd],body[data-vak=tijd]{--brand2:#8c5a16}
+body[data-vak]:not([data-vak=""]),.vk{--diep:color-mix(in srgb,var(--brand2) 74%,#0d1a20);--zacht:color-mix(in srgb,var(--brand2) 11%,#fff)}
+.nav{--brand2:#2b7a78}
+/* knoppen: de binnenruimte van .ghost gold per ongeluk ook voor .btn.ghost */
+.btn.ghost{padding:11px 18px;justify-content:center;border-color:color-mix(in srgb,var(--brand2) 35%,#fff);box-shadow:none;color:var(--diep)}
+.btn.ghost:active{transform:none;background:var(--zacht)}
+.btn .ic{width:20px;height:20px}
+.btn:focus-visible,.qopt:focus-visible,.tegel:focus-visible,.tchip:focus-visible,.trow:focus-visible,.card.go:focus-visible{outline:3px solid #f0b429;outline-offset:2px}
+.playdot .ic,.btn .ic:has(path[d*="z"]){fill:none}
+.ghost{color:var(--diep)}
+.mini{display:inline-grid;place-items:center;min-width:40px;height:40px;padding:0 8px;border-radius:12px;background:var(--zacht);color:var(--brand2)}
+.mini .ic{width:20px;height:20px}
+.cttipb{display:inline-flex;gap:6px;font-weight:700}
+/* rustige kaarten */
+.card{box-shadow:none;border-color:#e9e4d6}
+body[data-bg=wit] .card{border-color:var(--line)}
+.card.go{align-items:center}
+/* meldingen bovenin, zodat ze nooit op een knop vallen */
+#toast{top:calc(12px + env(safe-area-inset-top,0px));bottom:auto;transform:translate(-50%,-24px);background:#1d2b33;width:max-content}
+#toast.show{transform:translate(-50%,0)}
+/* tijdens een oefening: geen menu, alleen de taak */
+body.focus{--navh:0px;padding-bottom:16px}
+body.focus .main{padding-top:calc(10px + env(safe-area-inset-top,0px))}
+body.focus .runtop{min-height:44px}
+.runtop .small{font-size:15px;font-weight:700}
+.readybar{height:12px;background:color-mix(in srgb,var(--brand2) 16%,#fff)}
+body.focus .readybar{margin:2px 0 14px}
+/* tekst en vraag: overal dezelfde letterafstand */
+.squiz .qq,.ctekst p,.squiz .qopt,.trow,.sp-rule p{letter-spacing:calc(var(--ls) / 2);word-spacing:calc(var(--ws) / 2)}
+.squiz .qq{font-size:calc(var(--fs) + 2px);letter-spacing:calc(var(--ls) / 3);word-spacing:calc(var(--ws) / 3);line-height:1.4;margin:2px 0 12px}
+.qq .mini{margin-left:6px}
+.qopt{border-color:#d9d6ca}
+.qopt.picked,.squiz .qopt.picked{border-color:var(--brand2);background:var(--zacht)}
+.squiz .qopt{border-radius:14px;padding:14px 16px;line-height:1.4}
+.ctekst{padding:22px 24px}.ctekst .eyebrow{letter-spacing:0;word-spacing:0;font-size:14px;margin:0}
+.ctekst h1{margin:0 0 10px}
+.ctekst .btn.ghost{margin-top:4px}
+.cttruc{display:flex;gap:12px;background:#fff6db;border-radius:14px;padding:12px 14px;margin:0 0 14px;font-size:16px;line-height:1.5}
+.cttruc b{color:#8a5a00}
+.card.note{border-radius:14px}
+/* schoolscherm */
+.hubh{font-size:30px;margin:6px 2px 12px}
+h2.hubs{font-size:19px;margin:24px 2px 10px}
+.vandaag{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:16px;background:var(--brand2);color:#fff;border-radius:26px;padding:24px}
+.vandaag h2{display:block;font-size:24px;line-height:1.25;margin:0 0 6px}
+.vandaag p{margin:0 0 16px;font-size:16px}
+.vandaag .gids{width:150px;height:150px;border-radius:50%;object-fit:cover;flex:none;background:#fff;border:6px solid color-mix(in srgb,var(--brand2) 60%,#fff)}
+.btn.wit{background:#fff;color:var(--diep);box-shadow:0 3px 0 color-mix(in srgb,var(--brand2) 40%,#fff)}
+.tegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.tegel{position:relative;display:grid;grid-template-columns:1fr 84px;grid-template-rows:auto 1fr auto;column-gap:12px;min-height:124px;text-align:left;border:0;border-radius:20px;background:color-mix(in srgb,var(--brand2) 13%,#fff);padding:16px 14px 16px 18px;color:var(--ink)}
+.tegel:active{background:color-mix(in srgb,var(--brand2) 22%,#fff)}
+.tegel .tt1{grid-column:1;font-size:19px;font-weight:800;line-height:1.25;color:var(--diep)}
+.tegel .tt2{grid-column:1;font-size:14px;line-height:1.45;color:#42525b;margin-top:4px}
+.tegel .tbar{grid-column:1;height:8px;border-radius:9px;background:#fff;overflow:hidden;margin-top:12px}
+.tegel .tbar i{display:block;height:100%;border-radius:9px;background:var(--brand2)}
+.tegel .gids{grid-column:2;grid-row:1/4;align-self:center;width:84px;height:84px;border-radius:50%;object-fit:cover;background:#fff}
+.klaarrij{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:0;background:none;padding:8px 2px}
+.klaarrij .cijf{display:grid;place-items:center;flex:none;min-width:48px;height:48px;border-radius:50%;background:var(--good);color:#fff;font-weight:800;font-size:19px}
+.klaarrij small{display:block;color:var(--muted);font-size:14px}
+.ouderrij{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-top:1px solid #e3ddcb;background:none;margin-top:22px;padding:18px 2px;font-weight:700;color:var(--brand)}
+/* binnen een vak */
+.trow{border:0;border-bottom:1px solid #eeeade;border-radius:0;padding:12px 4px}
+.tlist{gap:0}.tlist .trow:last-child{border-bottom:0}
+.trow .tn{background:var(--zacht);color:var(--diep)}
+.trow .tn.done{background:var(--good);color:#fff}
+.seg{border-color:color-mix(in srgb,var(--brand2) 30%,#fff);color:var(--diep);min-height:44px}
+.seg.on{color:#fff}
+.cijferrij{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto;grid-auto-flow:column;gap:6px 12px;border:0}
+.cijferrij label{flex:none}.cijferrij #sgrade{max-width:none!important}
+.cijferrij .btn{grid-column:1/-1;grid-row:3;margin-top:8px}
+/* kaart als in een atlas */
+.tmap{border:0;border-radius:20px}
+.tmap .prov{stroke:#8b8672}
+.tmap .prov.a0{fill:#f8e6c8}.tmap .prov.a1{fill:#e0edcd}.tmap .prov.a2{fill:#f4dcd6}.tmap .prov.a3{fill:#fbf2c4}.tmap .prov.a4{fill:#e4e3f3}.tmap .prov.a5{fill:#d6ece3}
+.tmap .cand.pr:not(.k1):not(.k2):not(.k3):not(.kx){fill-opacity:0;stroke:none}
+.tmap .hot{fill-opacity:.92}
+.tchip{border-color:#d9d6ca;min-height:46px}
+.tchip .bij{display:block;font-size:11px;font-weight:700;color:var(--muted);line-height:1.1}
+.tchip.on .bij{color:#fff}
+.tchips.test{max-height:none;overflow:visible}
+.tcontrole{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:8px;margin-top:14px}
+.tcontrole button{display:flex;align-items:center;gap:10px;text-align:left;border:0;border-radius:12px;background:var(--zacht);padding:8px 12px;min-height:50px;font-weight:700}
+.tcontrole b{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:#fff;color:var(--diep);font-size:14px}
+.tcontrole .leeg{background:#fff;box-shadow:inset 0 0 0 2px #e4c9a4;color:var(--muted)}
+.tcontrole .dub{background:#fff1d6;box-shadow:inset 0 0 0 2px #e0a83a}
+.ctw{background:var(--zacht)}
+/* vandaag */
+.hello{background:var(--brand)}
+.pitem{border:0;background:#f6f4ec;padding:13px 14px}
+.pitem .pbox{border:0;border-radius:50%;background:#fff}
+.pitem.now{background:#e2f1ee;box-shadow:none}
+.pitem.done{background:none;color:var(--muted)}
+.dagplan .btn.big{width:100%}
+@media (max-width:600px){.vandaag{padding:20px;border-radius:22px}.vandaag .gids{width:96px;height:96px;border-width:4px}.vandaag h2{font-size:21px}.tegel{min-height:0}.ctekst{padding:16px}.tchip{padding:6px 12px}.tq .qopts.two .qopt{min-height:52px}}
+@media (orientation:landscape) and (min-width:1000px){body.focus .main{max-width:900px}}
+@media (max-width:600px){.squiz.tq .qq{font-size:20px;letter-spacing:.01em;word-spacing:.02em}}
+.tdock .actions .btn.ghost{min-height:44px;padding:8px}
+.tdock .actions.rij{flex-direction:row-reverse;flex-wrap:nowrap}.tdock .actions.rij .btn.big{flex:3 1 0}.tdock .actions.rij .btn.ghost{flex:1 1 0;min-height:58px}

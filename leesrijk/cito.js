@@ -88,12 +88,9 @@
     }
     function label(m) { return m === 'lezen' ? 'Slim lezen: 1 tekst' : m === 'teken' ? 'Leestekens: 8 zinnen' : 'Zinnendictee: 10 woorden'; }
 
-    /* ---------- kaarten op het schoolscherm ---------- */
-    function cards(p) {
-      var g = G(p), t = today(p), d = H.day(), sub = { lezen: 'Goed lezen wat er staat, en wat er niet staat', teken: 'Hoofdletters, punten, komma\'s en aanhalingstekens', dictee: 'Je hoort een zin en schrijft één woord' };
-      return '<h2 class="sect">Taal en lezen, groep 6</h2>' + ['lezen', 'teken', 'dictee'].map(function (m) { var dn = g.last[m] === d; return '<button class="card go" data-a="s-ct" data-do="open" data-m="' + m + '">' + icon(m === 'lezen' ? 'eye' : m === 'teken' ? 'split' : 'pen') + '<div><b>' + NM[m] + (dn ? ' ✓' : '') + '</b><small>' + (dn ? 'Vandaag gedaan' : m === t ? 'Vandaag aan de beurt. ' + sub[m] : sub[m]) + '</small></div></button>'; }).join('') +
-        '<button class="card go" data-a="s-ct" data-do="ouders">' + icon('chart') + '<div><b>Voor ouders: zo gaat het</b><small>Per onderdeel zien wat goed gaat en wat lastig is</small></div></button><h2 class="sect">Leren voor een toets</h2>';
-    }
+    /* ---------- voor het schoolscherm ---------- */
+    var SUB = { lezen: 'Lees een tekst en vind het bewijs', teken: 'Zet punten, komma\'s en hoofdletters', dictee: 'Hoor een zin, schrijf één woord' };
+    function tiles(p) { var g = G(p), d = H.day(); return ['lezen', 'teken', 'dictee'].map(function (m) { return { m: m, naam: NM[m], sub: SUB[m], pct: score(g, m), done: g.last[m] === d }; }); }
     function bar(x) { return '<div class="readybar"><i style="width:' + Math.round(100 * x) + '%"></i></div>'; }
     function back(t) { return '<button class="ghost back" data-a="s-ct" data-do="' + (t || 'dicht') + '">' + icon('back') + ' School</button>'; }
     function view(p) {
@@ -107,7 +104,7 @@
     function nextBtn(t) { return '<button class="btn big" data-a="s-ct" data-do="verder">' + (t || 'Verder') + '</button>'; }
     function endCard(p, r, extra) {
       var plan = p.planRun && p.planRun.d === H.day();
-      return '<section class="card center"><p class="eyebrow">' + esc(r.title.toUpperCase()) + '</p><h1>Klaar!</h1><p class="big-score">' + r.ok + ' van de ' + r.n + ' in één keer goed</p>' + (extra || '') + '<p class="small">' + (!r.eggs && c.zf && c.zf.banked(p) ? 'Je eieren krijg je als je dagplan klaar is.' : r.eggs ? 'Je kreeg ' + r.eggs + (r.eggs === 1 ? ' ei.' : ' eieren.') : '') + '</p><div class="actions col">' +
+      return '<section class="card center"><p class="eyebrow">' + esc(r.title) + '</p><h1>Klaar!</h1><p class="big-score">' + r.ok + ' van de ' + r.n + ' in één keer goed</p>' + (extra || '') + '<p class="small">' + (!r.eggs && c.zf && c.zf.banked(p) ? 'Je eieren krijg je als je dagplan klaar is.' : r.eggs ? 'Je kreeg ' + r.eggs + (r.eggs === 1 ? ' ei.' : ' eieren.') : '') + '</p><div class="actions col">' +
         (plan ? '<button class="btn big" data-a="nav" data-p="home">Verder met mijn plan</button>' : '<button class="btn big" data-a="s-ct" data-do="start" data-m="' + r.m + '">Nog een keer</button>') + '<button class="btn ghost" data-a="s-ct" data-do="dicht">Naar School</button></div></section>';
     }
     function begin(m, list, title) { S.on = m; S.run = { m: m, list: list, i: 0, ok: 0, n: 0, title: title, done: false, wrong: [] }; if (c.zf) c.zf.begin('cito', title); }
@@ -121,7 +118,7 @@
     /* ---------- slim lezen ---------- */
     function leesHome(p, g) {
       var nx = nextText(g);
-      return back() + '<section class="card"><h1>' + icon('eye') + ' Slim lezen</h1><p>Lees een tekst en beantwoord de vragen. Na elke vraag zie je in de tekst waar het antwoord vandaan komt.</p></section>' +
+      return back() + '<section class="card"><h1>Slim lezen</h1><p>Lees een tekst en beantwoord de vragen. Na elke vraag zie je in de tekst waar het antwoord vandaan komt.</p></section>' +
         '<button class="card go primary" data-a="s-ct" data-do="start" data-m="lezen"><span class="playdot">' + icon('play') + '</span><div><b>Lees: ' + esc(nx.titel) + '</b><small>' + esc(nx.soort) + ' · ' + nx.q.length + ' vragen · ongeveer 8 minuten</small></div></button>' +
         '<section class="card"><h2>' + icon('star') + ' Slimme trucs</h2>' + Object.keys(KIND).map(function (k) { return '<details class="cttip"><summary>' + esc(KIND[k][0]) + '</summary><p>' + esc(KIND[k][1]) + '</p></details>'; }).join('') + '</section>' +
         '<section class="card"><h2>' + icon('book') + ' Alle teksten</h2><div class="tlist">' + TXT.map(function (t, i) { var r = g.tx[t.id]; return '<button class="trow" data-a="s-ct" data-do="tekst" data-id="' + t.id + '"><span class="tn ' + (r ? 'done' : '') + '">' + (r ? icon('check') : i + 1) + '</span><span class="tt">' + esc(t.titel) + '<small class="tsub">' + esc(t.soort) + (r ? ' · ' + r.ok + ' van ' + r.n + ' goed' : '') + '</small></span></button>'; }).join('') + '</div></section>';
@@ -142,20 +139,20 @@
       var gatOpen = !r.list.some(function (y, i) { return y.q[0] === 'gat' && (i < r.i || (i === r.i && fb)); }), gq = t.q.filter(function (y) { return y[0] === 'gat'; })[0];
       var h = esc(body); if (bw) { var eb = esc(bw), j = h.indexOf(eb); if (j >= 0) h = h.slice(0, j) + '<mark class="bew">' + eb.replace(/\n/g, '</mark>\n<mark class="bew">') + '</mark>' + h.slice(j + eb.length); }
       h = h.replace('[[1]]', gatOpen ? '<span class="gat">open plek</span>' : '<b class="gatok">' + (gq ? esc(gq[2][0]) : '') + '</b>').replace(/\*(.+?)\*/g, '<i>$1</i>');
-      return '<article class="card ctekst' + (t.id === 'regen' ? ' gedicht' : '') + '"><p class="eyebrow">' + (pre ? 'ALLEEN HET BEGIN' : esc(t.soort.toUpperCase())) + '</p><h1>' + esc(t.titel) + '</h1>' + h.split(/\n\n+/).map(function (b) { return '<p>' + b.replace(/\n/g, '<br>') + '</p>'; }).join('') + (pre ? '<p class="small">De rest van de tekst zie je na deze vraag.</p>' : '<button class="btn ghost" data-a="s-ct" data-do="voorlees">' + icon('sound') + ' Lees voor</button>') + '</article>';
+      return '<article class="card ctekst' + (t.id === 'regen' ? ' gedicht' : '') + '"><p class="eyebrow">' + (pre ? 'Alleen het begin' : esc(t.soort)) + '</p><h1>' + esc(t.titel) + '</h1>' + h.split(/\n\n+/).map(function (b) { return '<p>' + b.replace(/\n/g, '<br>') + '</p>'; }).join('') + (pre ? '<p class="small">De rest van de tekst zie je na deze vraag.</p>' : '<button class="btn ghost" data-a="s-ct" data-do="voorlees">' + icon('sound') + ' Lees voor</button>') + '</article>';
     }
     function leesView(p, g) {
       var r = S.run; if (r.done) { var t2 = TXT.filter(function (t) { return !g.tx[t.id]; }).length; return endCard(p, r, r.wrong.length ? '<p>Hier let je de volgende keer extra op: <b>' + r.wrong.map(function (k) { return esc(KIND[k][0]); }).filter(function (k, i, a) { return a.indexOf(k) === i; }).join(', ') + '</b>.</p>' : '<p>Alles goed gelezen!</p>') + (t2 ? '' : ''); }
       var x = r.list[r.i], q = x.q, k = kind(q), fb = r.a !== null, ok = r.a === 0;
-      return top(r) + tekstHtml(r.t, r) + '<section class="card squiz tq" id="ctvraag"><p class="eyebrow">' + esc(KIND[k][0].toUpperCase()) + '</p><h2 class="qq">' + esc(q[1]) + sayBtn() + '</h2>' +
-        (r.tip ? '<p class="cttruc">' + icon('star') + ' <b>Truc:</b> ' + esc(KIND[k][1]) + '</p>' : '<button class="mini cttipb" data-a="s-ct" data-do="tip">' + icon('star') + ' Truc</button>') +
+      return top(r) + tekstHtml(r.t, r) + '<section class="card squiz tq" id="ctvraag"><p class="eyebrow">' + esc(KIND[k][0]) + '</p><h2 class="qq">' + esc(q[1]) + sayBtn() + '</h2>' +
+        (r.tip ? '<div class="cttruc"><b>Truc</b><span>' + esc(KIND[k][1]) + '</span></div>' : '<button class="mini cttipb" data-a="s-ct" data-do="tip">' + icon('star') + ' Truc</button>') +
         '<div class="qopts">' + x.o.map(function (oi) { return '<button class="qopt ' + (!fb ? '' : oi === 0 ? 'right' : oi === r.a ? 'wrong' : 'dim') + '" data-a="s-ct" data-do="kies" data-i="' + oi + '"' + (fb ? ' disabled' : '') + '>' + esc(q[2][oi]) + '</button>'; }).join('') + '</div></section>' +
         (fb ? dock(note(ok, ok ? 'Goed!' : 'Nog niet. Het is: ' + esc(q[2][0]), esc(q[3])), (q[4] ? '<button class="btn ghost" data-a="s-ct" data-do="bewijs">' + icon('eye') + ' Kijk in de tekst</button>' : '') + nextBtn()) : '');
     }
 
     /* ---------- leestekens ---------- */
     function tekHome(p, g) {
-      return back() + '<section class="card"><h1>' + icon('split') + ' Leestekens</h1><p>Zonder leestekens is een zin een puzzel. Jij maakt hem goed.</p></section><button class="card go primary" data-a="s-ct" data-do="start" data-m="teken"><span class="playdot">' + icon('play') + '</span><div><b>' + (g.les.meting ? 'Oefen 8 zinnen' : 'Eerst even kijken wat je al kunt') + '</b><small>' + (g.les.meting ? 'Een beetje nieuw en een beetje herhalen' : '12 korte vragen. Fout is niet erg.') + '</small></div></button>' +
+      return back() + '<section class="card"><h1>Leestekens</h1><p>Zonder leestekens is een zin een puzzel. Jij maakt hem goed.</p></section><button class="card go primary" data-a="s-ct" data-do="start" data-m="teken"><span class="playdot">' + icon('play') + '</span><div><b>' + (g.les.meting ? 'Oefen 8 zinnen' : 'Eerst even kijken wat je al kunt') + '</b><small>' + (g.les.meting ? 'Een beetje nieuw en een beetje herhalen' : '12 korte vragen. Fout is niet erg.') + '</small></div></button>' +
         '<section class="card"><h2>' + icon('book') + ' De 6 regels</h2><div class="tlist">' + TEK.map(function (d, i) { var x = pct(g, TL.filter(function (z) { return z.d === d; })); return '<button class="trow" data-a="s-ct" data-do="regel" data-id="' + d.id + '"><span class="tn ' + (x > .95 ? 'done' : '') + '">' + (i + 1) + '</span><span class="tt">' + esc(d.naam) + '<small class="tsub">' + esc(d.vb) + '</small></span><span class="dots">' + [1, 2, 3].map(function (k) { return '<i class="' + (x * 3 >= k - .01 ? 'on' : '') + '"></i>'; }).join('') + '</span></button>'; }).join('') + '</div><p class="small">Tik op een regel om alleen die te oefenen.</p></section>';
     }
     function mk(d, z, m) {
@@ -184,10 +181,10 @@
     function tekView(p, g) {
       var r = S.run; if (r.done) return endCard(p, r, r.meting ? '<p>Nu weet ik wat we het eerst gaan oefenen.</p>' : r.wrong.length ? '<div class="sp-wrong"><p><b>Kijk nog eens naar:</b></p>' + r.wrong.map(function (s) { return '<p>' + esc(s) + '</p>'; }).join('') + '</div>' : '<p>Alles goed!</p>');
       var it = r.list[r.i], fb = r.a !== null;
-      if (it.m === 'les') return top(r) + '<section class="card sp-rule"><p class="eyebrow">DE REGEL</p><h1>' + esc(it.d.naam) + sayBtn() + '</h1><p>' + esc(it.d.les) + '</p><p class="rule">' + esc(it.d.vb) + '</p></section>' + dock('', nextBtn('Ik snap het'));
-      if (it.m === 'kies') { var ok = r.a === it.s; return top(r) + '<section class="card squiz tq"><p class="eyebrow">' + esc(it.d.naam.toUpperCase()) + '</p><h2 class="qq">' + esc(it.v) + sayBtn() + '</h2><div class="qopts">' + it.o.map(function (o, i) { return '<button class="qopt zin ' + (!fb ? '' : r.meting ? (o === r.a ? 'picked' : 'dim') : o === it.s ? 'right' : o === r.a ? 'wrong' : 'dim') + '" data-a="s-ct" data-do="tkies" data-i="' + i + '"' + (fb ? ' disabled' : '') + '>' + esc(it.kaal && !fb ? strip(o) : o) + '</button>'; }).join('') + '</div></section>' + (fb && !r.meting ? dock(note(ok, ok ? 'Goed!' : 'Nog niet. Kijk naar de groene zin.', esc(it.d.les)), nextBtn()) : ''); }
+      if (it.m === 'les') return top(r) + '<section class="card sp-rule"><p class="eyebrow">De regel</p><h1>' + esc(it.d.naam) + sayBtn() + '</h1><p>' + esc(it.d.les) + '</p><p class="rule">' + esc(it.d.vb) + '</p></section>' + dock('', nextBtn('Ik snap het'));
+      if (it.m === 'kies') { var ok = r.a === it.s; return top(r) + '<section class="card squiz tq"><p class="eyebrow">' + esc(it.d.naam) + '</p><h2 class="qq">' + esc(it.v) + sayBtn() + '</h2><div class="qopts">' + it.o.map(function (o, i) { return '<button class="qopt zin ' + (!fb ? '' : r.meting ? (o === r.a ? 'picked' : 'dim') : o === it.s ? 'right' : o === r.a ? 'wrong' : 'dim') + '" data-a="s-ct" data-do="tkies" data-i="' + i + '"' + (fb ? ' disabled' : '') + '>' + esc(it.kaal && !fb ? strip(o) : o) + '</button>'; }).join('') + '</div></section>' + (fb && !r.meting ? dock(note(ok, ok ? 'Goed!' : 'Nog niet. Kijk naar de groene zin.', esc(it.d.les)), nextBtn()) : ''); }
       var good = parse(it.s), marks = it.d.marks;
-      return top(r) + '<section class="card squiz tq"><p class="eyebrow">MAAK DE ZIN GOED</p><p class="small">Tik op een woord voor een hoofdletter. Tik op een vakje voor een leesteken.</p><div class="ctzin">' + it.w.map(function (w, i) {
+      return top(r) + '<section class="card squiz tq"><p class="eyebrow">Maak de zin goed</p><p class="small">Tik op een woord voor een hoofdletter. Tik op een vakje voor een leesteken.</p><div class="ctzin">' + it.w.map(function (w, i) {
         var wb = r.bad && r.bad.w.indexOf(i) >= 0, gb = r.bad && r.bad.g.indexOf(i) >= 0;
         return '<span class="ctpaar"><button class="ctw' + (wb ? ' bad' : '') + (fb ? ' ok' : '') + '" data-a="s-ct" data-do="cap" data-i="' + i + '"' + (fb ? ' disabled' : '') + '>' + esc(w) + '</button><button class="ctg' + (it.sel === i ? ' sel' : '') + (it.g[i] ? ' vol' : '') + (gb ? ' bad' : '') + (fb ? ' ok' : '') + '" data-a="s-ct" data-do="gap" data-i="' + i + '" aria-label="Plek na ' + esc(w) + '"' + (fb ? ' disabled' : '') + '>' + esc(it.g[i]) + '</button></span>';
       }).join(' ') + '</div>' + (it.sel !== null && !fb ? '<div class="ctpal"><span class="small">Welk teken komt hier?</span>' + marks.map(function (m) { return '<button class="ctm' + (it.g[it.sel].indexOf(m) >= 0 ? ' on' : '') + '" data-a="s-ct" data-do="mark" data-v="' + m + '" aria-label="' + MN[m] + '">' + m + '</button>'; }).join('') + '<button class="ctm leeg" data-a="s-ct" data-do="mark" data-v="">niets</button></div>' : '') + '</section>' +
@@ -207,7 +204,7 @@
     /* ---------- zinnendictee ---------- */
     function dicHome(p, g) {
       var hard = DL.filter(function (x) { var r = g.q[x.id]; return r && r.b <= 1 && r.ok < r.n; });
-      return back() + '<section class="card"><h1>' + icon('pen') + ' Zinnendictee</h1><p>Je hoort een zin. Dan hoor je één woord nog een keer. Dat woord schrijf je op.</p></section><button class="card go primary" data-a="s-ct" data-do="start" data-m="dictee"><span class="playdot">' + icon('play') + '</span><div><b>Start: 10 woorden</b><small>Zet het geluid aan</small></div></button>' + (hard.length ? '<section class="card"><h2>' + icon('star') + ' Deze komen terug</h2><p>' + hard.map(function (x) { return esc(x.w); }).join(', ') + '</p></section>' : '');
+      return back() + '<section class="card"><h1>Zinnendictee</h1><p>Je hoort een zin. Dan hoor je één woord nog een keer. Dat woord schrijf je op.</p></section><button class="card go primary" data-a="s-ct" data-do="start" data-m="dictee"><span class="playdot">' + icon('play') + '</span><div><b>Start: 10 woorden</b><small>Zet het geluid aan</small></div></button>' + (hard.length ? '<section class="card"><h2>' + icon('star') + ' Deze komen terug</h2><p>' + hard.map(function (x) { return esc(x.w); }).join(', ') + '</p></section>' : '');
     }
     function startDic(p, g) {
       var cats = {}, out = [], d = H.day(), due = H.shuffle(DL.filter(function (x) { var r = g.q[x.id]; return r && r.d <= d; })).sort(function (a, b) { return H.box(g, a) - H.box(g, b); }), fresh = H.shuffle(DL.filter(function (x) { return !g.q[x.id]; })), rest = H.shuffle(DL.filter(function (x) { return g.q[x.id] && due.indexOf(x) < 0; }));
@@ -222,7 +219,7 @@
     function dicView(p, g) {
       var r = S.run; if (r.done) return endCard(p, r, r.wrong.length ? '<div class="sp-wrong"><p><b>Kijk nog eens naar:</b></p>' + r.wrong.map(function (x) { return '<p class="sp-wrongw">' + mark(x) + ' <span class="small">' + esc(dcat(x.cat).naam) + '</span></p>'; }).join('') + '</div>' : '<p>Alles goed!</p>');
       var it = r.list[r.i], k = dcat(it.cat), fb = r.a !== null, ok = r.a === 'goed';
-      return top(r) + '<section class="card squiz center"><p class="eyebrow">LUISTER EN SCHRIJF</p><button class="sp-hear" data-a="s-ct" data-do="zeg" aria-label="Luister nog eens">' + icon('sound') + '<span>Luister</span></button><p class="ctdz">' + esc(it.voor) + '<span class="ctgat">' + (fb ? mark(it) : '. . . . .') + '</span>' + esc(it.na) + '</p>' +
+      return top(r) + '<section class="card squiz center"><p class="eyebrow">Luister en schrijf</p><button class="sp-hear" data-a="s-ct" data-do="zeg" aria-label="Luister nog eens">' + icon('sound') + '<span>Luister</span></button><p class="ctdz">' + esc(it.voor) + '<span class="ctgat">' + (fb ? mark(it) : '. . . . .') + '</span>' + esc(it.na) + '</p>' +
         '<input id="ctin" class="sp-input' + (fb ? (ok ? ' ok' : r.over ? ' ok' : ' bad') : '') + '" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" value="' + esc(r.txt) + '"' + (ok || r.over ? ' disabled' : '') + ' placeholder="' + (fb && !ok ? 'Schrijf het goed over' : 'Typ het woord') + '"><div class="sp-extra">' + ['ë', 'é', 'ï', '\''].map(function (ch) { return '<button class="mini" data-a="s-ct" data-do="ins" data-v="' + esc(ch) + '">' + esc(ch) + '</button>'; }).join('') + '</div></section>' +
         dock(fb ? note(ok || r.over, ok ? 'Goed zo!' : r.over ? 'Nu goed!' : 'Bijna. Kijk hoe je het schrijft en typ het over.', esc(k.naam) + ': ' + esc(k.rule)) : '', ok || r.over ? nextBtn() : '<button class="btn big" data-a="s-ct" data-do="dcheck">Klaar</button>');
     }
@@ -239,7 +236,7 @@
     function ouders(p, g) {
       var kv = function (n, x, w) { return '<div class="kv"><span>' + esc(n) + '</span><b' + (w ? ' class="warnt"' : '') + '>' + x + '</b></div>'; }, ks = Object.keys(KIND).filter(function (k) { return g.t[k] && g.t[k].n; });
       var dc = {}; DL.forEach(function (x) { var r = g.q[x.id]; if (!r) return; var y = dc[x.cat] || (dc[x.cat] = [0, 0]); y[0] += r.ok; y[1] += r.n; });
-      return back() + '<section class="card"><h1>' + icon('chart') + ' Zo gaat het</h1><p class="small">Dit zijn de vaardigheden die scholen halverwege en eind groep 6 meten, bijvoorbeeld met Leerling in beeld van Cito. De teksten en zinnen zijn voor LeesRijk geschreven. Het zijn geen echte toetsvragen, en een percentage hier is geen Cito-niveau.</p></section>' +
+      return back() + '<section class="card"><h1>Zo gaat het</h1><p class="small">Dit zijn de vaardigheden die scholen halverwege en eind groep 6 meten, bijvoorbeeld met Leerling in beeld van Cito. De teksten en zinnen zijn voor LeesRijk geschreven. Het zijn geen echte toetsvragen, en een percentage hier is geen Cito-niveau.</p></section>' +
         '<section class="card"><h2>' + icon('eye') + ' Slim lezen</h2>' + kv('Teksten gelezen', Object.keys(g.tx).length + ' van ' + TXT.length) + (ks.length ? ks.sort(function (a, b) { return g.t[a].ok / g.t[a].n - g.t[b].ok / g.t[b].n; }).map(function (k) { var x = g.t[k]; return kv(KIND[k][0], x.ok + ' van ' + x.n + ' goed', x.n >= 3 && x.ok / x.n < .6); }).join('') + '<p class="small">Bovenaan staat wat het lastigst is. Bij minder dan 5 vragen zegt het nog weinig.</p>' : '<p>Nog geen tekst gelezen.</p>') + '</section>' +
         '<section class="card"><h2>' + icon('split') + ' Leestekens</h2>' + TEK.map(function (d) { var l = TL.filter(function (z) { return z.d === d && g.q[z.id]; }), n = 0, ok = 0; l.forEach(function (z) { n += g.q[z.id].n; ok += g.q[z.id].ok; }); return kv(d.naam, n ? ok + ' van ' + n + ' goed' : 'nog niet geoefend', n >= 3 && ok / n < .6); }).join('') + '</section>' +
         '<section class="card"><h2>' + icon('pen') + ' Zinnendictee</h2>' + (Object.keys(dc).length ? Object.keys(dc).sort(function (a, b) { return dc[a][0] / dc[a][1] - dc[b][0] / dc[b][1]; }).slice(0, 10).map(function (k) { return kv(dcat(k).naam, dc[k][0] + ' van ' + dc[k][1] + ' goed', dc[k][0] / dc[k][1] < .6); }).join('') : '<p>Nog niet geoefend.</p>') + '</section>' +
@@ -284,7 +281,7 @@
       var inp = document.getElementById('ctin'); if (inp && !inp.disabled && d.do !== 'ins') inp.focus();
     }
     return {
-      view: function (p) { return S.on ? view(p) : null; }, cards: cards, act: act, today: today,
+      view: function (p) { return S.on ? view(p) : null; }, tiles: tiles, act: act, today: today, done: function (p, m) { return G(p).last[m] === H.day(); }, naam: function (m) { return NM[m]; }, wat: function (m) { return m === 'lezen' ? 'Eén tekst met vragen, ongeveer 8 minuten.' : m === 'teken' ? 'Acht zinnen goed maken, ongeveer 5 minuten.' : 'Tien woorden schrijven. Zet het geluid aan.'; },
       plan: function (p) { var m = today(p); return { k: 'cito', m: m, label: label(m), a: 'data-a="s-ct" data-do="vandaag"' }; },
       busy: function () { return !!(S.run && !S.run.done); }, reset: function () { if (!S.run || S.run.done) { S.run = null; S.on = null; } }, state: function () { return S; }
     };

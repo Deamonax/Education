@@ -144,7 +144,7 @@
     function same(a, b) { return (a.k === 's') === (b.k === 's') && (a.k === 'p') === (b.k === 'p'); }
 
     /* ---------- kaart ---------- */
-    var BB = {};
+    var BB = {}, TINT = { 'Groningen': 0, 'Friesland': 1, 'Drenthe': 2, 'Overijssel': 3, 'Gelderland': 4, 'Flevoland': 5, 'Utrecht': 0, 'Noord-Holland': 2, 'Zuid-Holland': 1, 'Zeeland': 3, 'Noord-Brabant': 0, 'Limburg': 2 };
     function pathBox(d) { var m = d.match(/-?[\d.]+/g).map(Number), b = [1e9, 1e9, -1e9, -1e9]; for (var i = 0; i < m.length; i += 2) { b[0] = Math.min(b[0], m[i]); b[1] = Math.min(b[1], m[i + 1]); b[2] = Math.max(b[2], m[i]); b[3] = Math.max(b[3], m[i + 1]); } return b; }
     function itBox(it) { if (BB[it.id]) return BB[it.id]; var q = M.D[it.n]; return (BB[it.id] = it.k === 's' ? [q[0], q[1], q[0], q[1]] : pathBox(it.k === 'l' ? M.R[it.n] : M.A[it.n])); }
     function zoomTo(list) {
@@ -166,9 +166,9 @@
     function map(o) {
       var vb = o.vb || FULL, z = vb[2] / M.w * (o.big || 1) * (window.innerWidth < 600 ? 1.45 : 1), s = '', from = T.vb || vb; T.vbT = vb;
       s += '<rect class="sea" x="-600" y="-600" width="1900" height="1900"/><path class="buren" d="' + M.buren + '"/>';
-      PROV.forEach(function (p) { s += '<path class="prov ' + (o.col ? o.col(p) : '') + '" d="' + M.A[p.n] + '" stroke-width="' + 1.1 * z + '"/>'; });
+      PROV.forEach(function (p) { s += '<path class="prov ' + (o.col ? o.col(p) : 'a' + TINT[p.n]) + '" d="' + M.A[p.n] + '" stroke-width="' + 1.1 * z + '"/>'; });
       Object.keys(M.R).forEach(function (n) { var dk = n === '_dijk' || n === 'Afsluitdijk'; s += '<path class="riv' + (dk ? ' dijk' : '') + '" d="' + M.R[n] + '" stroke-width="' + (dk ? 2.4 : 1.7) * z + '"/>'; });
-      (o.show || []).forEach(function (i) { if (i.k === 'v' || i.k === 'p') s += shapeOf(i, 'cand ' + (o.st ? o.st(i) : ''), 'data-t="' + i.id + '" stroke-width="' + 1.6 * z + '"'); });
+      (o.show || []).forEach(function (i) { if (i.k === 'v' || i.k === 'p') s += shapeOf(i, 'cand ' + (i.k === 'p' ? 'pr ' : '') + (o.st ? o.st(i) : ''), 'data-t="' + i.id + '" stroke-width="' + 1.6 * z + '"'); });
       (o.show || []).forEach(function (i) { if (i.k === 'l') s += shapeOf(i, 'cand ' + (o.st ? o.st(i) : ''), 'stroke-width="' + 4 * z + '"') + shapeOf(i, 'hit', 'data-t="' + i.id + '" stroke-width="' + 20 * z + '"'); });
       [['good', o.good], ['bad', o.bad], ['hot', o.hot]].forEach(function (x) { if (x[1] && x[1].k !== 's') s += shapeOf(x[1], x[0], 'stroke-width="' + (x[1].k === 'l' ? 7 : 2.6) * z + '"'); });
       (o.show || []).forEach(function (i) { if (i.k === 's') s += shapeOf(i, 'dot ' + (o.st ? o.st(i) : ''), 'r="' + 6 * z + '" stroke-width="' + 1.8 * z + '"') + shapeOf(i, 'hit', 'data-t="' + i.id + '" r="' + 13 * z + '"'); });
@@ -205,7 +205,7 @@
     }
     function deelView(p, u, g) {
       var x = DELEN[T.sel - 1], l = deel(x[0]);
-      return '<button class="ghost back" data-a="s-topo" data-do="terug">' + icon('back') + ' Alle delen</button><section class="card"><p class="eyebrow">DEEL ' + x[0] + ' VAN 10</p><h1>' + esc(x[1]) + '</h1>' +
+      return '<button class="ghost back" data-a="s-topo" data-do="terug">' + icon('back') + ' Alle delen</button><section class="card"><p class="eyebrow">Deel ' + x[0] + ' van 10</p><h1>' + esc(x[1]) + '</h1>' +
         map({ vb: zoomTo(l), show: l, st: function (i) { return lvl(g, i); }, hot: T.look, labels: T.look ? [[T.look]] : [], big: .85 }) +
         '<p class="tinfo" aria-live="polite">' + (T.look ? '<b>' + esc(T.look.n) + '.</b> ' + esc(T.look.tip) : 'Tik op een naam. Dan zie je waar het ligt.') + '</p><div class="tchips">' + l.map(function (i) { return '<button class="tchip ' + lvl(g, i) + (T.look === i ? ' on' : '') + '" data-a="s-topo" data-do="kijk" data-id="' + i.id + '">' + esc(i.n) + (i.extra ? ' <small>extra</small>' : '') + '</button>'; }).join('') + '</div></section>' +
         '<div class="actions col"><button class="btn big" data-a="s-topo" data-do="oefen" data-n="' + x[0] + '">' + icon('play') + ' Oefen dit deel</button><button class="btn ghost" data-a="s-topo" data-do="toets" data-n="' + x[0] + '" data-m="lijst">Toets over dit deel</button></div>';
@@ -259,15 +259,15 @@
       var r = T.run, s = r.steps[r.i];
       if (r.done) {
         var good = r.set.filter(function (i) { return !r.st[i.id] || !r.st[i.id].bad; });
-        return html('<section class="card center"><p class="eyebrow">' + esc(r.title.toUpperCase()) + '</p><h1>Klaar!</h1><p class="big-score">' + good.length + ' van de ' + r.set.length + ' in één keer goed</p>' + map({ vb: zoomTo(r.set), show: r.set, st: function (i) { return r.st[i.id] && r.st[i.id].bad ? 'k1' : 'k3'; }, labels: r.set.length <= 6 ? r.set.map(function (i) { return [i]; }) : [], big: .85 }) +
+        return html('<section class="card center"><p class="eyebrow">' + esc(r.title) + '</p><h1>Klaar!</h1><p class="big-score">' + good.length + ' van de ' + r.set.length + ' in één keer goed</p>' + map({ vb: zoomTo(r.set), col: function () { return ''; }, show: r.set, st: function (i) { return r.st[i.id] && r.st[i.id].bad ? 'k1' : 'k3'; }, labels: r.set.length <= 6 ? r.set.map(function (i) { return [i]; }) : [], big: .85 }) +
           '<p class="small">' + (!r.eggs && c.zf && c.zf.banked(p) ? 'Je eieren krijg je als je dagplan klaar is.' : r.eggs ? 'Je kreeg ' + r.eggs + (r.eggs === 1 ? ' ei.' : ' eieren.') : '') + ' Morgen komen deze namen terug.</p><div class="actions col"><button class="btn big" data-a="s-topo" data-do="oefen" data-n="' + r.n + '">Nog een ronde</button><button class="btn ghost" data-a="s-topo" data-do="stop">Terug</button></div></section>');
       }
       var it = s.it, fb = r.a !== null, vb = zoomTo(s.m === 'wijs' ? cands(it, g) : deel(it.t)), ok = fb && r.okNow, body, top;
       var sayb = ' <button class="mini" data-a="s-topo" data-do="zeg" aria-label="Lees voor">' + icon('sound') + '</button>';
-      if (s.m === 'leer') { top = '<p class="eyebrow">NIEUW</p><h2 class="qq">' + esc(it.n) + sayb + '</h2>'; body = map({ vb: vb, hot: it, labels: [[it]] }) + '<p class="tinfo">' + esc(it.tip) + '</p>'; }
-      else if (s.m === 'wijs') { top = '<p class="eyebrow">WIJS AAN OP DE KAART</p><h2 class="qq">Waar ligt ' + esc(it.vol) + '?' + sayb + '</h2>'; body = map({ vb: vb, tap: !fb, show: cands(it, g), good: fb ? it : null, bad: fb && !ok ? r.a : null, labels: fb ? (ok ? [[it, 'g']] : [[r.a, 'b'], [it, 'g']]) : [] }); }
-      else if (s.m === 'hoofd') { top = '<p class="eyebrow">HOOFDSTAD</p><h2 class="qq">Wat is de hoofdstad van ' + esc(HOOFD[it.n]) + '?' + sayb + '</h2>'; body = map({ vb: FULL, hot: byId['t1-' + HOOFD[it.n].toLowerCase().replace(/[^a-z]/g, '')], good: fb ? it : null, labels: fb ? [[it, 'g']] : [] }) + opts(s, fb, r); }
-      else { top = '<p class="eyebrow">' + (s.m === 'typ' ? 'SCHRIJF DE NAAM' : 'WELKE NAAM HOORT HIERBIJ?') + '</p><h2 class="qq">Hoe heet ' + (it.k === 'p' ? 'deze provincie' : it.k === 's' && it.n !== 'Schiphol' && it.n !== 'Vaalserberg' ? 'deze plaats' : 'dit') + '?' + sayb + '</h2>'; body = map({ vb: vb, hot: fb ? null : it, good: fb ? it : null, labels: fb ? [[it, 'g']] : [] }) + (s.m === 'kies' ? opts(s, fb, r) : typBox(fb, r)); }
+      if (s.m === 'leer') { top = '<p class="eyebrow">Nieuw</p><h2 class="qq">' + esc(it.n) + sayb + '</h2>'; body = map({ vb: vb, hot: it, labels: [[it]] }) + '<p class="tinfo">' + esc(it.tip) + '</p>'; }
+      else if (s.m === 'wijs') { top = '<p class="eyebrow">Wijs aan op de kaart</p><h2 class="qq">Waar ligt ' + esc(it.vol) + '?' + sayb + '</h2>'; body = map({ vb: vb, tap: !fb, show: cands(it, g), good: fb ? it : null, bad: fb && !ok ? r.a : null, labels: fb ? (ok ? [[it, 'g']] : [[r.a, 'b'], [it, 'g']]) : [] }); }
+      else if (s.m === 'hoofd') { top = '<p class="eyebrow">Hoofdstad</p><h2 class="qq">Wat is de hoofdstad van ' + esc(HOOFD[it.n]) + '?' + sayb + '</h2>'; body = map({ vb: FULL, hot: byId['t1-' + HOOFD[it.n].toLowerCase().replace(/[^a-z]/g, '')], good: fb ? it : null, labels: fb ? [[it, 'g']] : [] }) + opts(s, fb, r); }
+      else { top = '<p class="eyebrow">' + (s.m === 'typ' ? 'Schrijf de naam' : 'Welke naam hoort hierbij?') + '</p><h2 class="qq">Hoe heet ' + (it.k === 'p' ? 'deze provincie' : it.k === 's' && it.n !== 'Schiphol' && it.n !== 'Vaalserberg' ? 'deze plaats' : 'dit') + '?' + sayb + '</h2>'; body = map({ vb: vb, hot: fb ? null : it, good: fb ? it : null, labels: fb ? [[it, 'g']] : [] }) + (s.m === 'kies' ? opts(s, fb, r) : typBox(fb, r)); }
       var msg = fb ? '<div class="card note ' + (ok ? 'good' : 'oops') + '">' + icon(ok ? 'check' : 'eye') + '<div><b>' + (ok ? (r.near ? 'Goed! Let op de spelling: ' + esc(it.n) + '.' : 'Goed zo!') : 'Nog niet. Dit is ' + esc(it.k === 'p' ? it.n : it.vol) + '.') + '</b><p>' + esc(it.tip) + '</p></div></div>' : '';
       var next = fb || s.m === 'leer' ? '<div class="actions col"><button class="btn big" data-a="s-topo" data-do="verder">' + (s.m === 'leer' ? 'Ik weet het' : 'Verder') + '</button></div>' : '';
       return html('<div class="runtop"><button class="ghost" data-a="s-topo" data-do="stop">' + icon('x') + ' Stop</button><span class="small">' + (r.i + 1) + ' van ' + r.steps.length + '</span></div><div class="readybar"><i style="width:' + Math.round(100 * r.i / r.steps.length) + '%"></i></div><section class="card squiz tq">' + top + body + '</section>' + (next ? '<div class="tdock">' + msg + next + '</div>' : ''));
@@ -305,7 +305,7 @@
     function raceEnd() { var p = c.P(), R = T.race; if (!p || !R) return; var g = H.prog(p); R.done = true; R.rec = R.n > (g.race | 0); if (R.rec) g.race = R.n; if (c.zf) c.zf.addLog(p, { kind: 'school', title: 'Toporace', n: R.n + R.miss, ok: R.n, flags: [] }); c.save(); c.speak(R.rec ? 'Nieuw record! ' + R.n + ' goed.' : R.n + ' goed!'); c.render(); }
     function raceView(p, u, g) {
       var R = T.race;
-      if (R.done) return '<section class="card center"><p class="eyebrow">TOPORACE</p><h1>' + (R.rec ? 'Nieuw record!' : 'Tijd!') + '</h1><p class="grade big">' + R.n + '</p><p>' + (R.n === 1 ? 'plaats' : 'plaatsen') + ' goed aangewezen in één minuut.' + (R.rec ? '' : ' Je record is ' + g.race + '.') + '</p><div class="actions col"><button class="btn big" data-a="s-topo" data-do="race">Nog een keer</button><button class="btn ghost" data-a="s-topo" data-do="stop">Terug</button></div></section>';
+      if (R.done) return '<section class="card center"><p class="eyebrow">Toporace</p><h1>' + (R.rec ? 'Nieuw record!' : 'Tijd!') + '</h1><p class="grade big">' + R.n + '</p><p>' + (R.n === 1 ? 'plaats' : 'plaatsen') + ' goed aangewezen in één minuut.' + (R.rec ? '' : ' Je record is ' + g.race + '.') + '</p><div class="actions col"><button class="btn big" data-a="s-topo" data-do="race">Nog een keer</button><button class="btn ghost" data-a="s-topo" data-do="stop">Terug</button></div></section>';
       var show = R.pool.filter(function (i) { return same(i, R.it); });
       return html('<div class="runtop"><button class="ghost" data-a="s-topo" data-do="stop">' + icon('x') + ' Stop</button><span class="trace"><b>' + R.n + '</b> goed</span><span class="trace">' + icon('timer') + ' <b id="tklok">' + Math.max(0, Math.ceil((R.end - Date.now()) / 1000)) + '</b></span></div><section class="card squiz tq"><h2 class="qq">' + esc(R.it.n) + (R.it.k === 'p' ? ' <small>(provincie)</small>' : '') + '</h2>' + map({ vb: FULL, tap: true, show: show, bad: R.bad, labels: R.bad ? [[R.bad, 'b']] : [], big: .8 }) + '</section>');
     }
@@ -319,20 +319,29 @@
     function testStart(g, n, mode) {
       var pool = (n ? deel(n) : items.filter(function (i) { return chosen(g).indexOf(i.t) >= 0; })).filter(function (i) { return !i.extra; }), list = H.shuffle(pool).slice(0, 20);
       T.test = { n: n, m: mode, list: list, i: 0, ans: [], title: (n ? DELEN[n - 1][1] : 'Topotoets') + (mode === 'typ' ? ', zelf schrijven' : ''), done: false };
-      T.test.namen = pool.map(function (i) { return i.n; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).sort(function (a, b) { return nrm(a) < nrm(b) ? -1 : 1; });
+      /* lijst: de goede namen plus een paar extra, zodat ze niet door 90 namen hoeft te zoeken */
+      var extra = H.shuffle(pool.filter(function (i) { return list.indexOf(i) < 0; })).slice(0, 5);
+      T.test.namen = list.concat(extra).map(function (i) { return i.n; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).sort(function (a, b) { return nrm(a) < nrm(b) ? -1 : 1; });
     }
     function testView(p, u, g) {
       var X = T.test;
       if (X.done) {
         var wrong = X.list.filter(function (i, k) { return X.pts[k] < 1; });
-        return html('<section class="card center"><p class="eyebrow">TOPOTOETS</p><h1>Je cijfer</h1><p class="grade big">' + H.cijfer(X.tot, X.list.length) + '</p><p class="big-score">' + String(X.tot).replace('.', ',') + ' van de ' + X.list.length + ' punten</p>' + map({ vb: zoomTo(X.list), show: X.list, st: function (i) { var k = X.list.indexOf(i); return X.pts[k] === 1 ? 'k3' : X.pts[k] ? 'k2' : 'kx'; }, labels: wrong.length <= 8 ? wrong.map(function (i) { return [i]; }) : [], big: .8 }) + '</section>' +
+        return html('<section class="card center"><p class="eyebrow">Topotoets</p><h1>Je cijfer</h1><p class="grade big">' + H.cijfer(X.tot, X.list.length) + '</p><p class="big-score">' + String(X.tot).replace('.', ',') + ' van de ' + X.list.length + ' punten</p>' + map({ vb: zoomTo(X.list), col: function () { return ''; }, show: X.list, st: function (i) { var k = X.list.indexOf(i); return X.pts[k] === 1 ? 'k3' : X.pts[k] ? 'k2' : 'kx'; }, labels: wrong.length <= 8 ? wrong.map(function (i) { return [i]; }) : [], big: .8 }) + '</section>' +
           (wrong.length ? '<section class="card"><h2>' + icon('eye') + ' Hier kun je nog van leren</h2>' + wrong.map(function (i) { var a = X.ans[X.list.indexOf(i)]; return '<div class="wrongq"><p class="right-ans">' + icon('check') + ' ' + esc(i.n) + (i.k === 'p' ? ' (provincie)' : '') + '</p><p class="small">' + (a ? 'Jij koos: ' + esc(a) + '. ' : '') + esc(i.tip) + '</p></div>'; }).join('') + '</section>' : '<div class="card note good">' + icon('star') + '<div><b>Alles goed! Wat een topper.</b></div></div>') +
           '<div class="actions col"><button class="btn big" data-a="s-topo" data-do="stop">Terug</button></div>');
       }
-      var it = X.list[X.i], a = X.ans[X.i] || '', used = X.ans.filter(function (_, k) { return k !== X.i; });
+      var it = X.list[X.i], a = X.ans[X.i] || '', bij = {}; X.ans.forEach(function (n, k) { if (n && k !== X.i) bij[n] = k + 1; });
+      if (X.check) return html(controleView(X));
       return html('<div class="runtop"><button class="ghost" data-a="s-topo" data-do="stop">' + icon('x') + ' Stop</button><span class="small">Vraag ' + (X.i + 1) + ' van ' + X.list.length + '</span></div><div class="readybar"><i style="width:' + Math.round(100 * X.i / X.list.length) + '%"></i></div><section class="card squiz tq"><h2 class="qq">Hoe heet ' + (it.k === 'p' ? 'deze provincie' : it.k === 'l' && it.n !== 'Afsluitdijk' ? 'dit water' : it.k === 's' && it.n !== 'Schiphol' && it.n !== 'Vaalserberg' ? 'deze plaats' : 'dit') + '?</h2>' + map({ vb: zoomTo(deel(it.t)), hot: it }) +
-        (X.m === 'typ' ? '<form class="ttyp" onsubmit="return false"><input id="tnaam" type="text" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" placeholder="Schrijf de naam" value="' + esc(a) + '"></form>' : '<div class="tchips test">' + X.namen.map(function (n) { return '<button class="tchip' + (a === n ? ' on' : '') + (used.indexOf(n) >= 0 ? ' used' : '') + '" data-a="s-topo" data-do="tk" data-v="' + esc(n) + '">' + esc(n) + '</button>'; }).join('') + '</div>') + '</section>' +
-        '<div class="actions col"><button class="btn big" data-a="s-topo" data-do="tv">' + (X.i + 1 < X.list.length ? 'Volgende' : 'Klaar met de toets') + '</button>' + (X.i ? '<button class="btn ghost" data-a="s-topo" data-do="tt">Vorige</button>' : '') + '</div>');
+        (X.m === 'typ' ? '<form class="ttyp" onsubmit="return false"><input id="tnaam" type="text" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" placeholder="Schrijf de naam" value="' + esc(a) + '"></form>' : '<div class="tchips test">' + X.namen.map(function (n) { return '<button class="tchip' + (a === n ? ' on' : '') + '" data-a="s-topo" data-do="tk" data-v="' + esc(n) + '">' + esc(n) + (bij[n] ? '<small class="bij">vraag ' + bij[n] + '</small>' : '') + '</button>'; }).join('') + '</div>') + '</section>' +
+        '<div class="tdock"><div class="actions col rij"><button class="btn big" data-a="s-topo" data-do="tv">' + (X.terug ? 'Terug naar het overzicht' : X.i + 1 < X.list.length ? 'Volgende' : 'Kijk je antwoorden na') + '</button>' + (X.i && !X.terug ? '<button class="btn ghost" data-a="s-topo" data-do="tt">Vorige</button>' : '') + '</div></div>');
+    }
+    /* laatste stap voor het inleveren: alles nog eens zien en kunnen veranderen */
+    function controleView(X) {
+      var leeg = X.list.filter(function (_, k) { return !X.ans[k]; }).length, tel = {}; X.ans.forEach(function (n) { if (n) tel[nrm(n)] = (tel[nrm(n)] || 0) + 1; });
+      var dubbel = X.list.some(function (_, k) { return X.ans[k] && tel[nrm(X.ans[k])] > 1 && !(X.ans[k] === 'Groningen' || X.ans[k] === 'Utrecht'); });
+      return '<div class="runtop"><button class="ghost" data-a="s-topo" data-do="stop">' + icon('x') + ' Stop</button><span class="small">Nakijken</span></div><section class="card"><h1>Klopt alles?</h1><p>Tik op een vraag om je antwoord te veranderen.' + (leeg ? ' <b>Je hebt nog ' + leeg + (leeg === 1 ? ' vraag' : ' vragen') + ' open.</b>' : '') + (dubbel ? ' <b>Een naam staat er twee keer: kijk die nog eens na.</b>' : '') + '</p><div class="tcontrole">' + X.list.map(function (_, k) { var a = X.ans[k], d = a && tel[nrm(a)] > 1 && a !== 'Groningen' && a !== 'Utrecht'; return '<button class="' + (!a ? 'leeg' : d ? 'dub' : '') + '" data-a="s-topo" data-do="tga" data-i="' + k + '"><b>' + (k + 1) + '</b><span>' + (a ? esc(a) : 'nog leeg') + '</span></button>'; }).join('') + '</div></section><div class="actions col"><button class="btn big" data-a="s-topo" data-do="tlever">Lever de toets in</button></div>';
     }
     function testScore(p, g) {
       var X = T.test; X.pts = X.list.map(function (i, k) { var a = X.ans[k] || '', r = X.m === 'typ' ? check(i, a) : a === i.n ? 2 : 0; return r / 2; });
@@ -379,8 +388,10 @@
         case 'verder': if (!r || (s && s.m !== 'leer' && r.a === null)) return; r.i++; c.stopSpeak(); if (r.i >= r.steps.length) finish(p, g); else prep(g); window.scrollTo(0, 0); break;
         case 'race': T.vb = null; raceStart(g); window.scrollTo(0, 0); break;
         case 'toets': T.vb = null; testStart(g, n, b.dataset.m); window.scrollTo(0, 0); break;
-        case 'tk': T.test.ans[T.test.i] = T.test.ans[T.test.i] === b.dataset.v ? '' : b.dataset.v; break;
-        case 'tv': if (T.test.i + 1 < T.test.list.length) T.test.i++; else testScore(p, g); window.scrollTo(0, 0); break;
+        case 'tk': T.test.ans[T.test.i] = T.test.ans[T.test.i] === b.dataset.v ? '' : b.dataset.v; { var eerder = T.test.ans.findIndex(function (n, k) { return n === b.dataset.v && k !== T.test.i; }); if (eerder >= 0 && T.test.ans[T.test.i]) c.toast('Deze naam gaf je ook bij vraag ' + (eerder + 1) + '. Je kunt dat straks nog veranderen.'); } break;
+        case 'tga': T.test.check = false; T.test.terug = true; T.test.i = +b.dataset.i; window.scrollTo(0, 0); break;
+        case 'tlever': testScore(p, g); window.scrollTo(0, 0); break;
+        case 'tv': if (T.test.terug || T.test.i + 1 >= T.test.list.length) { T.test.check = true; T.test.terug = false; } else T.test.i++; window.scrollTo(0, 0); break;
         case 'tt': T.test.i--; break;
         case 'sel': g.sel = Array.isArray(g.sel) ? g.sel : []; res = g.sel.indexOf(n); if (res >= 0) g.sel.splice(res, 1); else g.sel.push(n); g.sel.sort(function (a, b2) { return a - b2; }); c.save(); break;
         case 'stop': c.stopSpeak(); if (r && !r.done && c.zf && c.zf.current()) { var qr = c.zf.end({ flags: ['gestopt'] }); if (qr && !qr.n) p.act.pop(); c.save(); } T.run = T.test = T.race = null; T.vb = null; clearInterval(timer); break;
