@@ -61,7 +61,7 @@
 
     /* ---------- schermen ---------- */
     /* elk vak heeft een eigen kleur (styles.css, data-vk) en een gids: een vriendje dat ze zelf al heeft */
-    var VK = ['spelling', 'lezen', 'teken', 'dictee', 'topo', 'water', 'tijd'];
+    var VK = ['spelling', 'lezen', 'teken', 'dictee', 'topo', 'water', 'tijd', 'reken'];
     function vakOf(u) { return u.ui === 'topo' ? 'topo' : u.id === 'water' ? 'water' : 'tijd'; }
     function gids(p, vk) { var src = c.gids && c.gids(p, VK.indexOf(vk)); return src ? '<img class="gids" src="' + src + '" alt="">' : ''; }
     function tile(p, vk, attr, titel, sub, pct) { return '<button class="tegel vk" data-vk="' + vk + '" ' + attr + '><span class="tt1">' + esc(titel) + '</span><span class="tt2">' + esc(sub) + '</span>' + (pct === null ? '' : '<span class="tbar"><i style="width:' + Math.round(100 * pct) + '%"></i></span>') + gids(p, vk) + '</button>'; }
@@ -73,10 +73,10 @@
         var ct = CT && p.groep >= 6, now = ct ? CT.today(p) : '', nowDone = ct && CT.done(p, now);
         var taal = [c.spellingCard ? tile(p, 'spelling', 'data-a="nav" data-p="spelling"', 'Spelling', '10 woorden met de regels van Staal', null) : ''].concat(ct ? CT.tiles(p).map(function (t) { return tile(p, t.m, 'data-a="s-ct" data-do="open" data-m="' + t.m + '"', t.naam + (t.done ? ' ✓' : ''), t.sub, t.pct); }) : []);
         return '<h1 class="hubh">School</h1>' + (ct ? '<section class="vandaag vk" data-vk="' + now + '"><div><h2>' + (nowDone ? 'Vandaag gedaan: ' : 'Vandaag: ') + esc(CT.naam(now).toLowerCase()) + '</h2><p>' + (nowDone ? 'Goed gewerkt. Morgen staat er iets nieuws klaar.' : esc(CT.wat(now))) + '</p>' + (nowDone ? '' : '<button class="btn big wit" data-a="s-ct" data-do="vandaag">' + icon('play') + ' Start</button>') + '</div>' + gids(p, now) + '</section>' : '') +
-          '<h2 class="hubs">Taal en lezen</h2><div class="tegels">' + taal.join('') + '</div>' +
+          '<h2 class="hubs">' + (ct ? 'Taal, lezen en rekenen' : 'Taal') + '</h2><div class="tegels">' + taal.join('') + '</div>' +
           (open.length ? '<h2 class="hubs">Leren voor een toets</h2><div class="tegels">' + open.map(function (x) { var g0 = p.school && p.school[x.id], dl0 = g0 ? daysTo(g0.date) : null; return tile(p, vakOf(x), 'data-a="s-unit" data-u="' + x.id + '"', x.title, dl0 !== null && dl0 >= 0 ? (dl0 === 0 ? 'De toets is vandaag' : dl0 === 1 ? 'De toets is morgen' : 'Nog ' + dl0 + ' dagen tot de toets') : x.vak, g0 ? ready(prog(p, x), x) : 0); }).join('') + '</div>' : '') +
           (done.length ? '<h2 class="hubs">Afgerond</h2>' + done.map(function (x) { var r = graded(p, x); return '<button class="klaarrij" data-a="s-unit" data-u="' + x.id + '"><span class="cijf">' + esc(gradeTxt(r)) + '</span><span><b>' + esc(x.title) + '</b><small>' + esc(x.vak) + (r.date ? ', toets op ' + new Date(r.date + 'T12:00').toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' }) : '') + '</small></span></button>'; }).join('') : '') +
-          (ct ? '<button class="ouderrij" data-a="s-ct" data-do="ouders">' + icon('chart') + ' Voor ouders: zo gaat het met taal en lezen</button>' : '');
+          (ct ? '<button class="ouderrij" data-a="s-ct" data-do="ouders">' + icon('chart') + ' Voor ouders: zo gaat het</button>' : '');
       }
       var g = prog(p, u);
       var topo = u.ui === 'topo' && TP; if (topo) { var fullscreen = TP.full(p, u, g); if (fullscreen) return fullscreen; }

@@ -214,7 +214,7 @@
     }
 
     /* ---------- overzicht voor ouders ---------- */
-    var NAMES = { oefening: 'Oefening van vandaag', spelling: 'Spelling', zelf: 'Zelf hardop lezen', school: 'School', cito: 'Taal en lezen', samen: 'Samen lezen', dagplan: 'Dagplan klaar' };
+    var NAMES = { oefening: 'Oefening van vandaag', spelling: 'Spelling', zelf: 'Zelf hardop lezen', school: 'School', cito: 'Taal, lezen en rekenen', samen: 'Samen lezen', dagplan: 'Dagplan klaar' };
     function parentPanel(p) {
       var L = log(p).filter(function (r) { return NAMES[r.kind] && r.kind !== 'dagplan'; }), days = [];
       for (var i = 6; i >= 0; i--) { var d = new Date(); d.setDate(d.getDate() - i); var k = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); days.push({ k: k, lab: d.toLocaleDateString('nl-NL', { weekday: 'short' }), min: (p.days[k] && p.days[k].act) || 0, plan: log(p).some(function (r) { return r.kind === 'dagplan' && r.t.slice(0, 10) === k; }) }); }
