@@ -282,7 +282,7 @@
     }
     var lk = words.filter(function (w) { return E.vowelLength(w); }), lkWeek = rules.some(function (w) { return w.n === 3 || w.n === 4; });
     if (lkWeek || (n >= 5 && lk.length >= 4)) {
-      if (n <= 5) (E.week(3).sort_task || []).forEach(function (w) { if (lk.indexOf(w) < 0) lk.push(w); });
+      if (n <= 5) (E.week(3).sort_task || []).forEach(function (w) { if (lk.indexOf(w) < 0 && E.vowelLength(w)) lk.push(w); });
       steps.push({ type: 'lang', items: pick(lk, lkWeek ? 6 : 4) });
     }
     var due = E.dueWords(p.rev, Date.now(), 3);
@@ -391,7 +391,7 @@
 
   /* -- lang of kort -- */
   function exLang(p) {
-    var w = item(), st = sess.st, sy = E.syllables(w), v = (sy[0].match(/[aeou]/) || ['a'])[0], ans = E.vowelLength(w);
+    var w = item(), st = sess.st, sy = E.syllables(w), v = (sy[0].match(/[aeou]/) || [''])[0], ans = E.vowelLength(w);
     var fb = '';
     if (st.show) fb = '<div class="fb ' + (st.ok ? 'good' : 'oops') + '"><b>' + (st.ok ? 'Goed!' : 'Het is ' + ans + '.') + '</b><span class="word big">' + sylHtml(w, true) + '</span><small>' + langWhy(w, ans) + '</small></div>';
     return '<p class="ask">Hoe klinkt de <b>' + v + '</b> in het eerste stukje?</p><div class="bigword">' + esc(w) + '</div>' + fb +

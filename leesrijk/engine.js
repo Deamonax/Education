@@ -184,6 +184,8 @@
     var sy = syllables(w); if (sy.length < 2) return null;
     var s0 = sy[0], m = s0.match(/[aeiouy]+/g); if (!m || m.length !== 1) return null;
     var v = m[0]; if (!/^[aeou]$/.test(v)) return null;
+    /* voorvoegsels met een stomme e (ge-, be-, ver-, her-, ont-, er-, te-gen) zijn niet lang of kort */
+    if (/^(ge|be|ver|her|ont|er)$/.test(s0) || (s0 === 'te' && /^(gen|le)/.test(sy[1]))) return null;
     if (/(ch)$/.test(s0) || /^ch/.test(sy[1])) return 'kort';
     return syllableType(s0) === 'open' ? 'lang' : 'kort';
   }
