@@ -84,7 +84,7 @@
     function today(p) {
       var g = G(p), d = H.day(), done = MODS.filter(function (m) { return g.last[m] === d; })[0]; if (done) return done;
       var fresh = MODS.filter(function (m) { return !g.last[m]; })[0]; if (fresh) return fresh;
-      return MODS.map(function (m) { var days = Math.max(1, -H.daysTo(g.last[m])); return [m, days * (1.6 - score(g, m)) * (m === 'lezen' ? 1.8 : m === 'reken' ? 1.6 : 1)]; }).sort(function (a, b) { return b[1] - a[1]; })[0][0];
+      return MODS.map(function (m) { var days = Math.max(1, -H.daysTo(g.last[m])); return [m, (days < 2 ? .01 : days) * (1.6 - .6 * score(g, m)) * (m === 'lezen' ? 1.8 : m === 'reken' ? 1.4 : 1)]; }).sort(function (a, b) { return b[1] - a[1]; })[0][0];
     }
     function label(m) { return m === 'reken' ? 'Slim rekenen: 8 sommen' : m === 'lezen' ? 'Slim lezen: 1 tekst' : m === 'teken' ? 'Leestekens: 8 zinnen' : 'Zinnendictee: 10 woorden'; }
 
