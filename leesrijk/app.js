@@ -957,6 +957,6 @@
   /* offline (alleen via internet, niet bij dubbelklikken) */
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && location.hostname !== 'localhost') { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { }); }); }
   syncStart();
-  window.__lr = { store: function () { return store; }, sess: function () { return sess; }, chk: function () { return chk; }, school: function () { return SC && SC.state(); }, spelling: function () { return SP && SP.state(); }, zelf: function () { return ZF && ZF.state(); }, render: function () { render(); }, E: E, sync: function () { return SY; } };
+  window.__lr = { store: function () { return store; }, sess: function () { return sess; }, chk: function () { return chk; }, school: function () { return SC && SC.state(); }, spelling: function () { return SP && SP.state(); }, zelf: function () { return ZF && ZF.state(); }, render: function () { render(); }, E: E, topo: function () { return SC && SC.topo; }, sync: function () { return SY; } };
   render();
 })();
