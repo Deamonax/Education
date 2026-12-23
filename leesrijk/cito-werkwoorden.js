@@ -23,6 +23,11 @@
     vt: { naam: 'Vroeger: -te of -de', les: 'Haal -en weg en kijk naar de laatste letter. Zit die in \'t kofschip? Dan stam + te. Anders stam + de. Bij wij en jullie komt er nog een n achter.', vb: 'werken, k: werkte. Spelen, l: speelde.' },
     st: { naam: 'Vroeger: de klank verandert', les: 'Sommige werkwoorden veranderen van klank: lopen wordt liep. Zeg de zin hardop met gisteren ervoor. Je hoort vaak wat goed is. Er komt geen -te of -de achter.', vb: 'ik loop, gisteren liep ik' }
   };
+  RG.vd = { naam: 'Voltooid deelwoord', les: 'Na heeft, is of wordt staat vaak een voltooid deelwoord: gewerkt, gespeeld. Kijk naar de letter vóór -en. Zit die in \'t kofschip? Dan een t. Anders een d. Of maak het langer: gespeelde, dus gespeeld.', vb: 'werken, k: gewerkt. Spelen, l: gespeeld.' };
+  RG.dt = { naam: 'Betaalt of betaald?', les: 'Soms klinkt het precies hetzelfde. Staat er al een ander werkwoord, zoals heeft, is of wordt? Dan is het een voltooid deelwoord. Is het zelf de persoonsvorm? Dan schrijf je stam + t.', vb: 'Hij betaalt de rekening. Hij heeft de rekening betaald.' };
+  /* [heel werkwoord, stam, zin nu, zin met heeft/is] */
+  var DT = [['betalen', 'betaal', 'Mijn tante {} altijd met een pasje.', 'Mijn tante heeft de rekening {}.'], ['vertellen', 'vertel', 'Opa {} elke avond een verhaal.', 'Opa heeft ons een geheim {}.'], ['gebeuren', 'gebeur', 'Dat {} hier bijna nooit.', 'Er is gisteren iets vreemds {}.'], ['bestellen', 'bestel', 'Papa {} een pizza.', 'Papa heeft twee pizza\'s {}.'], ['beloven', 'beloof', 'Zij {} dat ze op tijd komt.', 'Zij heeft het gisteren {}.'], ['verhuizen', 'verhuis', 'Sam {} volgende week naar Assen.', 'Sam is vorig jaar {}.'], ['herhalen', 'herhaal', 'De juf {} de vraag.', 'De juf heeft de vraag twee keer {}.'], ['verdienen', 'verdien', 'Hij {} tien euro per uur.', 'Hij heeft veel geld {}.'], ['veranderen', 'verander', 'Het weer {} snel.', 'Het weer is vandaag snel {}.'], ['bewaren', 'bewaar', 'Oma {} alle brieven.', 'Oma heeft alle brieven {}.'], ['ontdekken', 'ontdek', 'De hond {} een spoor.', 'De hond heeft een spoor {}.'], ['gebruiken', 'gebruik', 'Hij {} een hamer.', 'Hij heeft een hamer {}.']];
+  function vdw(v) { var s = v[1], e = te(v[0]).charAt(0); return (/^(be|ge|ver|ont|her)/.test(v[0]) ? '' : 'ge') + (/[td]$/.test(s) ? s : s + e); }
   var IDS = ['pv', 'ik', 'hij', 'jij', 'vt', 'st'];
   function maak(t, r) {
     var p = function (a) { return a[Math.floor(r() * a.length)]; }, v, s, a, w, o;
@@ -30,6 +35,8 @@
     if (t === 'ik') { v = p(ALLE); return { t: t, inf: v[0], stam: v[1], voor: 'Ik ', na: ' ' + v[4] + '.', ans: v[1], tijd: 'nu', uit: v[0] + ': de stam is ' + v[1] + '. Bij ik schrijf je alleen de stam.' }; }
     if (t === 'hij') { v = p(ALLE); s = p(WIE.hij.concat(['Jij'])); a = plusT(v[1]); return { t: t, inf: v[0], stam: v[1], voor: s + ' ', na: ' ' + v[4] + '.', ans: a, tijd: 'nu', uit: 'De stam is ' + v[1] + '. ' + (/t$/.test(v[1]) ? 'Die eindigt al op een t, dus er komt niets bij.' : /d$/.test(v[1]) ? 'Stam + t is ' + a + ', met dt.' : 'Stam + t is ' + a + '.') }; }
     if (t === 'jij') { v = p(ALLE); w = p(['jij', 'je']); a = v[1]; return { t: t, inf: v[0], stam: v[1], voor: '', na: ' ' + w + ' ' + v[4] + '?', ans: a, begin: true, tijd: 'nu', uit: w.charAt(0).toUpperCase() + w.slice(1) + ' staat achter het werkwoord. Dan schrijf je alleen de stam: ' + a + '.' }; }
+    if (t === 'vd') { v = p(ZWAK.filter(function (x) { return ['reizen', 'stoppen', 'verhuizen'].indexOf(x[0]) < 0; })); s = p(WIE.hij); a = vdw(v); return { t: t, inf: v[0], stam: v[1], voor: s + ' heeft ' + v[4] + ' ', na: '.', ans: a, tijd: 'klaar', uit: /[td]$/.test(v[1]) ? 'De stam eindigt al op een ' + v[1].slice(-1) + '. Er komt geen extra letter bij: ' + a + '.' : 'De laatste letter vóór -en is de ' + medekl(v[0]) + '. Die zit ' + (te(v[0]) === 'te' ? '' : 'niet ') + 'in \'t kofschip, dus een ' + a.slice(-1) + ': ' + a + '.' }; }
+    if (t === 'dt') { v = p(DT); var nu = r() < .5; s = v[nu ? 2 : 3].split('{}'); a = nu ? plusT(v[1]) : vdw(v); return { t: t, inf: v[0], stam: v[1], voor: s[0], na: s[1], ans: a, tijd: nu ? 'nu' : 'klaar', uit: nu ? 'Dit is de persoonsvorm: stam + t is ' + a + '.' : 'Er staat al ' + (/ is /.test(s[0]) ? 'is' : 'heeft') + '. Dit is dus een voltooid deelwoord. Langer: ' + a + 'e. Je schrijft een ' + a.slice(-1) + '.' }; }
     v = p(t === 'vt' ? ZWAK : STERK); var mv = r() < .35; s = mv ? p(WIE.wij) : p(WIE.hij.concat(['Ik'])); a = mv ? v[3] : v[2]; var ls = /^(Ik|Hij|Zij|Wij|Jullie|Mijn|De|Papa)/.test(s) && s !== 'Papa' ? s.charAt(0).toLowerCase() + s.slice(1) : s; if (s === 'Papa') ls = 'papa';
     return { t: t, inf: v[0], stam: v[1], voor: 'Gisteren ', na: ' ' + ls + ' ' + v[4] + '.', ans: a, tijd: 'gisteren', mv: mv, uit: t === 'vt' ? 'Haal -en weg: de laatste letter is de ' + medekl(v[0]) + '. Die zit ' + (te(v[0]) === 'te' ? '' : 'niet ') + 'in \'t kofschip, dus ' + v[1] + ' + ' + te(v[0]) + (mv ? ' + n' : '') + ' = ' + a + '.' : 'De klank verandert: ' + v[0] + ', gisteren ' + v[2] + (mv ? ', wij ' + v[3] : '') + '.' };
   }
@@ -41,15 +48,19 @@
     if (it.t === 'ik' && y === plusT(s) && y !== s) return 'Bij ik komt er geen t achter.';
     if ((it.t === 'ik' || it.t === 'jij') && /d$/.test(s) && y === s.slice(0, -1) + 't') return 'Je hoort een t, maar maak het langer: ' + it.inf + '. Je schrijft een d.';
     if (it.t === 'vt') { var u = te(it.inf), f = u === 'te' ? 'de' : 'te', n = it.mv ? 'n' : ''; if (y === s + f + n) return 'Kijk naar de laatste letter vóór -en. Het moet -' + u + ' zijn.'; if (it.mv && y === s + u) return 'Het zijn er meer, dus er komt een n achter.'; if (/[td]$/.test(s) && y === s + 'e' + n) return 'De stam is ' + s + ' en daar komt nog -' + u + ' achter. Dus twee keer een ' + u.charAt(0) + '.'; if (!it.mv && y === s + u + 'n') return 'Het is er maar één, dus geen n.'; }
+    if (it.t === 'vd' && y === it.ans.replace(/^ge/, '')) return 'Er moet nog ge- voor.';
+    if ((it.t === 'vd' || it.t === 'dt') && y.slice(0, -1) === it.ans.slice(0, -1) && /[td]$/.test(y)) return it.tijd === 'nu' ? 'Er staat geen ander werkwoord. Dit is de persoonsvorm: stam + t.' : 'Maak het langer: ' + it.ans + 'e. Welke letter hoor je?';
     if (it.t === 'st') { if (/(te|de|ten|den)$/.test(y) && y !== it.ans) return 'Dit werkwoord krijgt geen -te of -de. De klank verandert.'; if (it.mv && it.ans.indexOf(y) === 0) return 'Het zijn er meer. Hoe klinkt het bij wij?'; }
     if (it.tijd === 'gisteren' && (y === s || y === plusT(s) || y === it.inf)) return 'Er staat gisteren. Het is dus al gebeurd.';
     if (it.tijd === 'nu' && y === it.inf) return 'Dit is het hele werkwoord. Haal eerst -en eraf.';
     return '';
   }
-  window.LR_WERKWOORD_PURE = { IDS: IDS, RG: RG, maak: maak, waarom: waarom, ZWAK: ZWAK, STERK: STERK, PV: PV };
+  window.LR_WERKWOORD_PURE = { IDS: IDS, RG: RG, maak: maak, waarom: waarom, ZWAK: ZWAK, STERK: STERK, PV: PV, DT: DT, vdw: vdw };
 
   window.LR_WERKWOORDEN = function (c, H, X) {
-    var esc = c.esc, icon = c.icon;
+    var esc = c.esc, icon = c.icon, I6 = IDS;
+    function heeft(g) { return g === 6 || !!(window.LR_GROEP_WW || {})[g]; }
+    function zet(g) { IDS = g === 6 ? I6 : (window.LR_GROEP_WW || {})[g] || I6; }
     function ww(g, t) { if (!g.ww || typeof g.ww !== 'object') g.ww = {}; return g.ww[t] || (g.ww[t] = { n: 0, ok: 0, s: [], d: '' }); }
     function kan(g, t) { var x = g.ww && g.ww[t]; if (!x || !x.n) return 0; return x.s.reduce(function (a, b) { return a + b; }, 0) / x.s.length * Math.min(1, x.n / 10); }
     function pct(g) { return IDS.reduce(function (a, t) { return a + kan(g, t); }, 0) / IDS.length; }
@@ -63,7 +74,7 @@
     }
     function prep() { var r = X.S.run; r.a = null; r.txt = ''; r.over = false; r.tip = ''; if (c.zf) c.zf.mark(); }
     function home(p, g) {
-      return X.back() + '<section class="card"><h1>Werkwoorden</h1><p>Met of zonder t? -te of -de? Hier leer je de regels één voor één.</p></section><button class="card go primary" data-a="s-ct" data-do="start" data-m="werkw"><span class="playdot">' + icon('play') + '</span><div><b>' + (g.les.werkw ? 'Oefen de volgende regel' : 'Eerst even kijken wat je al kunt') + '</b><small>' + (g.les.werkw ? 'Ongeveer 9 zinnen' : '12 zinnen. Fout is niet erg.') + '</small></div></button><section class="card"><h2>' + icon('book') + ' De 6 regels</h2><div class="tlist">' +
+      return X.back() + '<section class="card"><h1>Werkwoorden</h1><p>Met of zonder t? -te of -de? Hier leer je de regels één voor één.</p></section><button class="card go primary" data-a="s-ct" data-do="start" data-m="werkw"><span class="playdot">' + icon('play') + '</span><div><b>' + (g.les.werkw ? 'Oefen de volgende regel' : 'Eerst even kijken wat je al kunt') + '</b><small>' + (g.les.werkw ? 'Ongeveer 9 zinnen' : IDS.length * 2 + ' zinnen. Fout is niet erg.') + '</small></div></button><section class="card"><h2>' + icon('book') + ' De ' + IDS.length + ' regels</h2><div class="tlist">' +
         IDS.map(function (t, i) { var k = kan(g, t); return '<button class="trow" data-a="s-ct" data-do="wregel" data-id="' + t + '"><span class="tn ' + (k >= .85 ? 'done' : '') + '">' + (i + 1) + '</span><span class="tt">' + esc(RG[t].naam) + '<small class="tsub">' + esc(RG[t].vb) + '</small></span><span class="dots">' + [1, 2, 3].map(function (q) { return '<i class="' + (k * 3 >= q - .4 ? 'on' : '') + '"></i>'; }).join('') + '</span></button>'; }).join('') + '</div></section>';
     }
     function heel(it) { return it.voor + (it.begin ? it.ans.charAt(0).toUpperCase() + it.ans.slice(1) : it.ans) + it.na; }
@@ -73,7 +84,7 @@
       if (it.les) return X.top(r) + '<section class="card sp-rule"><p class="eyebrow">De regel</p><h1>' + esc(RG[it.les].naam) + X.sayBtn() + '</h1><p>' + esc(RG[it.les].les) + '</p><p class="rule">' + esc(RG[it.les].vb) + '</p>' + (it.les === 'vt' ? '<p class="kofs"><b>\'t kofschip</b><span>t</span><span>k</span><span>f</span><span>s</span><span>ch</span><span>p</span></p>' : '') + '</section>' + X.dock('', X.nextBtn('Ik snap het'));
       if (it.t === 'pv') return X.top(r) + '<section class="card squiz tq"><p class="eyebrow">Persoonsvorm</p><h2 class="qq">Tik op de persoonsvorm.' + X.sayBtn() + '</h2><div class="ctzin">' + it.ws.map(function (w, i) { return '<button class="ctw' + (fb && !r.meting ? i === it.k ? ' goedw' : r.k === i ? ' bad' : '' : '') + '" data-a="s-ct" data-do="wtik" data-i="' + i + '"' + (fb ? ' disabled' : '') + '>' + esc(w) + '</button>'; }).join(' ') + '</div></section>' + (fb ? X.dock(X.note(ok, ok ? 'Goed!' : 'Nog niet. Het is: ' + esc(it.ans) + '.', esc(it.uit)), X.nextBtn()) : '');
       var kl = ok || r.over;
-      return X.top(r) + '<section class="card squiz center"><p class="eyebrow">' + (it.tijd === 'nu' ? 'Het gebeurt nu' : 'Het is al gebeurd') + '</p><p class="wwinf">' + esc(it.inf) + '</p><p class="ctdz">' + esc(it.voor) + '<span class="ctgat">' + (fb ? esc(it.begin ? it.ans.charAt(0).toUpperCase() + it.ans.slice(1) : it.ans) : '. . . . .') + '</span>' + esc(it.na) + '</p><input id="wwin" class="sp-input' + (fb ? kl ? ' ok' : ' bad' : '') + '" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="' + (fb && !kl ? 'Schrijf het goed over' : 'Typ het werkwoord') + '" value="' + esc(r.txt) + '"' + (kl ? ' disabled' : '') + '></section>' +
+      return X.top(r) + '<section class="card squiz center"><p class="eyebrow">' + (it.t === 'dt' ? 'Betaalt of betaald?' : it.tijd === 'nu' ? 'Het gebeurt nu' : it.tijd === 'klaar' ? 'Het is klaar' : 'Het is al gebeurd') + '</p><p class="wwinf">' + esc(it.inf) + '</p><p class="ctdz">' + esc(it.voor) + '<span class="ctgat">' + (fb ? esc(it.begin ? it.ans.charAt(0).toUpperCase() + it.ans.slice(1) : it.ans) : '. . . . .') + '</span>' + esc(it.na) + '</p><input id="wwin" class="sp-input' + (fb ? kl ? ' ok' : ' bad' : '') + '" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="' + (fb && !kl ? 'Schrijf het goed over' : 'Typ het werkwoord') + '" value="' + esc(r.txt) + '"' + (kl ? ' disabled' : '') + '></section>' +
         X.dock(fb ? X.note(kl, ok ? 'Goed!' : r.over ? 'Nu goed!' : 'Nog niet. ' + esc(r.tip), esc(it.uit)) : '', kl ? X.nextBtn() : '<button class="btn big" data-a="s-ct" data-do="wcheck">Klaar</button>');
     }
     function klaar(p, g, ok, it) { var r = X.S.run; X.count(p, g, ok); boek(g, it.t, ok); if (!ok) r.wrong.push(it.zin ? it.zin + ' Persoonsvorm: ' + it.ans + '.' : heel(it)); c.save(); }
@@ -99,6 +110,6 @@
       return false;
     }
     function ouders(g, kv) { return IDS.map(function (t) { var x = g.ww && g.ww[t]; return kv(RG[t].naam, x && x.n ? x.ok + ' van ' + x.n + ' goed' : 'nog niet geoefend', x && x.n >= 3 && x.ok / x.n < .6); }).join(''); }
-    return { home: home, view: view, start: start, act: act, pct: pct, ouders: ouders };
+    return { home: home, view: view, start: start, act: act, pct: pct, ouders: ouders, zet: zet, heeft: heeft };
   };
 })();

@@ -4,6 +4,23 @@
 (function () {
   'use strict';
   /* k: p = provincie, s = stad (stip), v = vlak (gebied, eiland, meer), l = lijn (rivier, kanaal, dijk) */
+  function set(cfg) {
+    var S = cfg, items = [], byId = {}, naam = {}, LID = cfg.lid; S.items = items; S.byId = byId; S.naam = naam;
+    S.delen.forEach(function (d) {
+      Object.keys(d[3]).forEach(function (n) {
+        var x = d[3][n], k = Array.isArray(x) ? x[0] : d[2];
+        var it = { id: 't' + d[0] + '-' + n.toLowerCase().normalize('NFD').replace(/[^a-z]/g, ''), n: n, k: k, t: d[0], ts: [d[0]], type: 'topo', max: 1, q: n, tip: Array.isArray(x) ? x[1] : x, extra: Array.isArray(x) && !!x[2] };
+        it.vol = k === 'p' ? (cfg.deP || '') + (LID[n] || '') + n : (k === 's' && cfg.stad && cfg.stad.indexOf(n) >= 0 ? 'de stad ' : LID[n] || '') + n; items.push(it); byId[it.id] = it; if (k === 'p') naam[n] = it;
+      });
+    });
+    window.LR_SCHOOL_TEXTS[cfg.id] = S.delen.map(function (d) { return { n: d[0], title: d[1], body: '' }; });
+    window.LR_SCHOOL.units.push({ id: cfg.id, ui: 'topo', set: S, vak: 'Topografie', title: cfg.titel, sub: cfg.sub, groep: cfg.groep, intro: '', kern: {}, words: [], qs: [], items: items });
+    return S;
+  }
+  window.LR_SCHOOL = window.LR_SCHOOL || { units: [] };
+  window.LR_SCHOOL_TEXTS = window.LR_SCHOOL_TEXTS || {};
+  window.LR_TOPO_SET = set;
+
   var DELEN = [
     [1, 'De 12 provincies', 'p', {
       'Groningen': 'Helemaal rechtsboven, boven Drenthe.',
@@ -123,37 +140,30 @@
   /* lidwoord in de vraag: 'Waar ligt de Randstad?' */
   var LID = {}; 'Waddenzee Afsluitdijk Haarlemmermeer Randstad Oosterschelde Westerschelde Maas Waal Nederrijn Lek IJssel Noordzee Rijn Veluwe Biesbosch Vaalserberg'.split(' ').concat('Nieuwe Waterweg').forEach(function (n) { LID[n] = 'de '; });
   ['IJsselmeer', 'Markermeer', 'Noordzeekanaal', 'Amsterdam-Rijnkanaal'].forEach(function (n) { LID[n] = 'het '; });
-  var items = [], byId = {};
-  DELEN.forEach(function (d) {
-    Object.keys(d[3]).forEach(function (n) {
-      var x = d[3][n], k = Array.isArray(x) ? x[0] : d[2];
-      var it = { id: 't' + d[0] + '-' + n.toLowerCase().replace(/[^a-z]/g, ''), n: n, k: k, t: d[0], ts: [d[0]], type: 'topo', max: 1, q: n, tip: Array.isArray(x) ? x[1] : x, extra: Array.isArray(x) && !!x[2] };
-      it.vol = k === 'p' ? 'de provincie ' + n : (k === 's' && /^(Groningen|Utrecht)$/.test(n) ? 'de stad ' : LID[n] || '') + n; items.push(it); byId[it.id] = it;
-    });
-  });
-  window.LR_SCHOOL = window.LR_SCHOOL || { units: [] };
-  window.LR_SCHOOL_TEXTS = window.LR_SCHOOL_TEXTS || {};
-  window.LR_SCHOOL_TEXTS['topo-nl'] = DELEN.map(function (d) { return { n: d[0], title: d[1], body: '' }; });
-  window.LR_SCHOOL.units.push({ id: 'topo-nl', ui: 'topo', vak: 'Topografie', title: 'De kaart van Nederland', sub: '100 namen op de kaart: provincies, steden, water en gebieden', groep: 6, intro: '', kern: {}, words: [], qs: [], items: items });
+  set({ id: 'topo-nl', groep: 6, titel: 'De kaart van Nederland', sub: '100 namen op de kaart: provincies, steden, water en gebieden', kaart: 'LR_TOPO_MAP', delen: DELEN, hoofd: HOOFD, alias: ALIAS, lid: LID, stad: ['Groningen', 'Utrecht'], deP: 'de provincie ', land: 'Nederland', p: 'provincie', dezeP: 'deze provincie', water: true,
+    geen: ['Randstad', 'Rijnmond'], dit: ['Schiphol', 'Vaalserberg'], dubbel: ['Groningen', 'Utrecht'], tint: { 'Groningen': 0, 'Friesland': 1, 'Drenthe': 2, 'Overijssel': 3, 'Gelderland': 4, 'Flevoland': 5, 'Utrecht': 0, 'Noord-Holland': 2, 'Zuid-Holland': 1, 'Zeeland': 3, 'Noord-Brabant': 0, 'Limburg': 2 } });
 
-  window.LR_TOPO_UI = function (c, H) {
-    var M = window.LR_TOPO_MAP, esc = c.esc, icon = c.icon, T = { run: null, test: null, race: null, sel: null, vb: null }, timer = null;
+  window.LR_TOPO_UI = function (c, H, ST) {
+    var items = ST.items, byId = ST.byId, DELEN = ST.delen, HOOFD = ST.hoofd, ALIAS = ST.alias || {}, GEEN = ST.geen || [], DIT = ST.dit || [], NC = items.filter(function (i) { return !i.extra; }).length, M = window[ST.kaart], esc = c.esc, icon = c.icon, T = { run: null, test: null, race: null, sel: null, vb: null }, timer = null;
     var FULL = [0, 0, M.w, M.h], PROV = items.filter(function (i) { return i.k === 'p'; });
     function deel(n) { return items.filter(function (i) { return i.t === n; }); }
     function pos(it) { return it.k === 's' ? M.D[it.n] : M.C[it.n]; }
     function same(a, b) { return (a.k === 's') === (b.k === 's') && (a.k === 'p') === (b.k === 'p'); }
 
     /* ---------- kaart ---------- */
-    var BB = {}, TINT = { 'Groningen': 0, 'Friesland': 1, 'Drenthe': 2, 'Overijssel': 3, 'Gelderland': 4, 'Flevoland': 5, 'Utrecht': 0, 'Noord-Holland': 2, 'Zuid-Holland': 1, 'Zeeland': 3, 'Noord-Brabant': 0, 'Limburg': 2 };
+    var BB = {}, TINT = ST.tint || {};
+    if (!ST.tint) kleur();
+    /* buurlanden krijgen verschillende tinten: kies de tint die het verst weg voorkomt */
+    function kleur() { PROV.forEach(function (p, n) { var q = M.C[p.n], best = 0, bd = -1; for (var t = 0; t < 6; t++) { var dm = 1e9; PROV.slice(0, n).forEach(function (o) { if (TINT[o.n] === t) { var z = M.C[o.n]; dm = Math.min(dm, Math.hypot(z[0] - q[0], z[1] - q[1])); } }); if (dm > bd) { bd = dm; best = t; } } TINT[p.n] = best; }); }
     function pathBox(d) { var m = d.match(/-?[\d.]+/g).map(Number), b = [1e9, 1e9, -1e9, -1e9]; for (var i = 0; i < m.length; i += 2) { b[0] = Math.min(b[0], m[i]); b[1] = Math.min(b[1], m[i + 1]); b[2] = Math.max(b[2], m[i]); b[3] = Math.max(b[3], m[i + 1]); } return b; }
     function itBox(it) { if (BB[it.id]) return BB[it.id]; var q = M.D[it.n]; return (BB[it.id] = it.k === 's' ? [q[0], q[1], q[0], q[1]] : pathBox(it.k === 'l' ? M.R[it.n] : M.A[it.n])); }
     function zoomTo(list) {
-      if (!list.length || list.some(function (i) { return i.extra || i.k === 'p'; })) return FULL;
+      if (!list.length || list.some(function (i) { return i.extra || (i.k === 'p' && ST.water); })) return FULL;
       var b = [1e9, 1e9, -1e9, -1e9]; list.forEach(function (i) { var x = itBox(i); b = [Math.min(b[0], x[0]), Math.min(b[1], x[1]), Math.max(b[2], x[2]), Math.max(b[3], x[3])]; });
-      var pad = 34, w = b[2] - b[0] + 2 * pad, h = b[3] - b[1] + 2 * pad, r = M.w / M.h; if (w / h < r) w = h * r; else h = w / r;
+      var pad = 34, w = b[2] - b[0] + 2 * pad, h = b[3] - b[1] + 2 * pad, r = ST.water ? M.w / M.h : Math.max(1.05, Math.min(M.w / M.h, w / h)); if (w / h < r) w = h * r; else h = w / r;
       if (w >= M.w * .92) return FULL;
-      if (w < 190) { w = 190; h = w / r; }
-      var x0 = Math.max(0, Math.min(M.w - w, (b[0] + b[2] - w) / 2)), y0 = Math.max(0, Math.min(M.h - h, (b[1] + b[3] - h) / 2));
+      if (w < (ST.water ? M.w * .31 : 170)) { w = ST.water ? M.w * .31 : 170; h = w / r; }
+      var x0 = Math.max(0, Math.min(M.w - w, (b[0] + b[2] - w) / 2)), y0 = Math.max(0, Math.min(Math.max(0, M.h - h), (b[1] + b[3] - h) / 2));
       return [x0, y0, w, h];
     }
     function shapeOf(it, cls, extra) {
@@ -164,11 +174,12 @@
     function label(it, z, cls) { var q = pos(it), fs = 17 * z, w = it.n.length * fs * .58, x = Math.max(T.vbT[0] + w / 2 + 4 * z, Math.min(T.vbT[0] + T.vbT[2] - w / 2 - 4 * z, q[0])), y = q[1] - (it.k === 's' ? 13 : 0) * z; if (y - fs < T.vbT[1]) y = q[1] + 26 * z; return '<text class="tlab ' + (cls || '') + '" x="' + x + '" y="' + y + '" font-size="' + fs + '" stroke-width="' + 4.5 * z + '">' + esc(it.n) + '</text>'; }
     /* o: vb, col(it) kleur per provincie, show[] kandidaten, hot (uitgelicht), good, bad, labels[] */
     function map(o) {
-      var vb = o.vb || FULL, z = vb[2] / M.w * (o.big || 1) * (window.innerWidth < 600 ? 1.45 : 1), s = '', from = T.vb || vb; T.vbT = vb;
+      var vb = o.vb || FULL, z = (ST.water ? vb[2] / M.w : vb[2] / 620) * (o.big || 1) * (window.innerWidth < 600 ? 1.45 : 1), s = '', from = T.vb || vb; T.vbT = vb;
       s += '<rect class="sea" x="-600" y="-600" width="1900" height="1900"/><path class="buren" d="' + M.buren + '"/>';
       PROV.forEach(function (p) { s += '<path class="prov ' + (o.col ? o.col(p) : 'a' + TINT[p.n]) + '" d="' + M.A[p.n] + '" stroke-width="' + 1.1 * z + '"/>'; });
       Object.keys(M.R).forEach(function (n) { var dk = n === '_dijk' || n === 'Afsluitdijk'; s += '<path class="riv' + (dk ? ' dijk' : '') + '" d="' + M.R[n] + '" stroke-width="' + (dk ? 2.4 : 1.7) * z + '"/>'; });
       (o.show || []).forEach(function (i) { if (i.k === 'v' || i.k === 'p') s += shapeOf(i, 'cand ' + (i.k === 'p' ? 'pr ' : '') + (o.st ? o.st(i) : ''), 'data-t="' + i.id + '" stroke-width="' + 1.6 * z + '"'); });
+      if (o.tap && !ST.water) (o.show || []).forEach(function (i) { if (i.k === 'l' || i.k === 's') return; var bx = itBox(i), q = pos(i); if (Math.max(bx[2] - bx[0], bx[3] - bx[1]) < 26 * z) s += '<circle class="hit" cx="' + q[0] + '" cy="' + q[1] + '" r="' + 13 * z + '" data-t="' + i.id + '"/>'; });
       (o.show || []).forEach(function (i) { if (i.k === 'l') s += shapeOf(i, 'cand ' + (o.st ? o.st(i) : ''), 'stroke-width="' + 4 * z + '"') + shapeOf(i, 'hit', 'data-t="' + i.id + '" stroke-width="' + 20 * z + '"'); });
       [['good', o.good], ['bad', o.bad], ['hot', o.hot]].forEach(function (x) { if (x[1] && x[1].k !== 's') s += shapeOf(x[1], x[0], 'stroke-width="' + (x[1].k === 'l' ? 7 : 2.6) * z + '"'); });
       (o.show || []).forEach(function (i) { if (i.k === 's') s += shapeOf(i, 'dot ' + (o.st ? o.st(i) : ''), 'r="' + 6 * z + '" stroke-width="' + 1.8 * z + '"') + shapeOf(i, 'hit', 'data-t="' + i.id + '" r="' + 13 * z + '"'); });
@@ -178,7 +189,7 @@
       (o.labels || []).forEach(function (l) { s += label(l[0], z, l[1]); });
       if (o.pin && o.hot) { var q = pos(o.hot); if (o.hot.k !== 's') s += '<g class="pin"><circle cx="' + q[0] + '" cy="' + q[1] + '" r="' + 13 * z + '"/><text x="' + q[0] + '" y="' + (q[1] + 6 * z) + '" font-size="' + 17 * z + '">?</text></g>'; }
       T.anim = [from, vb]; T.vb = vb;
-      return '<div class="tmap' + (o.tap ? ' tap' : '') + '"><svg id="tkaart" viewBox="' + from.join(' ') + '" role="img" aria-label="Kaart van Nederland">' + s + '</svg></div>';
+      return '<div class="tmap' + (o.tap ? ' tap' : '') + '"><svg id="tkaart" style="aspect-ratio:' + (vb[2] / vb[3]).toFixed(3) + '" viewBox="' + from.join(' ') + '" role="img" aria-label="Kaart van ' + esc(ST.land) + '">' + s + '</svg></div>';
     }
     /* na het tekenen: vloeiend inzoomen */
     function after() {
@@ -198,14 +209,14 @@
       var next = DELEN.filter(function (x) { return sel.indexOf(x[0]) >= 0 && deel(x[0]).some(function (i) { return !i.extra && !g.q[i.id]; }); })[0];
       var cta = d.length >= 5 ? ['0', 'Herhaal ' + Math.min(10, d.length) + ' namen', 'Deze ken je al een beetje. Nu niet vergeten!'] : next ? [next[0], (deel(next[0]).some(function (i) { return g.q[i.id]; }) ? 'Ga verder: ' : 'Begin met: ') + next[1], '5 namen tegelijk, ongeveer 5 minuten.'] : ['0', 'Oefen 10 namen', 'Je hebt alle delen gehad. Blijf herhalen.'];
       return '<button class="card go primary" data-a="s-topo" data-do="oefen" data-n="' + cta[0] + '"><span class="playdot">' + icon('play') + '</span><div><b>' + esc(cta[1]) + '</b><small>' + esc(cta[2]) + '</small></div></button>' +
-        '<section class="card"><h2>' + icon('flag') + ' Jouw kaart</h2><p><b class="tbig">' + known(g, core) + '</b> van de 100 namen ken je echt.</p>' +
-        map({ vb: FULL, show: items.filter(function (i) { return !i.extra && i.n !== 'Randstad' && i.n !== 'Rijnmond' && i.k !== 'p' && H.box(g, i) > 0; }), col: function (i) { return lvl(g, i); }, st: function (i) { return lvl(g, i); }, big: .75 }) +
+        '<section class="card"><h2>' + icon('flag') + ' Jouw kaart</h2><p><b class="tbig">' + known(g, core) + '</b> van de ' + NC + ' namen ken je echt.</p>' +
+        map({ vb: FULL, show: items.filter(function (i) { return !i.extra && GEEN.indexOf(i.n) < 0 && i.k !== 'p' && H.box(g, i) > 0; }), col: function (i) { return lvl(g, i); }, st: function (i) { return lvl(g, i); }, big: .75 }) +
         '<p class="tleg"><span class="k1">net geleerd</span><span class="k2">bijna</span><span class="k3">ken je echt</span></p><p class="small">Een naam wordt groen als je hem op drie verschillende dagen goed hebt.</p></section>' +
-        '<section class="card"><h2>' + icon('book') + ' De 10 delen</h2><div class="tlist">' + DELEN.map(function (x) { var l = deel(x[0]).filter(function (i) { return !i.extra; }), k = known(g, l), seen = l.filter(function (i) { return g.q[i.id]; }).length; return '<button class="trow" data-a="s-topo" data-do="deel" data-n="' + x[0] + '"><span class="tn ' + (k === l.length ? 'done' : '') + '">' + (k === l.length ? icon('check') : x[0]) + '</span><span class="tt">' + esc(x[1]) + '<small class="tsub">' + (seen ? seen + ' geleerd, ' + k + ' echt gekend' : 'nog niet begonnen') + ' · ' + l.length + ' namen</small></span></button>'; }).join('') + '</div></section>';
+        '<section class="card"><h2>' + icon('book') + ' De ' + DELEN.length + ' delen</h2><div class="tlist">' + DELEN.map(function (x) { var l = deel(x[0]).filter(function (i) { return !i.extra; }), k = known(g, l), seen = l.filter(function (i) { return g.q[i.id]; }).length; return '<button class="trow" data-a="s-topo" data-do="deel" data-n="' + x[0] + '"><span class="tn ' + (k === l.length ? 'done' : '') + '">' + (k === l.length ? icon('check') : x[0]) + '</span><span class="tt">' + esc(x[1]) + '<small class="tsub">' + (seen ? seen + ' geleerd, ' + k + ' echt gekend' : 'nog niet begonnen') + ' · ' + l.length + ' namen</small></span></button>'; }).join('') + '</div></section>';
     }
     function deelView(p, u, g) {
       var x = DELEN[T.sel - 1], l = deel(x[0]);
-      return '<button class="ghost back" data-a="s-topo" data-do="terug">' + icon('back') + ' Alle delen</button><section class="card"><p class="eyebrow">Deel ' + x[0] + ' van 10</p><h1>' + esc(x[1]) + '</h1>' +
+      return '<button class="ghost back" data-a="s-topo" data-do="terug">' + icon('back') + ' Alle delen</button><section class="card"><p class="eyebrow">Deel ' + x[0] + ' van ' + DELEN.length + '</p><h1>' + esc(x[1]) + '</h1>' +
         map({ vb: zoomTo(l), show: l, st: function (i) { return lvl(g, i); }, hot: T.look, labels: T.look ? [[T.look]] : [], big: .85 }) +
         '<p class="tinfo" aria-live="polite">' + (T.look ? '<b>' + esc(T.look.n) + '.</b> ' + esc(T.look.tip) : 'Tik op een naam. Dan zie je waar het ligt.') + '</p><div class="tchips">' + l.map(function (i) { return '<button class="tchip ' + lvl(g, i) + (T.look === i ? ' on' : '') + '" data-a="s-topo" data-do="kijk" data-id="' + i.id + '">' + esc(i.n) + (i.extra ? ' <small>extra</small>' : '') + '</button>'; }).join('') + '</div></section>' +
         '<div class="actions col"><button class="btn big" data-a="s-topo" data-do="oefen" data-n="' + x[0] + '">' + icon('play') + ' Oefen dit deel</button><button class="btn ghost" data-a="s-topo" data-do="toets" data-n="' + x[0] + '" data-m="lijst">Toets over dit deel</button></div>';
@@ -247,14 +258,14 @@
     function prep(g) {
       var r = T.run, s = r.steps[r.i]; r.a = null; r.txt = ''; r.near = false; if (!s) return;
       if (s.m === 'kies') s.opts = H.shuffle([s.it].concat(near(s.it, 3)));
-      if (s.m === 'hoofd') s.opts = H.shuffle([s.it].concat(H.shuffle(items.filter(function (i) { return i.t === 2 && i !== s.it && HOOFD[i.n]; })).slice(0, 3)));
+      if (s.m === 'hoofd') s.opts = H.shuffle([s.it].concat(H.shuffle(items.filter(function (i) { return i.k === 's' && i !== s.it && HOOFD[i.n]; })).slice(0, 3)));
       if (c.zf) c.zf.mark(); say();
     }
     function say(force) {
       var s = T.run && T.run.steps[T.run.i]; if (!s) return;
       c.speak(s.m === 'leer' ? s.it.n + '. ' + s.it.tip : s.m === 'wijs' ? 'Waar ligt ' + s.it.vol + '?' : s.m === 'hoofd' ? 'Wat is de hoofdstad van ' + HOOFD[s.it.n] + '?' : s.m === 'kies' ? 'Hoe heet dit?' : 'Hoe heet dit? Schrijf de naam op.', force ? { force: true } : undefined);
     }
-    function cands(it, g) { var l = deel(it.t).filter(function (i) { return same(i, it) && !(i.extra && i !== it); }); return l.length >= 4 ? l : items.filter(function (i) { return (i.t === it.t || i.t === 6 || i.t === 7) && same(i, it) && !i.extra; }); }
+    function cands(it, g) { var l = deel(it.t).filter(function (i) { return same(i, it) && !(i.extra && i !== it); }); return l.length >= 4 ? l : items.filter(function (i) { return (i.t === it.t || !ST.water || i.t === 6 || i.t === 7) && same(i, it) && !i.extra; }); }
     function runView(p, u, g) {
       var r = T.run, s = r.steps[r.i];
       if (r.done) {
@@ -266,8 +277,8 @@
       var sayb = ' <button class="mini" data-a="s-topo" data-do="zeg" aria-label="Lees voor">' + icon('sound') + '</button>';
       if (s.m === 'leer') { top = '<p class="eyebrow">Nieuw</p><h2 class="qq">' + esc(it.n) + sayb + '</h2>'; body = map({ vb: vb, hot: it, labels: [[it]] }) + '<p class="tinfo">' + esc(it.tip) + '</p>'; }
       else if (s.m === 'wijs') { top = '<p class="eyebrow">Wijs aan op de kaart</p><h2 class="qq">Waar ligt ' + esc(it.vol) + '?' + sayb + '</h2>'; body = map({ vb: vb, tap: !fb, show: cands(it, g), good: fb ? it : null, bad: fb && !ok ? r.a : null, labels: fb ? (ok ? [[it, 'g']] : [[r.a, 'b'], [it, 'g']]) : [] }); }
-      else if (s.m === 'hoofd') { top = '<p class="eyebrow">Hoofdstad</p><h2 class="qq">Wat is de hoofdstad van ' + esc(HOOFD[it.n]) + '?' + sayb + '</h2>'; body = map({ vb: FULL, hot: byId['t1-' + HOOFD[it.n].toLowerCase().replace(/[^a-z]/g, '')], good: fb ? it : null, labels: fb ? [[it, 'g']] : [] }) + opts(s, fb, r); }
-      else { top = '<p class="eyebrow">' + (s.m === 'typ' ? 'Schrijf de naam' : 'Welke naam hoort hierbij?') + '</p><h2 class="qq">Hoe heet ' + (it.k === 'p' ? 'deze provincie' : it.k === 's' && it.n !== 'Schiphol' && it.n !== 'Vaalserberg' ? 'deze plaats' : 'dit') + '?' + sayb + '</h2>'; body = map({ vb: vb, hot: fb ? null : it, good: fb ? it : null, labels: fb ? [[it, 'g']] : [] }) + (s.m === 'kies' ? opts(s, fb, r) : typBox(fb, r)); }
+      else if (s.m === 'hoofd') { top = '<p class="eyebrow">Hoofdstad</p><h2 class="qq">Wat is de hoofdstad van ' + esc(HOOFD[it.n]) + '?' + sayb + '</h2>'; body = map({ vb: ST.water ? FULL : vb, hot: ST.naam[HOOFD[it.n]], good: fb ? it : null, labels: fb ? [[it, 'g']] : [] }) + opts(s, fb, r); }
+      else { top = '<p class="eyebrow">' + (s.m === 'typ' ? 'Schrijf de naam' : 'Welke naam hoort hierbij?') + '</p><h2 class="qq">Hoe heet ' + (it.k === 'p' ? ST.dezeP : it.k === 's' && DIT.indexOf(it.n) < 0 ? 'deze plaats' : 'dit') + '?' + sayb + '</h2>'; body = map({ vb: vb, hot: fb ? null : it, good: fb ? it : null, labels: fb ? [[it, 'g']] : [] }) + (s.m === 'kies' ? opts(s, fb, r) : typBox(fb, r)); }
       var msg = fb ? '<div class="card note ' + (ok ? 'good' : 'oops') + '">' + icon(ok ? 'check' : 'eye') + '<div><b>' + (ok ? (r.near ? 'Goed! Let op de spelling: ' + esc(it.n) + '.' : 'Goed zo!') : 'Nog niet. Dit is ' + esc(it.k === 'p' ? it.n : it.vol) + '.') + '</b><p>' + esc(it.tip) + '</p></div></div>' : '';
       var next = fb || s.m === 'leer' ? '<div class="actions col"><button class="btn big" data-a="s-topo" data-do="verder">' + (s.m === 'leer' ? 'Ik weet het' : 'Verder') + '</button></div>' : '';
       return html('<div class="runtop"><button class="ghost" data-a="s-topo" data-do="stop">' + icon('x') + ' Stop</button><span class="small">' + (r.i + 1) + ' van ' + r.steps.length + '</span></div><div class="readybar"><i style="width:' + Math.round(100 * r.i / r.steps.length) + '%"></i></div><section class="card squiz tq">' + top + body + '</section>' + (next ? '<div class="tdock">' + msg + next + '</div>' : ''));
@@ -301,18 +312,18 @@
 
     /* ---------- toporace ---------- */
     function raceNext(g) { var R = T.race, l = R.pool.filter(function (i) { return i !== R.it; }); R.it = l[Math.floor(Math.random() * l.length)]; R.bad = null; }
-    function raceStart(g) { var pool = items.filter(function (i) { return g.q[i.id] && !i.extra && i.n !== 'Randstad' && i.n !== 'Rijnmond'; }); T.race = { pool: pool, n: 0, miss: 0, end: Date.now() + 60000, done: false }; raceNext(g); clearInterval(timer); timer = setInterval(function () { var R = T.race; if (!R || R.done) { clearInterval(timer); return; } var left = Math.max(0, Math.ceil((R.end - Date.now()) / 1000)), el = document.getElementById('tklok'); if (el) el.textContent = left; if (!left) { clearInterval(timer); raceEnd(); } }, 200); }
+    function raceStart(g) { var pool = items.filter(function (i) { return g.q[i.id] && !i.extra && GEEN.indexOf(i.n) < 0; }); T.race = { pool: pool, n: 0, miss: 0, end: Date.now() + 60000, done: false }; raceNext(g); clearInterval(timer); timer = setInterval(function () { var R = T.race; if (!R || R.done) { clearInterval(timer); return; } var left = Math.max(0, Math.ceil((R.end - Date.now()) / 1000)), el = document.getElementById('tklok'); if (el) el.textContent = left; if (!left) { clearInterval(timer); raceEnd(); } }, 200); }
     function raceEnd() { var p = c.P(), R = T.race; if (!p || !R) return; var g = H.prog(p); R.done = true; R.rec = R.n > (g.race | 0); if (R.rec) g.race = R.n; if (c.zf) c.zf.addLog(p, { kind: 'school', title: 'Toporace', n: R.n + R.miss, ok: R.n, flags: [] }); c.save(); c.speak(R.rec ? 'Nieuw record! ' + R.n + ' goed.' : R.n + ' goed!'); c.render(); }
     function raceView(p, u, g) {
       var R = T.race;
       if (R.done) return '<section class="card center"><p class="eyebrow">Toporace</p><h1>' + (R.rec ? 'Nieuw record!' : 'Tijd!') + '</h1><p class="grade big">' + R.n + '</p><p>' + (R.n === 1 ? 'plaats' : 'plaatsen') + ' goed aangewezen in één minuut.' + (R.rec ? '' : ' Je record is ' + g.race + '.') + '</p><div class="actions col"><button class="btn big" data-a="s-topo" data-do="race">Nog een keer</button><button class="btn ghost" data-a="s-topo" data-do="stop">Terug</button></div></section>';
       var show = R.pool.filter(function (i) { return same(i, R.it); });
-      return html('<div class="runtop"><button class="ghost" data-a="s-topo" data-do="stop">' + icon('x') + ' Stop</button><span class="trace"><b>' + R.n + '</b> goed</span><span class="trace">' + icon('timer') + ' <b id="tklok">' + Math.max(0, Math.ceil((R.end - Date.now()) / 1000)) + '</b></span></div><section class="card squiz tq"><h2 class="qq">' + esc(R.it.n) + (R.it.k === 'p' ? ' <small>(provincie)</small>' : '') + '</h2>' + map({ vb: FULL, tap: true, show: show, bad: R.bad, labels: R.bad ? [[R.bad, 'b']] : [], big: .8 }) + '</section>');
+      return html('<div class="runtop"><button class="ghost" data-a="s-topo" data-do="stop">' + icon('x') + ' Stop</button><span class="trace"><b>' + R.n + '</b> goed</span><span class="trace">' + icon('timer') + ' <b id="tklok">' + Math.max(0, Math.ceil((R.end - Date.now()) / 1000)) + '</b></span></div><section class="card squiz tq"><h2 class="qq">' + esc(R.it.n) + (R.it.k === 'p' ? ' <small>(' + ST.p + ')</small>' : '') + '</h2>' + map({ vb: FULL, tap: true, show: show, bad: R.bad, labels: R.bad ? [[R.bad, 'b']] : [], big: .8 }) + '</section>');
     }
 
     /* ---------- topotoets ---------- */
     function toetsTab(p, u, g) {
-      var sel = chosen(g), all = sel.length === 10;
+      var sel = chosen(g), all = sel.length === DELEN.length;
       return '<section class="card"><h2>' + icon('timer') + ' Topotoets</h2><p>Een kaart zonder namen, net als op school. Je ziet pas aan het eind wat goed was.</p><p class="small">' + (all ? 'De toets gaat over alle delen.' : 'De toets gaat over: ' + sel.map(function (n) { return esc(DELEN[n - 1][1]); }).join(', ') + '.') + '</p><div class="actions col"><button class="btn big" data-a="s-topo" data-do="toets" data-n="0" data-m="lijst">Kies uit een lijst · 20 vragen</button><button class="btn ghost" data-a="s-topo" data-do="toets" data-n="0" data-m="typ">Zelf schrijven · 20 vragen (moeilijker)</button></div><p class="small">Bij zelf schrijven krijg je voor een spelfout een half punt.</p></section>' +
         (g.tests.length ? '<section class="card"><h2>' + icon('chart') + ' Vorige keren</h2>' + g.tests.slice(-6).reverse().map(function (t) { return '<div class="kv"><span>' + t.date.slice(8, 10) + '-' + t.date.slice(5, 7) + ' · ' + esc(t.title || 'Topotoets') + ' · ' + String(t.pts).replace('.', ',') + ' van ' + t.max + '</span><b class="grade">' + H.cijfer(t.pts, t.max) + '</b></div>'; }).join('') + '</section>' : '');
     }
@@ -328,20 +339,20 @@
       if (X.done) {
         var wrong = X.list.filter(function (i, k) { return X.pts[k] < 1; });
         return html('<section class="card center"><p class="eyebrow">Topotoets</p><h1>Je cijfer</h1><p class="grade big">' + H.cijfer(X.tot, X.list.length) + '</p><p class="big-score">' + String(X.tot).replace('.', ',') + ' van de ' + X.list.length + ' punten</p>' + map({ vb: zoomTo(X.list), col: function () { return ''; }, show: X.list, st: function (i) { var k = X.list.indexOf(i); return X.pts[k] === 1 ? 'k3' : X.pts[k] ? 'k2' : 'kx'; }, labels: wrong.length <= 8 ? wrong.map(function (i) { return [i]; }) : [], big: .8 }) + '</section>' +
-          (wrong.length ? '<section class="card"><h2>' + icon('eye') + ' Hier kun je nog van leren</h2>' + wrong.map(function (i) { var a = X.ans[X.list.indexOf(i)]; return '<div class="wrongq"><p class="right-ans">' + icon('check') + ' ' + esc(i.n) + (i.k === 'p' ? ' (provincie)' : '') + '</p><p class="small">' + (a ? 'Jij koos: ' + esc(a) + '. ' : '') + esc(i.tip) + '</p></div>'; }).join('') + '</section>' : '<div class="card note good">' + icon('star') + '<div><b>Alles goed! Wat een topper.</b></div></div>') +
+          (wrong.length ? '<section class="card"><h2>' + icon('eye') + ' Hier kun je nog van leren</h2>' + wrong.map(function (i) { var a = X.ans[X.list.indexOf(i)]; return '<div class="wrongq"><p class="right-ans">' + icon('check') + ' ' + esc(i.n) + (i.k === 'p' ? ' (' + ST.p + ')' : '') + '</p><p class="small">' + (a ? 'Jij koos: ' + esc(a) + '. ' : '') + esc(i.tip) + '</p></div>'; }).join('') + '</section>' : '<div class="card note good">' + icon('star') + '<div><b>Alles goed! Wat een topper.</b></div></div>') +
           '<div class="actions col"><button class="btn big" data-a="s-topo" data-do="stop">Terug</button></div>');
       }
       var it = X.list[X.i], a = X.ans[X.i] || '', bij = {}; X.ans.forEach(function (n, k) { if (n && k !== X.i) bij[n] = k + 1; });
       if (X.check) return html(controleView(X));
-      return html('<div class="runtop"><button class="ghost" data-a="s-topo" data-do="stop">' + icon('x') + ' Stop</button><span class="small">Vraag ' + (X.i + 1) + ' van ' + X.list.length + '</span></div><div class="readybar"><i style="width:' + Math.round(100 * X.i / X.list.length) + '%"></i></div><section class="card squiz tq"><h2 class="qq">Hoe heet ' + (it.k === 'p' ? 'deze provincie' : it.k === 'l' && it.n !== 'Afsluitdijk' ? 'dit water' : it.k === 's' && it.n !== 'Schiphol' && it.n !== 'Vaalserberg' ? 'deze plaats' : 'dit') + '?</h2>' + map({ vb: zoomTo(deel(it.t)), hot: it }) +
+      return html('<div class="runtop"><button class="ghost" data-a="s-topo" data-do="stop">' + icon('x') + ' Stop</button><span class="small">Vraag ' + (X.i + 1) + ' van ' + X.list.length + '</span></div><div class="readybar"><i style="width:' + Math.round(100 * X.i / X.list.length) + '%"></i></div><section class="card squiz tq"><h2 class="qq">Hoe heet ' + (it.k === 'p' ? ST.dezeP : it.k === 'l' && it.n !== 'Afsluitdijk' ? 'dit water' : it.k === 's' && DIT.indexOf(it.n) < 0 ? 'deze plaats' : 'dit') + '?</h2>' + map({ vb: zoomTo(deel(it.t)), hot: it }) +
         (X.m === 'typ' ? '<form class="ttyp" onsubmit="return false"><input id="tnaam" type="text" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" placeholder="Schrijf de naam" value="' + esc(a) + '"></form>' : '<div class="tchips test">' + X.namen.map(function (n) { return '<button class="tchip' + (a === n ? ' on' : '') + '" data-a="s-topo" data-do="tk" data-v="' + esc(n) + '">' + esc(n) + (bij[n] ? '<small class="bij">vraag ' + bij[n] + '</small>' : '') + '</button>'; }).join('') + '</div>') + '</section>' +
         '<div class="tdock"><div class="actions col rij"><button class="btn big" data-a="s-topo" data-do="tv">' + (X.terug ? 'Terug naar het overzicht' : X.i + 1 < X.list.length ? 'Volgende' : 'Kijk je antwoorden na') + '</button>' + (X.i && !X.terug ? '<button class="btn ghost" data-a="s-topo" data-do="tt">Vorige</button>' : '') + '</div></div>');
     }
     /* laatste stap voor het inleveren: alles nog eens zien en kunnen veranderen */
     function controleView(X) {
       var leeg = X.list.filter(function (_, k) { return !X.ans[k]; }).length, tel = {}; X.ans.forEach(function (n) { if (n) tel[nrm(n)] = (tel[nrm(n)] || 0) + 1; });
-      var dubbel = X.list.some(function (_, k) { return X.ans[k] && tel[nrm(X.ans[k])] > 1 && !(X.ans[k] === 'Groningen' || X.ans[k] === 'Utrecht'); });
-      return '<div class="runtop"><button class="ghost" data-a="s-topo" data-do="stop">' + icon('x') + ' Stop</button><span class="small">Nakijken</span></div><section class="card"><h1>Klopt alles?</h1><p>Tik op een vraag om je antwoord te veranderen.' + (leeg ? ' <b>Je hebt nog ' + leeg + (leeg === 1 ? ' vraag' : ' vragen') + ' open.</b>' : '') + (dubbel ? ' <b>Een naam staat er twee keer: kijk die nog eens na.</b>' : '') + '</p><div class="tcontrole">' + X.list.map(function (_, k) { var a = X.ans[k], d = a && tel[nrm(a)] > 1 && a !== 'Groningen' && a !== 'Utrecht'; return '<button class="' + (!a ? 'leeg' : d ? 'dub' : '') + '" data-a="s-topo" data-do="tga" data-i="' + k + '"><b>' + (k + 1) + '</b><span>' + (a ? esc(a) : 'nog leeg') + '</span></button>'; }).join('') + '</div></section><div class="actions col"><button class="btn big" data-a="s-topo" data-do="tlever">Lever de toets in</button></div>';
+      var dubbel = X.list.some(function (_, k) { return X.ans[k] && tel[nrm(X.ans[k])] > 1 && (ST.dubbel || []).indexOf(X.ans[k]) < 0; });
+      return '<div class="runtop"><button class="ghost" data-a="s-topo" data-do="stop">' + icon('x') + ' Stop</button><span class="small">Nakijken</span></div><section class="card"><h1>Klopt alles?</h1><p>Tik op een vraag om je antwoord te veranderen.' + (leeg ? ' <b>Je hebt nog ' + leeg + (leeg === 1 ? ' vraag' : ' vragen') + ' open.</b>' : '') + (dubbel ? ' <b>Een naam staat er twee keer: kijk die nog eens na.</b>' : '') + '</p><div class="tcontrole">' + X.list.map(function (_, k) { var a = X.ans[k], d = a && tel[nrm(a)] > 1 && (ST.dubbel || []).indexOf(a) < 0; return '<button class="' + (!a ? 'leeg' : d ? 'dub' : '') + '" data-a="s-topo" data-do="tga" data-i="' + k + '"><b>' + (k + 1) + '</b><span>' + (a ? esc(a) : 'nog leeg') + '</span></button>'; }).join('') + '</div></section><div class="actions col"><button class="btn big" data-a="s-topo" data-do="tlever">Lever de toets in</button></div>';
     }
     function testScore(p, g) {
       var X = T.test; X.pts = X.list.map(function (i, k) { var a = X.ans[k] || '', r = X.m === 'typ' ? check(i, a) : a === i.n ? 2 : 0; return r / 2; });
@@ -356,7 +367,7 @@
       return H.gradeCard(p, u, g) + H.dateCard(p, u, g) +
         '<section class="card"><h2>' + icon('flag') + ' Waar gaat de toets over?</h2><p class="small">Scholen toetsen vaak een paar delen tegelijk. Tik aan wat bij deze toets hoort. Zonder keuze telt alles mee.</p><div class="tbgrid">' + DELEN.map(function (d) { return '<button class="seg ' + (Array.isArray(g.sel) && g.sel.indexOf(d[0]) >= 0 ? 'on' : '') + '" data-a="s-topo" data-do="sel" data-n="' + d[0] + '">' + d[0] + '. ' + esc(d[1]) + '</button>'; }).join('') + '</div></section>' +
         '<section class="card"><h2>' + icon('chart') + ' Hoe staat het ervoor?</h2>' + DELEN.map(function (d) { var l = deel(d[0]).filter(function (i) { return !i.extra; }); return '<div class="kv"><span>' + d[0] + '. ' + esc(d[1]) + (sel.indexOf(d[0]) < 0 ? ' <small>(niet in de toets)</small>' : '') + '</span><b>' + known(g, l) + ' van ' + l.length + '</b></div>'; }).join('') + '<div class="kv"><span>Vragen beantwoord</span><b>' + g.n + (g.n ? ' (' + Math.round(100 * g.ok / g.n) + '% goed)' : '') + '</b></div><p class="small">"Gekend" is op drie verschillende dagen goed.</p>' + (hard.length ? '<p><b>Nog lastig:</b> ' + hard.map(function (i) { return esc(i.n); }).join(', ') + '</p>' : '') + '</section>' +
-        '<section class="card"><h2>' + icon('book') + ' Over deze lijst</h2><p class="small">Dit zijn de 100 namen van de Cito-basislijst voor Nederland. De school kan een paar namen toevoegen of weglaten: vergelijk het met het topoblad van school. Noordzee en Rijn staan er als extra bij. De grenzen van de Veluwe, Twente, de Randstad en Rijnmond liggen niet precies vast; op de kaart zijn ze ongeveer getekend.</p></section>';
+        '<section class="card"><h2>' + icon('book') + ' Over deze lijst</h2><p class="small">' + (ST.water ? 'Dit zijn de 100 namen van de Cito-basislijst voor Nederland. De' : 'Dit zijn de namen die op veel scholen in groep ' + ST.groep + ' aan bod komen. De') + ' school kan een paar namen toevoegen of weglaten: vergelijk het met het topoblad van school. ' + (ST.water ? 'Noordzee en Rijn staan er als extra bij. De grenzen van de Veluwe, Twente, de Randstad en Rijnmond liggen niet precies vast; op de kaart zijn ze ongeveer getekend.' : 'De grenzen van zeeën en gebergten zijn ongeveer getekend.') + '</p></section>';
     }
 
     /* ---------- tikken op de kaart ---------- */
@@ -404,7 +415,7 @@
       full: function (p, u, g) { return T.run ? runView(p, u, g) : T.race ? raceView(p, u, g) : T.test ? testView(p, u, g) : T.sel ? html(deelView(p, u, g)) : null; },
       tabs: [['leren', 'Leren'], ['oefen', 'Oefenen'], ['toets', 'Topotoets'], ['ouders', 'Voortgang']],
       body: function (tab, p, u, g) { return html(tab === 'oefen' ? oefenTab(p, u, g) : tab === 'toets' ? toetsTab(p, u, g) : tab === 'ouders' ? oudersTab(p, u, g) : leren(p, u, g)); },
-      act: act, busy: function () { return !!(T.run && !T.run.done) || !!(T.test && !T.test.done) || !!(T.race && !T.race.done); },
+      id: ST.id, act: act, busy: function () { return !!(T.run && !T.run.done) || !!(T.test && !T.test.done) || !!(T.race && !T.race.done); },
       reset: function () { if (!this.busy()) { T.run = T.test = T.race = T.sel = T.look = null; T.vb = null; } }, state: function () { return T; }, check: check, items: items
     };
   };

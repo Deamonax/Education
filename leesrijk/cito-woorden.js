@@ -91,10 +91,13 @@
      ['meestal', 'bijna altijd, maar niet elke keer', 'Ik ga {meestal} met de fiets. Alleen als het stormt, neem ik de bus.', 'Op zondag slapen we ___ uit, maar soms gaan we vroeg wandelen.']]
   ];
   var L = []; SETS.forEach(function (s, i) { s.forEach(function (w) { L.push({ id: 'w-' + w[0], w: w[0], b: w[1], z: w[2], g: w[3], s: i }); }); });
-  window.LR_WOORDEN_PURE = { L: L, SETS: SETS };
+  function lijst(sets) { var l = []; sets.forEach(function (s, i) { s.forEach(function (w) { var m = /^(de|het) (.+)$/.exec(w[0]), k = m ? m[2] : w[0]; l.push({ id: 'w-' + k, w: k, t: w[0], b: w[1], z: w[2], g: w[3], s: i }); }); }); return l; }
+  var S6 = SETS; L = lijst(SETS);
+  window.LR_WOORDEN_PURE = { L: L, SETS: SETS, lijst: lijst };
 
   window.LR_WOORDEN = function (c, H, X) {
     var esc = c.esc, icon = c.icon, by = {}; L.forEach(function (x) { by[x.id] = x; });
+    function zet(g) { var x = g === 6 ? S6 : (window.LR_GROEP_WOORDEN || {})[g]; if (!x) return; SETS = x; L = lijst(x); by = {}; L.forEach(function (y) { by[y.id] = y; }); }
     function pct(g) { return L.reduce(function (a, x) { return a + Math.min(3, H.box(g, x)); }, 0) / (3 * L.length); }
     function set(i) { return L.filter(function (x) { return x.s === i; }); }
     function nieuw(g) { for (var i = 0; i < SETS.length; i++) if (set(i).some(function (x) { return !g.q[x.id]; })) return i; return -1; }
@@ -118,7 +121,7 @@
       var r = X.S.run; if (r.done) return X.endCard(p, r, r.wrong.length ? '<div class="sp-wrong"><p><b>Kijk nog eens naar:</b></p>' + r.wrong.map(function (x) { return '<p><b>' + esc(x.w) + '</b>: ' + esc(x.b) + '</p>'; }).join('') + '</div>' : '<p>Alle woorden goed!</p>');
       var it = r.list[r.i], x = it.x, fb = r.a !== null, ok = r.a === x, kop, body;
       if (it.m === 'gat') { kop = '<p class="eyebrow">Welk woord past?</p><h2 class="qq wz">' + vul(x.g, x.w, fb) + X.sayBtn() + '</h2>'; }
-      else if (it.m === 'raad') kop = '<p class="eyebrow">Nieuw woord</p><p class="wgroot">' + esc(x.w) + X.sayBtn() + '</p><p class="wz">' + zin(x.z, 'wdik') + '</p><h2 class="qq">Wat denk je dat het betekent?</h2>';
+      else if (it.m === 'raad') kop = '<p class="eyebrow">Nieuw woord</p><p class="wgroot">' + esc(x.t) + X.sayBtn() + '</p><p class="wz">' + zin(x.z, 'wdik') + '</p><h2 class="qq">Wat denk je dat het betekent?</h2>';
       else kop = '<p class="eyebrow">Weet je het nog?</p><h2 class="qq">Wat betekent <span class="wdik">' + esc(x.w) + '</span>?' + X.sayBtn() + '</h2>';
       body = '<div class="qopts' + (it.m === 'gat' ? ' two' : '') + '">' + it.o.map(function (o, i) { return '<button class="qopt ' + (!fb ? '' : o === x ? 'right' : o === r.a ? 'wrong' : 'dim') + '" data-a="s-ct" data-do="wkies" data-i="' + i + '"' + (fb ? ' disabled' : '') + '>' + esc(it.m === 'gat' ? o.w : o.b) + '</button>'; }).join('') + '</div>';
       return X.top(r) + '<section class="card squiz tq">' + kop + body + '</section>' + (fb ? X.dock(X.note(ok, ok ? (it.m === 'raad' ? 'Goed geraden!' : 'Goed!') : it.m === 'gat' ? 'Hier past: ' + esc(x.w) + '.' : 'Het betekent: ' + esc(x.b) + '.', it.m === 'gat' ? esc(x.w.charAt(0).toUpperCase() + x.w.slice(1)) + ' betekent: ' + esc(x.b) + '.' : it.m === 'bet' ? zin(x.z, 'wdik') : ok ? 'Je kon het in de zin vinden.' : 'Lees de zin nog eens. Zie je het nu?'), X.nextBtn()) : '');
@@ -138,6 +141,6 @@
       return false;
     }
     function ouders(g, kv) { var a = L.filter(function (x) { return g.q[x.id]; }), k = a.filter(function (x) { return H.box(g, x) >= 3; }), m = a.filter(function (x) { var r = g.q[x.id]; return r.b <= 1 && r.ok < r.n; }); return kv('Woorden geoefend', a.length + ' van ' + L.length) + kv('Echt gekend', k.length) + (m.length ? '<p><b>Nog lastig:</b> ' + m.map(function (x) { return esc(x.w); }).join(', ') + '. Gebruik deze woorden thuis eens in een gesprek.</p>' : '') + '<p class="small">"Echt gekend" is op drie verschillende dagen goed.</p>'; }
-    return { home: home, view: view, start: start, act: act, pct: pct, ouders: ouders };
+    return { home: home, view: view, start: start, act: act, pct: pct, ouders: ouders, zet: zet };
   };
 })();

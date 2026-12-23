@@ -1,4 +1,4 @@
-/* School > Cito-vaardigheden (groep 6): slim lezen, leestekens en zinnendictee.
+/* School > Cito-vaardigheden per groep (3 tot en met 8): slim lezen, leestekens en zinnendictee.
    Oefent de vaardigheden die Leerling in beeld meet, met eigen teksten en zinnen. Elke dag een onderdeel in het dagplan.
    Voortgang: p.school.cito (q = Leitner per zin/woord, les = gelezen uitleg, t = per vraagsoort, tx = per tekst, last = laatste dag per onderdeel). */
 (function () {
@@ -20,8 +20,9 @@
   }
   function cap(w) { return w.charAt(0).toUpperCase() + w.slice(1); }
   function low(w) { return w.charAt(0).toLowerCase() + w.slice(1); }
+  var ALLETEK = window.LR_GROEP_TEKENS || {}, ALLETXT = window.LR_GROEP_TEKSTEN || {}, ALLEDIC = window.LR_GROEP_DICTEE || { extra: {} };
   /* echte namen blijven een hoofdletter houden als de zin over iets anders gaat */
-  var NAMEN = {}; TEK.forEach(function (d) { d.z.forEach(function (s) { parse(s).words.forEach(function (w, i) { var pr = parse(s), begin = i === 0 || /[.?!‘]/.test(pr.gaps[i - 1]); if (!begin && /^[A-Z]/.test(w)) NAMEN[w] = 1; }); }); });
+  var NAMEN = {}; Object.keys(ALLETEK).reduce(function (a, g) { return a.concat(ALLETEK[g]); }, TEK).forEach(function (d) { d.z.forEach(function (s) { parse(s).words.forEach(function (w, i) { var pr = parse(s), begin = i === 0 || /[.?!‘]/.test(pr.gaps[i - 1]); if (!begin && /^[A-Z]/.test(w)) NAMEN[w] = 1; }); }); });
   ['Sara', 'Noor', 'Tim', 'Bram', 'Lina', 'Lotte'].forEach(function (n) { NAMEN[n] = 1; });
   function bare(d, s) { var p = parse(s); return { words: p.words.map(function (w) { return d.id !== 'naam' && NAMEN[w] ? w : low(w); }), gaps: p.gaps.map(function () { return ''; }) }; }
   /* foute versies van een goede zin, per regel; elke versie is zeker fout */
@@ -32,7 +33,7 @@
       [-1, 1, -2, 2].forEach(function (o) { var j = k + o; if (j < 0 || j >= n - 1) return; var g = p.gaps.slice(), w = p.words.map(function (x, i) { return NAMEN[x] ? x : i === 0 || i === j + 1 ? cap(x) : low(x); }); g[k] = ''; g[j] = '.'; add(w, g); });
     } else if (d.id === 'naam') {
       var names = [], plain = []; p.words.forEach(function (w, i) { if (i === 0) return; if (/^[A-Z]/.test(w)) names.push(i); else if (w.length > 4) plain.push(i); });
-      var dm = p.words.findIndex(function (w, i) { return i > 0 && /^(maandag|woensdag|vrijdag|december|april|juli|augustus)$/.test(w); });
+      var dm = p.words.findIndex(function (w, i) { return i > 0 && /^(maandag|woensdag|vrijdag|zaterdag|zondag|december|april|juli|augustus|maart|oktober)$/.test(w); });
       if (dm > 0) add(p.words.map(function (w, i) { return i === dm ? cap(w) : w; }), p.gaps);
       names.slice().reverse().forEach(function (j) { add(p.words.map(function (w, i) { return i === j ? low(w) : w; }), p.gaps); });
       add(p.words.map(function (w, i) { return i === 0 && !NAMEN[w] ? low(w) : w; }), p.gaps);
@@ -45,6 +46,9 @@
       g1 = p.gaps.slice(); g1[en] = ','; add(p.words, g1);
     } else if (d.id === 'pauze') {
       var q = p.gaps.indexOf(','); [1, -1, 2, -2].forEach(function (o) { var j = q + o; if (j < 0 || j >= n - 1) return; var g = p.gaps.slice(); g[q] = ''; g[j] = ','; add(p.words, g); });
+    } else if (d.id === 'achter') {
+      var m = /^‘(.+)([?!])’ (.+)$/.exec(s), z = m[1], t = m[2], wie = m[3];
+      ['‘' + z + t + ' ' + wie + '’', '‘' + z + '’ ' + wie.replace(/\.$/, t), z + t + ' ‘' + wie + '’', '‘' + z + t + '’ ' + cap(wie), '‘' + z + t + '’: ' + wie].forEach(function (x) { if (x !== s && out.indexOf(x) < 0) out.push(x); });
     } else if (d.id === 'praat') {
       var o1 = p.gaps.findIndex(function (g) { return g.indexOf('‘') >= 0; }), e = p.gaps[n - 1].replace('’', ''), ws = p.words.map(function (w, i) { return i === o1 + 1 && !NAMEN[w] ? low(w) : w; }), txt = function (a, b) { return ws.slice(a, b).join(' '); };
       var said = p.words.slice(o1 + 1).map(function (w, i) { return w + p.gaps[o1 + 1 + i].replace('’', '').replace(e, ''); }).join(' ');
@@ -67,16 +71,30 @@
   };
   var MAP = { feit: 'begrijpen', volgorde: 'verband', gevoel: 'conclusie', hoofd: 'samenvat', kop: 'samenvat', vergelijk: 'mening' };
   function kind(q) { return MAP[q[0]] || q[0]; }
-  window.LR_CITO_PURE = { parse: parse, build: build, bare: bare, wrongs: wrongs, kind: kind, KIND: KIND };
+  window.LR_CITO_PURE = { NAMEN: NAMEN, parse: parse, build: build, bare: bare, wrongs: wrongs, kind: kind, KIND: KIND };
 
   window.LR_CITO_UI = function (c, H) {
     var esc = c.esc, icon = c.icon, S = { on: null, run: null }, NM = { lezen: 'Slim lezen', teken: 'Leestekens', dictee: 'Zinnendictee', reken: 'Slim rekenen', woord: 'Woorden', werkw: 'Werkwoorden' }, RK = null, WD = null, WW = null, OT = null, MODS = ['teken', 'lezen', 'dictee'];
+    /* inhoud per groep: groep 6 staat in cito-*.js, de rest in groep-*.js. Elke groep heeft eigen voortgang (p.school.cito of p.school.cito3, cito4 ...) */
+    var GR = 6, TXT6 = TXT, TEK6 = TEK, mnd = new Date().getMonth();
+    function zet(g) {
+      if (g === GR || (g !== 6 && !ALLETXT[g])) return; GR = g; S.run = null; if (S.on !== 'toets') S.on = null;
+      TXT = g === 6 ? TXT6 : ALLETXT[g].filter(function (t) { return !t.toets; }); if (g === 7) TXT = TXT.concat(TXT6.slice(-8)); if (g === 5) TXT = TXT.concat(TXT6.slice(0, 6));
+      TEK = g === 6 ? TEK6 : ALLETEK[g]; laad();
+      if (RK) RK.zet(g); if (WD) WD.zet(g); if (WW) WW.zet(g); if (OT) OT.zet(g); mods();
+    }
+    /* werkwoorden: in groep 6 vanaf april in het dagplan (toets van juni), in groep 7 en 8 het hele jaar, in groep 5 vanaf januari */
+    function mods() { MODS = GR === 3 ? ['reken', 'lezen', 'woord', 'dictee', 'teken'] : ['teken', 'lezen', 'reken', 'woord', 'dictee']; if (WW && WW.heeft(GR) && (GR > 6 || (GR === 6 && mnd >= 3 && mnd <= 7) || (GR === 5 && mnd <= 6))) MODS.push('werkw'); }
     var STAAL = {}; ((window.LR_STAAL || {}).cats || []).forEach(function (k) { STAAL[k.id] = k; });
-    var DIDX = {}, dcat = function (id) { var k = STAAL[id] || {}, x = DIC.extra[id] || {}; return { naam: k.name || x.naam || '', rule: k.rule || x.rule || '', mark: k.mark || x.mark || '' }; };
-    DIC.z.forEach(function (z, i) { var m = /\{(.+?)\}/.exec(z[1]); DIDX['d-' + m[1]] = { id: 'd-' + m[1], cat: z[0], w: m[1], zin: z[1].replace(/[{}]/g, ''), voor: z[1].split('{')[0], na: z[1].split('}')[1] }; });
-    var DL = Object.keys(DIDX).map(function (k) { return DIDX[k]; });
-    var TL = []; TEK.forEach(function (d) { d.z.forEach(function (s, i) { TL.push({ id: 'l-' + d.id + '-' + i, d: d, s: s }); }); });
-    function G(p) { var g = H.prog(p, { id: 'cito' }); ['les', 't', 'tx', 'last'].forEach(function (k) { if (!g[k] || typeof g[k] !== 'object' || Array.isArray(g[k])) g[k] = {}; }); return g; }
+    var DIDX = {}, dcat = function (id) { var k = STAAL[id] || {}, x = DIC.extra[id] || ALLEDIC.extra[id] || {}; return { naam: k.name || x.naam || '', rule: k.rule || x.rule || '', mark: k.mark || x.mark || '' }; }, DL = [], TL = [];
+    function laad() {
+    DIDX = {}; (GR === 6 ? DIC.z : ALLEDIC[GR]).forEach(function (z, i) { var m = /\{(.+?)\}/.exec(z[1]); DIDX['d-' + m[1]] = { id: 'd-' + m[1], cat: z[0], w: m[1], zin: z[1].replace(/[{}]/g, ''), voor: z[1].split('{')[0], na: z[1].split('}')[1] }; });
+    DL = Object.keys(DIDX).map(function (k) { return DIDX[k]; });
+    TL = []; TEK.forEach(function (d) { d.z.forEach(function (s, i) { TL.push({ id: 'l-' + d.id + '-' + i, d: d, s: s }); }); });
+    }
+    laad();
+    function G(p) { zet(p.groep); var g = H.prog(p, { id: GR === 6 ? 'cito' : 'cito' + GR }); ['les', 't', 'tx', 'last'].forEach(function (k) { if (!g[k] || typeof g[k] !== 'object' || Array.isArray(g[k])) g[k] = {}; }); return g; }
+    function klein() { return GR <= 4; }
     function pct(g, l) { if (!l.length) return 0; return l.reduce(function (a, i) { return a + Math.min(3, H.box(g, i)); }, 0) / (3 * l.length); }
     function lezenPct(g) { var l = Array.isArray(g.lr) ? g.lr : []; return l.length ? l.reduce(function (a, b) { return a + b; }, 0) / l.length : 0; }
     function score(g, m) { return m === 'reken' ? RK.pct(g) : m === 'woord' ? WD.pct(g) : m === 'werkw' ? WW.pct(g) : m === 'lezen' ? lezenPct(g) * Math.min(1, Object.keys(g.tx).length / 10) : m === 'teken' ? pct(g, TL) : pct(g, DL); }
@@ -89,8 +107,8 @@
     function label(m) { return m === 'reken' ? 'Slim rekenen: 8 sommen' : m === 'woord' ? 'Woorden: nieuw en herhalen' : m === 'werkw' ? 'Werkwoorden: 9 zinnen' : m === 'lezen' ? 'Slim lezen: 1 tekst' : m === 'teken' ? 'Leestekens: 8 zinnen' : 'Zinnendictee: 10 woorden'; }
 
     /* ---------- voor het schoolscherm ---------- */
-    var SUB = { lezen: 'Lees een tekst en vind het bewijs', teken: 'Zet punten, komma\'s en hoofdletters', dictee: 'Hoor een zin, schrijf één woord', reken: 'Grafieken, kaarten en verhalen', woord: 'Raad wat een woord betekent', werkw: 'Met t, dt, -te of -de' };
-    function tiles(p) { var g = G(p), d = H.day(); return ['lezen', 'reken', 'woord', 'teken', 'dictee', 'werkw'].filter(function (m) { return MODS.indexOf(m) >= 0 || (m === 'werkw' && WW); }).map(function (m) { return { m: m, naam: NM[m], sub: SUB[m], pct: score(g, m), done: g.last[m] === d }; }); }
+    var SUB = { lezen: 'Lees een tekst en vind het bewijs', teken: 'Zet punten, komma\'s en hoofdletters', dictee: 'Hoor een zin, schrijf één woord', reken: 'Grafieken, kaarten en verhalen', woord: 'Raad wat een woord betekent', werkw: 'Met t, dt, -te of -de' }, SUBG = { 3: { reken: 'Tellen, splitsen, klok en geld', teken: 'Punt, vraagteken en hoofdletter' }, 4: { reken: 'Tafels, klok, geld en meten', teken: 'Punt, vraagteken en hoofdletter' }, 5: { reken: 'Tot 1000, tafels, klok en geld', werkw: 'Met of zonder t' }, 7: { reken: 'Breuken, procenten en inhoud', teken: 'Komma\'s en aanhalingstekens' }, 8: { reken: 'Breuken, procenten en schaal', teken: 'Komma\'s en aanhalingstekens', werkw: 'Betaalt of betaald?' } };
+    function tiles(p) { var g = G(p), d = H.day(); return ['lezen', 'reken', 'woord', 'teken', 'dictee', 'werkw'].filter(function (m) { return MODS.indexOf(m) >= 0 || (m === 'werkw' && WW && WW.heeft(GR)); }).map(function (m) { return { m: m, naam: NM[m], sub: (SUBG[GR] || {})[m] || SUB[m], pct: score(g, m), done: g.last[m] === d }; }); }
     function bar(x) { return '<div class="readybar"><i style="width:' + Math.round(100 * x) + '%"></i></div>'; }
     function back(t) { return '<button class="ghost back" data-a="s-ct" data-do="' + (t || 'dicht') + '">' + icon('back') + ' School</button>'; }
     function view(p) {
@@ -119,20 +137,20 @@
     function leesHome(p, g) {
       var nx = nextText(g);
       return back() + '<section class="card"><h1>Slim lezen</h1><p>Lees een tekst en beantwoord de vragen. Na elke vraag zie je in de tekst waar het antwoord vandaan komt.</p></section>' +
-        '<button class="card go primary" data-a="s-ct" data-do="start" data-m="lezen"><span class="playdot">' + icon('play') + '</span><div><b>Lees: ' + esc(nx.titel) + '</b><small>' + esc(nx.soort) + ' · ' + nx.q.length + ' vragen · ongeveer 8 minuten</small></div></button>' +
-        '<section class="card"><h2>' + icon('star') + ' Slimme trucs</h2>' + Object.keys(KIND).map(function (k) { return '<details class="cttip"><summary>' + esc(KIND[k][0]) + '</summary><p>' + esc(KIND[k][1]) + '</p></details>'; }).join('') + '</section>' +
+        '<button class="card go primary" data-a="s-ct" data-do="start" data-m="lezen"><span class="playdot">' + icon('play') + '</span><div><b>Lees: ' + esc(nx.titel) + '</b><small>' + esc(nx.soort) + ' · ' + nx.q.length + ' vragen · ongeveer ' + (klein() ? 4 : 8) + ' minuten</small></div></button>' +
+        '<section class="card"><h2>' + icon('star') + ' Slimme trucs</h2>' + Object.keys(KIND).filter(function (k) { return TXT.some(function (t) { return t.q.some(function (q) { return kind(q) === k; }); }); }).map(function (k) { return '<details class="cttip"><summary>' + esc(KIND[k][0]) + '</summary><p>' + esc(KIND[k][1]) + '</p></details>'; }).join('') + '</section>' +
         '<section class="card"><h2>' + icon('book') + ' Alle teksten</h2><div class="tlist">' + TXT.map(function (t, i) { var r = g.tx[t.id]; return '<button class="trow" data-a="s-ct" data-do="tekst" data-id="' + t.id + '"><span class="tn ' + (r ? 'done' : '') + '">' + (r ? icon('check') : i + 1) + '</span><span class="tt">' + esc(t.titel) + '<small class="tsub">' + esc(t.soort) + (r ? ' · ' + r.ok + ' van ' + r.n + ' goed' : '') + '</small></span></button>'; }).join('') + '</div></section>';
     }
     /* nieuwe tekst met de meeste vragen van de soort die nog lastig is; daarna de oudste */
     function nextText(g) {
       var fresh = TXT.filter(function (t) { return !g.tx[t.id]; });
       if (!fresh.length) return TXT.slice().sort(function (a, b) { return g.tx[a.id].d < g.tx[b.id].d ? -1 : 1; })[0];
-      if (Object.keys(g.tx).length < 3) return fresh[0];
+      if (GR !== 6 || Object.keys(g.tx).length < 3) return fresh[0];
       var w = function (t) { return t.q.reduce(function (a, q) { var x = g.t[kind(q)]; return a + (x && x.n >= 2 ? 1 - x.ok / x.n : .3); }, 0) / t.q.length; };
       return fresh.slice().sort(function (a, b) { return w(b) - w(a); })[0];
     }
-    function startLees(p, g, t) { var l = t.q.map(function (q) { return { q: q, o: H.shuffle([0, 1, 2, 3]) }; }); begin('lezen', l, 'Slim lezen: ' + t.titel); var r = S.run; r.t = t; r.a = null; r.tip = false; prepLees(g); }
-    function prepLees(g) { var r = S.run, x = r.list[r.i]; if (!x) return; var k = kind(x.q); r.a = null; r.tip = !g.les['r-' + k]; r.first = r.tip; g.les['r-' + k] = 1; if (c.zf) c.zf.mark(); }
+    function startLees(p, g, t) { var l = t.q.map(function (q) { return { q: q, o: H.shuffle(q[2].map(function (_, i) { return i; })) }; }); begin('lezen', l, 'Slim lezen: ' + t.titel); var r = S.run; r.t = t; r.a = null; r.tip = false; prepLees(g); }
+    function prepLees(g) { var r = S.run, x = r.list[r.i]; if (!x) return; var k = kind(x.q); r.a = null; r.tip = !g.les['r-' + k]; r.first = r.tip; g.les['r-' + k] = 1; if (c.zf) c.zf.mark(); if (klein() && r.i) setTimeout(function () { if (S.run === r && r.list[r.i] === x) c.speak(x.q[1]); }, 300); }
     function tekstHtml(t, r) {
       var x = r.list[r.i], fb = r.a !== null, q = x && x.q, pre = q && q[0] === 'voorspel' && !fb, body = t.tekst, bw = fb && q[4] ? q[4] : null;
       if (pre) { body = body.split('\n\n')[0].split(/(?<=[.!?]) /).slice(0, 2).join(' '); }
@@ -152,12 +170,12 @@
 
     /* ---------- leestekens ---------- */
     function tekHome(p, g) {
-      return back() + '<section class="card"><h1>Leestekens</h1><p>Zonder leestekens is een zin een puzzel. Jij maakt hem goed.</p></section><button class="card go primary" data-a="s-ct" data-do="start" data-m="teken"><span class="playdot">' + icon('play') + '</span><div><b>' + (g.les.meting ? 'Oefen 8 zinnen' : 'Eerst even kijken wat je al kunt') + '</b><small>' + (g.les.meting ? 'Een beetje nieuw en een beetje herhalen' : '12 korte vragen. Fout is niet erg.') + '</small></div></button>' +
-        '<section class="card"><h2>' + icon('book') + ' De 6 regels</h2><div class="tlist">' + TEK.map(function (d, i) { var x = pct(g, TL.filter(function (z) { return z.d === d; })); return '<button class="trow" data-a="s-ct" data-do="regel" data-id="' + d.id + '"><span class="tn ' + (x > .95 ? 'done' : '') + '">' + (i + 1) + '</span><span class="tt">' + esc(d.naam) + '<small class="tsub">' + esc(d.vb) + '</small></span><span class="dots">' + [1, 2, 3].map(function (k) { return '<i class="' + (x * 3 >= k - .01 ? 'on' : '') + '"></i>'; }).join('') + '</span></button>'; }).join('') + '</div><p class="small">Tik op een regel om alleen die te oefenen.</p></section>';
+      return back() + '<section class="card"><h1>Leestekens</h1><p>Zonder leestekens is een zin een puzzel. Jij maakt hem goed.</p></section><button class="card go primary" data-a="s-ct" data-do="start" data-m="teken"><span class="playdot">' + icon('play') + '</span><div><b>' + (g.les.meting ? 'Oefen 8 zinnen' : 'Eerst even kijken wat je al kunt') + '</b><small>' + (g.les.meting ? 'Een beetje nieuw en een beetje herhalen' : TEK.length * 2 + ' korte vragen. Fout is niet erg.') + '</small></div></button>' +
+        '<section class="card"><h2>' + icon('book') + ' De ' + TEK.length + ' regels</h2><div class="tlist">' + TEK.map(function (d, i) { var x = pct(g, TL.filter(function (z) { return z.d === d; })); return '<button class="trow" data-a="s-ct" data-do="regel" data-id="' + d.id + '"><span class="tn ' + (x > .95 ? 'done' : '') + '">' + (i + 1) + '</span><span class="tt">' + esc(d.naam) + '<small class="tsub">' + esc(d.vb) + '</small></span><span class="dots">' + [1, 2, 3].map(function (k) { return '<i class="' + (x * 3 >= k - .01 ? 'on' : '') + '"></i>'; }).join('') + '</span></button>'; }).join('') + '</div><p class="small">Tik op een regel om alleen die te oefenen.</p></section>';
     }
     function mk(d, z, m) {
-      var it = { id: z.id, d: d, s: z.s, m: m };
-      if (m === 'kies') {
+      var it = { id: z.id, d: d, s: z.s, m: d.kies ? 'kies' : m };
+      if (it.m === 'kies') {
         if (d.id === 'vraag') {
           var e = z.s.slice(-1), l = H.shuffle(d.z.filter(function (s) { return s.slice(-1) !== e; }));
           if (e === '.') l = H.shuffle(d.z.filter(function (s) { return s.slice(-1) === '?'; }));
@@ -171,12 +189,12 @@
       var list = [], of = function (d) { return TL.filter(function (z) { return z.d === d; }); };
       if (!g.les.meting && !only) { TEK.forEach(function (d) { H.shuffle(of(d)).slice(0, 2).forEach(function (z) { list.push(mk(d, z, 'kies')); }); }); begin('teken', H.shuffle(list), 'Leestekens: wat kun je al?'); S.run.meting = true; prepTek(); return; }
       var d = only ? TEK.filter(function (x) { return x.id === only; })[0] : TEK.slice().sort(function (a, b) { var x = Math.round(pct(g, of(a)) * 6), y = Math.round(pct(g, of(b)) * 6); return x - y || TEK.indexOf(a) - TEK.indexOf(b); })[0];
-      var by = function (l) { return H.shuffle(l).sort(function (a, b) { return H.box(g, a) - H.box(g, b); }); }, mine = by(of(d)).slice(0, only ? 7 : 4);
+      var by = function (l) { return H.shuffle(l).sort(function (a, b) { return H.box(g, a) - H.box(g, b); }); }, mine = by(of(d)).slice(0, only || TEK.length < 3 ? 7 : 4);
       list.push({ m: 'les', d: d }); mine.forEach(function (z, i) { list.push(mk(d, z, i === 0 ? 'kies' : 'zet')); });
       if (!only) { var due = by(TL.filter(function (z) { var r = g.q[z.id]; return z.d !== d && r && r.d <= H.day(); })), rest = by(TL.filter(function (z) { return z.d !== d && due.indexOf(z) < 0 && g.q[z.id]; })); H.shuffle(due.concat(rest).slice(0, 4)).forEach(function (z) { list.push(mk(z.d, z, H.box(g, z) >= 2 ? 'zet' : 'kies')); }); }
       begin('teken', list, 'Leestekens: ' + d.naam); prepTek();
     }
-    function prepTek() { var r = S.run; r.a = null; r.try = 0; r.bad = null; if (c.zf) c.zf.mark(); var it = r.list[r.i]; if (it && it.m === 'les') c.speak(it.d.naam + '. ' + it.d.les); }
+    function prepTek() { var r = S.run; r.a = null; r.try = 0; r.bad = null; if (c.zf) c.zf.mark(); var it = r.list[r.i]; if (it && it.m === 'les') c.speak(it.d.naam + '. ' + it.d.les); else if (it && klein() && it.m === 'kies') setTimeout(function () { if (S.run === r && r.list[r.i] === it) c.speak(it.v); }, 300); }
     function strip(s) { return s.replace(/[.?!]$/, ''); }
     function tekView(p, g) {
       var r = S.run; if (r.done) return endCard(p, r, r.meting ? '<p>Nu weet ik wat we het eerst gaan oefenen.</p>' : r.wrong.length ? '<div class="sp-wrong"><p><b>Kijk nog eens naar:</b></p>' + r.wrong.map(function (s) { return '<p>' + esc(s) + '</p>'; }).join('') + '</div>' : '<p>Alles goed!</p>');
@@ -220,7 +238,7 @@
       var r = S.run; if (r.done) return endCard(p, r, r.wrong.length ? '<div class="sp-wrong"><p><b>Kijk nog eens naar:</b></p>' + r.wrong.map(function (x) { return '<p class="sp-wrongw">' + mark(x) + ' <span class="small">' + esc(dcat(x.cat).naam) + '</span></p>'; }).join('') + '</div>' : '<p>Alles goed!</p>');
       var it = r.list[r.i], k = dcat(it.cat), fb = r.a !== null, ok = r.a === 'goed';
       return top(r) + '<section class="card squiz center"><p class="eyebrow">Luister en schrijf</p><button class="sp-hear" data-a="s-ct" data-do="zeg" aria-label="Luister nog eens">' + icon('sound') + '<span>Luister</span></button><p class="ctdz">' + esc(it.voor) + '<span class="ctgat">' + (fb ? mark(it) : '. . . . .') + '</span>' + esc(it.na) + '</p>' +
-        '<input id="ctin" class="sp-input' + (fb ? (ok ? ' ok' : r.over ? ' ok' : ' bad') : '') + '" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" value="' + esc(r.txt) + '"' + (ok || r.over ? ' disabled' : '') + ' placeholder="' + (fb && !ok ? 'Schrijf het goed over' : 'Typ het woord') + '"><div class="sp-extra">' + ['ë', 'é', 'ï', '\''].map(function (ch) { return '<button class="mini" data-a="s-ct" data-do="ins" data-v="' + esc(ch) + '">' + esc(ch) + '</button>'; }).join('') + '</div></section>' +
+        '<input id="ctin" class="sp-input' + (fb ? (ok ? ' ok' : r.over ? ' ok' : ' bad') : '') + '" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" value="' + esc(r.txt) + '"' + (ok || r.over ? ' disabled' : '') + ' placeholder="' + (fb && !ok ? 'Schrijf het goed over' : 'Typ het woord') + '"><div class="sp-extra">' + (GR < 5 ? [] : GR > 6 ? ['ë', 'é', 'ï', 'ö', 'ü', '\''] : ['ë', 'é', 'ï', '\'']).map(function (ch) { return '<button class="mini" data-a="s-ct" data-do="ins" data-v="' + esc(ch) + '">' + esc(ch) + '</button>'; }).join('') + '</div></section>' +
         dock(fb ? note(ok || r.over, ok ? 'Goed zo!' : r.over ? 'Nu goed!' : 'Bijna. Kijk hoe je het schrijft en typ het over.', esc(k.naam) + ': ' + esc(k.rule)) : '', ok || r.over ? nextBtn() : '<button class="btn big" data-a="s-ct" data-do="dcheck">Klaar</button>');
     }
     function dcheck(p, g) {
@@ -236,7 +254,7 @@
     function ouders(p, g) {
       var kv = function (n, x, w) { return '<div class="kv"><span>' + esc(n) + '</span><b' + (w ? ' class="warnt"' : '') + '>' + x + '</b></div>'; }, ks = Object.keys(KIND).filter(function (k) { return g.t[k] && g.t[k].n; });
       var dc = {}; DL.forEach(function (x) { var r = g.q[x.id]; if (!r) return; var y = dc[x.cat] || (dc[x.cat] = [0, 0]); y[0] += r.ok; y[1] += r.n; });
-      return back() + '<section class="card"><h1>Zo gaat het</h1><p class="small">Dit zijn de vaardigheden die scholen halverwege en eind groep 6 meten, bijvoorbeeld met Leerling in beeld van Cito. De teksten en zinnen zijn voor LeesRijk geschreven. Het zijn geen echte toetsvragen, en een percentage hier is geen Cito-niveau.</p></section>' +
+      return back() + '<section class="card"><h1>Zo gaat het</h1><p class="small">Dit zijn de vaardigheden die scholen halverwege en eind groep ' + GR + ' meten, bijvoorbeeld met Leerling in beeld van Cito. De teksten en zinnen zijn voor LeesRijk geschreven. Het zijn geen echte toetsvragen, en een percentage hier is geen Cito-niveau.</p></section>' +
         '<section class="card"><h2>' + icon('eye') + ' Slim lezen</h2>' + kv('Teksten gelezen', Object.keys(g.tx).length + ' van ' + TXT.length) + (ks.length ? ks.sort(function (a, b) { return g.t[a].ok / g.t[a].n - g.t[b].ok / g.t[b].n; }).map(function (k) { var x = g.t[k]; return kv(KIND[k][0], x.ok + ' van ' + x.n + ' goed', x.n >= 3 && x.ok / x.n < .6); }).join('') + '<p class="small">Bovenaan staat wat het lastigst is. Bij minder dan 5 vragen zegt het nog weinig.</p>' : '<p>Nog geen tekst gelezen.</p>') + '</section>' +
         (RK ? '<section class="card"><h2>' + icon('chart') + ' Slim rekenen</h2>' + RK.ouders(g, kv) + '</section>' : '') +
         (WD ? '<section class="card"><h2>' + icon('book') + ' Woorden</h2>' + WD.ouders(g, kv) + '</section>' : '') +
@@ -244,7 +262,7 @@
         '<section class="card"><h2>' + icon('split') + ' Leestekens</h2>' + TEK.map(function (d) { var l = TL.filter(function (z) { return z.d === d && g.q[z.id]; }), n = 0, ok = 0; l.forEach(function (z) { n += g.q[z.id].n; ok += g.q[z.id].ok; }); return kv(d.naam, n ? ok + ' van ' + n + ' goed' : 'nog niet geoefend', n >= 3 && ok / n < .6); }).join('') + '</section>' +
         '<section class="card"><h2>' + icon('pen') + ' Zinnendictee</h2>' + (Object.keys(dc).length ? Object.keys(dc).sort(function (a, b) { return dc[a][0] / dc[a][1] - dc[b][0] / dc[b][1]; }).slice(0, 10).map(function (k) { return kv(dcat(k).naam, dc[k][0] + ' van ' + dc[k][1] + ' goed', dc[k][0] / dc[k][1] < .6); }).join('') : '<p>Nog niet geoefend.</p>') + '</section>' +
         (OT ? '<section class="card"><h2>' + icon('timer') + ' Oefentoetsen</h2>' + OT.ouders(g) + '</section>' : '') +
-        '<section class="card"><h2>' + icon('heart') + ' Tip</h2><p>Laat haar na een fout hardop vertellen waaraan ze het antwoord kan zien. Dat helpt meer dan nog een tekst. Leg dit overzicht naast het rapport van school: groeien dezelfde onderdelen?</p></section>';
+        '<section class="card"><h2>' + icon('heart') + ' Tip</h2><p>Laat je kind na een fout hardop vertellen waaraan je het antwoord kunt zien. Dat helpt meer dan nog een tekst. Leg dit overzicht naast het rapport van school: groeien dezelfde onderdelen?</p></section>';
     }
 
     /* ---------- acties ---------- */
@@ -288,14 +306,14 @@
       c.render(); if (up) window.scrollTo(0, 0);
       var inp = document.getElementById('ctin'); if (inp && !inp.disabled && d.do !== 'ins') inp.focus();
     }
-    var XX = { S: S, G: G, begin: begin, finish: finish, count: count, endCard: endCard, top: top, dock: dock, note: note, nextBtn: nextBtn, back: back, sayBtn: sayBtn };
-    if (window.LR_REKEN) { RK = window.LR_REKEN(c, H, XX); MODS = ['teken', 'lezen', 'reken', 'dictee']; }
-    if (window.LR_WOORDEN) { WD = window.LR_WOORDEN(c, H, XX); MODS.splice(3, 0, 'woord'); }
-    /* werkwoorden horen bij de toets van juni: vanaf april in het dagplan, eerder alleen uit zichzelf */
-    if (window.LR_WERKWOORDEN) { WW = window.LR_WERKWOORDEN(c, H, XX); var mnd = new Date().getMonth(); if (mnd >= 3 && mnd <= 7) MODS.push('werkw'); }
+    var XX = { klein: klein, groep: function () { return GR; }, S: S, G: G, begin: begin, finish: finish, count: count, endCard: endCard, top: top, dock: dock, note: note, nextBtn: nextBtn, back: back, sayBtn: sayBtn };
+    if (window.LR_REKEN) RK = window.LR_REKEN(c, H, XX);
+    if (window.LR_WOORDEN) WD = window.LR_WOORDEN(c, H, XX);
+    if (window.LR_WERKWOORDEN) WW = window.LR_WERKWOORDEN(c, H, XX);
+    mods();
     if (window.LR_TOETS && RK) OT = window.LR_TOETS(c, H, XX, { dcat: dcat });
     return {
-      view: function (p) { return S.on ? view(p) : null; }, tiles: tiles, act: act, today: today, done: function (p, m) { return G(p).last[m] === H.day(); }, naam: function (m) { return NM[m]; }, wat: function (m) { return m === 'werkw' ? 'Een regel en negen zinnen, ongeveer 6 minuten.' : m === 'woord' ? 'Nieuwe woorden en woorden van vorige keer, ongeveer 6 minuten.' : m === 'reken' ? 'Acht sommen met plaatjes en verhalen, ongeveer 8 minuten.' : m === 'lezen' ? 'Eén tekst met vragen, ongeveer 8 minuten.' : m === 'teken' ? 'Acht zinnen goed maken, ongeveer 5 minuten.' : 'Tien woorden schrijven. Zet het geluid aan.'; },
+      view: function (p) { return S.on ? view(p) : null; }, tiles: tiles, act: act, today: today, heeft: function (g) { return g === 6 || !!ALLETXT[g]; }, done: function (p, m) { return G(p).last[m] === H.day(); }, naam: function (m) { return NM[m]; }, wat: function (m) { return m === 'werkw' ? 'Een regel en negen zinnen, ongeveer 6 minuten.' : m === 'woord' ? 'Nieuwe woorden en woorden van vorige keer, ongeveer 6 minuten.' : m === 'reken' ? 'Acht sommen met plaatjes en verhalen, ongeveer ' + (klein() ? 5 : 8) + ' minuten.' : m === 'lezen' ? 'Eén tekst met vragen, ongeveer ' + (klein() ? 4 : 8) + ' minuten.' : m === 'teken' ? 'Acht zinnen goed maken, ongeveer 5 minuten.' : 'Tien woorden schrijven. Zet het geluid aan.'; },
       plan: function (p) { var m = today(p); return { k: 'cito', m: m, label: label(m), a: 'data-a="s-ct" data-do="vandaag"' }; },
       busy: function () { return !!(S.run && !S.run.done) || !!(OT && S.on === 'toets' && OT.busy()); }, toets: function () { return OT; }, reset: function () { if (OT) OT.reset(); if (S.on === 'toets' && OT && OT.busy()) return; if (!S.run || S.run.done) { S.run = null; S.on = null; } }, state: function () { return S; }
     };

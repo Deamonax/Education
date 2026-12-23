@@ -4,13 +4,16 @@
 (function () {
   'use strict';
   window.LR_SPELLING_UI = function (c) {
-    var D = window.LR_STAAL || { cats: [] }, CATS = D.cats, esc = c.esc, icon = c.icon;
+    var D = window.LR_STAAL || { cats: [] }, ALL = D.cats, CATS = ALL, GR = 6, LICHT = ['hak', 'zing', 'eer', 'aai', 'plank'], esc = c.esc, icon = c.icon;
     var INT = { 1: 1, 2: 2, 3: 4, 4: 7, 5: 14 };
     var st = { view: 'home', cat: null, run: null };
-    var byId = {}; CATS.forEach(function (k) { byId[k.id] = k; });
+    /* categorieën tot en met de eigen groep; groep 3 begint met de vijf makkelijkste */
+    function zet(g) { g = g || 6; if (g === GR) return; GR = g; CATS = g === 3 ? ALL.filter(function (k) { return LICHT.indexOf(k.id) >= 0; }) : ALL.filter(function (k) { return k.g <= Math.min(6, g); }); }
+    var byId = {}; ALL.forEach(function (k) { byId[k.id] = k; });
 
     function day(off) { var d = new Date(); d.setDate(d.getDate() + (off || 0)); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
     function prog(p) {
+      zet(p.groep);
       var g = p.spelling && typeof p.spelling === 'object' && !Array.isArray(p.spelling) ? p.spelling : (p.spelling = {});
       ['c', 'w'].forEach(function (k) { if (!g[k] || typeof g[k] !== 'object') g[k] = {}; });
       if (!Array.isArray(g.log)) g.log = [];
@@ -62,7 +65,7 @@
       if (st.view === 'cat' && st.cat) return catView(g, byId[st.cat]);
       if (st.view === 'ouders') return oudersView(g);
       var wk = byId[g.week], today = g.log.filter(function (x) { return x.date === day(); });
-      return '<section class="card sp-head"><p class="eyebrow">Staal, groep 6</p><h1>Spelling</h1><p>Elk woord in vier stappen: <b>horen</b>, <b>categorie kiezen</b>, <b>regel zeggen</b>, <b>schrijven</b>. Net als in de klas.</p>' + (today.length ? '<p class="small">Vandaag al ' + today.reduce(function (a, x) { return a + x.n; }, 0) + ' woorden geoefend.</p>' : '') + '</section>' +
+      return '<section class="card sp-head"><p class="eyebrow">Staal, groep ' + GR + '</p><h1>Spelling</h1><p>Elk woord in vier stappen: <b>horen</b>, <b>categorie kiezen</b>, <b>regel zeggen</b>, <b>schrijven</b>. Net als in de klas.</p>' + (today.length ? '<p class="small">Vandaag al ' + today.reduce(function (a, x) { return a + x.n; }, 0) + ' woorden geoefend.</p>' : '') + '</section>' +
         '<button class="card go primary" data-a="sp-daily"><span class="playdot">' + icon('play') + '</span><div><b>Elke dag: 10 woorden herhalen</b><small>' + (wk ? 'Met extra ' + esc(wk.name) + ' (deze week op school)' : 'Wat lastig is, komt vaker terug') + '</small></div></button>' +
         '<button class="card go" data-a="sp-dictee">' + icon('pen') + '<div><b>Dictee</b><small>10 woorden horen en schrijven, met een cijfer</small></div></button>' +
         (wk ? '<button class="card go alt" data-a="sp-cat" data-c="' + wk.id + '">' + icon('flag') + '<div><b>Deze week op school: ' + esc(label(wk)) + '</b><small>' + esc(wk.rule) + '</small></div></button>' : '') +

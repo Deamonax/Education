@@ -69,18 +69,21 @@
       var cv = CT && CT.view(p); if (cv) return cv;
       var u = U();
       if (!u) {
-        var open = S.units.filter(function (x) { return !graded(p, x); }), done = S.units.filter(function (x) { return graded(p, x); });
-        var ct = CT && p.groep >= 6, now = ct ? CT.today(p) : '', nowDone = ct && CT.done(p, now);
+        var past = function (x) { return x.groep === p.groep || (x.ui === 'topo' && x.groep === 6 && p.groep === 5) || !!(p.school && p.school[x.id] && (p.school[x.id].date || p.school[x.id].n)); };
+        var over = S.units.filter(function (x) { return !graded(p, x) && !past(x) && Math.abs(x.groep - p.groep) <= 2; });
+        var open = S.units.filter(function (x) { return !graded(p, x) && past(x); }), done = S.units.filter(function (x) { return graded(p, x); });
+        var ct = CT && CT.heeft(p.groep), now = ct ? CT.today(p) : '', nowDone = ct && CT.done(p, now);
         var taal = [c.spellingCard ? tile(p, 'spelling', 'data-a="nav" data-p="spelling"', 'Spelling', '10 woorden met de regels van Staal', null) : ''].concat(ct ? CT.tiles(p).map(function (t) { return tile(p, t.m, 'data-a="s-ct" data-do="open" data-m="' + t.m + '"', t.naam + (t.done ? ' ✓' : ''), t.sub, t.pct); }) : []);
-        return '<h1 class="hubh">School</h1>' + (ct ? '<section class="vandaag vk" data-vk="' + now + '"><div><h2>' + (nowDone ? 'Vandaag gedaan: ' : 'Vandaag: ') + esc(CT.naam(now).toLowerCase()) + '</h2><p>' + (nowDone ? 'Goed gewerkt. Morgen staat er iets nieuws klaar.' : esc(CT.wat(now))) + '</p>' + (nowDone ? '' : '<button class="btn big wit" data-a="s-ct" data-do="vandaag">' + icon('play') + ' Start</button>') + '</div>' + gids(p, now) + '</section>' : '') +
+        return '<h1 class="hubh">School <small class="hubg">groep ' + p.groep + '</small></h1>' + (ct ? '<section class="vandaag vk" data-vk="' + now + '"><div><h2>' + (nowDone ? 'Vandaag gedaan: ' : 'Vandaag: ') + esc(CT.naam(now).toLowerCase()) + '</h2><p>' + (nowDone ? 'Goed gewerkt. Morgen staat er iets nieuws klaar.' : esc(CT.wat(now))) + '</p>' + (nowDone ? '' : '<button class="btn big wit" data-a="s-ct" data-do="vandaag">' + icon('play') + ' Start</button>') + '</div>' + gids(p, now) + '</section>' : '') +
           '<h2 class="hubs">' + (ct ? 'Taal, lezen en rekenen' : 'Taal') + '</h2><div class="tegels">' + taal.join('') + '</div>' +
           (ct && CT.toets() ? '<button class="otbalk" data-a="s-ct" data-do="open" data-m="toets">' + icon('timer') + '<span><b>Oefentoetsen</b><small>Lezen, rekenen, leestekens en spelling, zonder tips</small></span></button>' : '') +
-          (open.length ? '<h2 class="hubs">Leren voor een toets</h2><div class="tegels">' + open.map(function (x) { var g0 = p.school && p.school[x.id], dl0 = g0 ? daysTo(g0.date) : null; return tile(p, vakOf(x), 'data-a="s-unit" data-u="' + x.id + '"', x.title, dl0 !== null && dl0 >= 0 ? (dl0 === 0 ? 'De toets is vandaag' : dl0 === 1 ? 'De toets is morgen' : 'Nog ' + dl0 + ' dagen tot de toets') : x.vak, g0 ? ready(prog(p, x), x) : 0); }).join('') + '</div>' : '') +
+          (open.length ? '<h2 class="hubs">' + (open.every(function (x) { return x.ui === 'topo'; }) ? 'Topografie' : 'Leren voor een toets') + '</h2><div class="tegels">' + open.map(function (x) { var g0 = p.school && p.school[x.id], dl0 = g0 ? daysTo(g0.date) : null; return tile(p, vakOf(x), 'data-a="s-unit" data-u="' + x.id + '"', x.title, dl0 !== null && dl0 >= 0 ? (dl0 === 0 ? 'De toets is vandaag' : dl0 === 1 ? 'De toets is morgen' : 'Nog ' + dl0 + ' dagen tot de toets') : x.vak, g0 ? ready(prog(p, x), x) : 0); }).join('') + '</div>' : '') +
           (done.length ? '<h2 class="hubs">Afgerond</h2>' + done.map(function (x) { var r = graded(p, x); return '<button class="klaarrij" data-a="s-unit" data-u="' + x.id + '"><span class="cijf">' + esc(gradeTxt(r)) + '</span><span><b>' + esc(x.title) + '</b><small>' + esc(x.vak) + (r.date ? ', toets op ' + new Date(r.date + 'T12:00').toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' }) : '') + '</small></span></button>'; }).join('') : '') +
+          (over.length ? '<h2 class="hubs">Kijk ook eens bij</h2><div class="tegels">' + over.map(function (x) { return tile(p, vakOf(x), 'data-a="s-unit" data-u="' + x.id + '"', x.title, 'Hoort bij groep ' + x.groep, null); }).join('') + '</div>' : '') +
           (ct ? '<button class="ouderrij" data-a="s-ct" data-do="ouders">' + icon('chart') + ' Voor ouders: zo gaat het</button>' : '');
       }
       var g = prog(p, u);
-      var topo = u.ui === 'topo' && TP; if (topo) { var fullscreen = TP.full(p, u, g); if (fullscreen) return fullscreen; }
+      TP = TPS[u.id] || null; var topo = u.ui === 'topo' && TP; if (topo) { var fullscreen = TP.full(p, u, g); if (fullscreen) return fullscreen; }
       if (st.run) return runView(p, u, g, st.run);
       if (st.test) return testView(p, u, g, st.test);
       if (st.wq) return wordQuizView(p, u, g);
@@ -264,9 +267,10 @@
     }
 
     /* ---------- topografie (topo.js) ---------- */
-    var topoUnit = S.units.find(function (x) { return x.ui === 'topo'; });
-    var TP = window.LR_TOPO_UI && window.LR_TOPO_MAP && topoUnit ? window.LR_TOPO_UI(c, { box: box, learn: learn, day: day, shuffle: shuffle, cijfer: cijfer, gradeCard: gradeCard, dateCard: dateCard, prog: function (p) { return prog(p, topoUnit); } }) : null;
-    if (!TP) S.units = S.units.filter(function (x) { return x.ui !== 'topo'; });
+    var TPS = {}, TP = null;
+    if (window.LR_TOPO_UI) S.units.forEach(function (x) { if (x.ui === 'topo' && window[x.set.kaart]) TPS[x.id] = window.LR_TOPO_UI(c, { box: box, learn: learn, day: day, shuffle: shuffle, cijfer: cijfer, gradeCard: gradeCard, dateCard: dateCard, prog: function (p) { return prog(p, x); } }, x.set); });
+    S.units = S.units.filter(function (x) { return x.ui !== 'topo' || TPS[x.id]; });
+    function topos() { return Object.keys(TPS).map(function (k) { return TPS[k]; }); }
 
     /* ---------- taal en lezen (cito.js) ---------- */
     function learnRaw(g, id, ok) { var r0 = g.q[id]; if (ok && r0 && r0.d > day()) { r0.n++; r0.ok++; return; } /* nog niet aan de beurt: telt niet als nieuwe dag */ learn(g, id, ok); g.n--; if (ok) g.ok--; }
@@ -277,7 +281,7 @@
     function act(a, b) {
       var p = c.P(), u = U(), g = u ? prog(p, u) : null, r, q, T, W;
       switch (a) {
-        case 's-topo': if (TP) TP.act(b); return;
+        case 's-topo': if (u && TPS[u.id]) TPS[u.id].act(b); return;
         case 's-ct': if (CT) CT.act(b); return;
         case 's-unit': st.unit = b.dataset.u; st.tab = 'leren'; break;
         case 's-grade': { var ge2 = document.getElementById('sgrade'), gd = document.getElementById('sgdate'), v = parseFloat(String(ge2 && ge2.value || '').replace(',', '.')); if (!(v >= 1 && v <= 10)) { c.toast('Vul een cijfer in van 1 tot 10.'); return; } g.result = { cijfer: Math.round(v * 10) / 10, date: gd && /^\d{4}-\d{2}-\d{2}$/.test(gd.value) ? gd.value : day() }; if (c.zf) c.zf.addLog(p, { kind: 'school', title: u.title + ': cijfer ' + gradeTxt(g.result), flags: [] }); c.save(); c.toast(v >= 5.5 ? 'Gefeliciteerd met de ' + gradeTxt(g.result) + '!' : 'Cijfer bewaard.'); break; }
@@ -339,20 +343,20 @@
     return {
       view: view,
       act: act,
-      reset: function () { c.stopSpeak(); if (!st.test && !st.run) { st.text = null; st.wq = st.tl = null; } if (TP) TP.reset(); if (CT) CT.reset(); },
-      busy: function () { return !!(st.run && !st.run.done) || !!(st.test && st.test.phase !== 'done') || !!st.wq || !!st.tl || !!(TP && TP.busy()) || !!(CT && CT.busy()); },
+      reset: function () { c.stopSpeak(); if (!st.test && !st.run) { st.text = null; st.wq = st.tl = null; } topos().forEach(function (t) { t.reset(); }); if (CT) CT.reset(); },
+      busy: function () { return !!(st.run && !st.run.done) || !!(st.test && st.test.phase !== 'done') || !!st.wq || !!st.tl || topos().some(function (t) { return t.busy(); }) || !!(CT && CT.busy()); },
       /* korte melding op het startscherm */
       card: function (p) {
-        var u = S.units.filter(function (x) { return !graded(p, x); }).sort(function (a, b) { var da = daysTo(((p.school || {})[a.id] || {}).date), db = daysTo(((p.school || {})[b.id] || {}).date); return (da === null || da < 0 ? 999 : da) - (db === null || db < 0 ? 999 : db); })[0]; if (!u) return '';
+        var u = S.units.filter(function (x) { return !graded(p, x) && (x.groep === p.groep || (p.school && p.school[x.id])); }).sort(function (a, b) { var da = daysTo(((p.school || {})[a.id] || {}).date), db = daysTo(((p.school || {})[b.id] || {}).date); return (da === null || da < 0 ? 999 : da) - (db === null || db < 0 ? 999 : db); })[0]; if (!u) return '';
         var g = p.school && p.school[u.id], dl = g ? daysTo(g.date) : null;
         if (!g && p.groep !== u.groep) return '';
         var due = g ? u.Q.filter(function (q) { var r2 = g.q[q.id]; return r2 && r2.d <= day(); }).length : 0;
-        return '<button class="card go school" data-a="nav" data-p="school">' + icon('cap') + '<div><b>School: ' + esc(u.title) + '</b><small>' + (dl !== null && dl >= 0 ? (dl === 0 ? 'De toets is vandaag! ' : dl === 1 ? 'Morgen is de toets. ' : 'Nog ' + dl + ' dagen tot de toets. ') : '') + (g ? Math.round(ready(g, u) * 100) + '% klaar' + (due ? ' · ' + due + (u.items ? ' namen' : ' vragen') + ' om te herhalen' : '') : u.items ? 'Leer de kaart van Nederland, 5 namen per keer.' : 'Lees de teksten en oefen voor de toets.') + '</small></div></button>';
+        return '<button class="card go school" data-a="nav" data-p="school">' + icon('cap') + '<div><b>School: ' + esc(u.title) + '</b><small>' + (dl !== null && dl >= 0 ? (dl === 0 ? 'De toets is vandaag! ' : dl === 1 ? 'Morgen is de toets. ' : 'Nog ' + dl + ' dagen tot de toets. ') : '') + (g ? Math.round(ready(g, u) * 100) + '% klaar' + (due ? ' · ' + due + (u.items ? ' namen' : ' vragen') + ' om te herhalen' : '') : u.items ? 'Leer ' + u.title.charAt(0).toLowerCase() + u.title.slice(1) + ', 5 namen per keer.' : 'Lees de teksten en oefen voor de toets.') + '</small></div></button>';
       },
       soon: function (p) { return S.units.some(function (u) { var g = p.school && p.school[u.id]; if (!g || !g.date || graded(p, u)) return false; var dd = daysTo(g.date); return dd >= -1 && dd <= 14; }); },
       count: function (p) { var n = 0; for (var k in (p.school || {})) n += (p.school[k] && p.school[k].n) | 0; return n; },
       vak: function () { if (CT && CT.state().on) { var o = CT.state().on; if (o === 'toets') { var tr = CT.toets() && CT.toets().state(); return tr ? (tr.vak || (tr.ot && tr.ot.vak) || '') : ''; } return o === 'ouders' ? '' : o; } var u = U(); return u ? vakOf(u) : ''; },
-      state: function () { return st; }, topo: TP, cito: CT
+      state: function () { return st; }, topo: TPS['topo-nl'], topoVan: TPS, cito: CT
     };
   };
 })();

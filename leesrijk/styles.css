@@ -769,3 +769,4 @@ p.wz{background:var(--zacht);border-radius:14px;padding:14px 16px;margin:0 0 16p
 .ctw.goedw{background:#cdeed9;outline:2px solid #5aa979}
 .kofs{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}.kofs b{margin-right:6px}.kofs span{display:grid;place-items:center;min-width:42px;height:42px;border-radius:12px;background:var(--zacht);color:var(--diep);font-weight:800;font-size:20px}
 .sp-input::placeholder{font-size:.68em;letter-spacing:0}
+.hubg{font-size:.5em;font-weight:600;color:var(--muted,#5b6b73);margin-left:.4em;vertical-align:middle}

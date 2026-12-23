@@ -137,9 +137,13 @@
     n = 0; var z = R.p(L)[1](); return { v: z[0].replace('Zij en haar vrienden zijn', 'De kinderen zijn'), pic: '', soort: 'num', ans: z[1], eenheid: z[2], tip: z[3], stap: z[4] };
   } };
   var IDS = Object.keys(ON);
-  function maak(t, l, rnd) { var o = ON[t].g(mk(rnd || Math.random), l); o.t = t; o.l = l; return o; }
+  function maak(t, l, rnd) { var o = ON[t].g(mk(rnd || Math.random), (SET[GR][t] || [1, 2, 3])[l - 1]); o.t = t; o.l = l; return o; }
   function lees(s) { s = String(s).trim().replace(/\s|€/g, ''); if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ''); s = s.replace(',', '.'); return /^\d+(\.\d+)?$/.test(s) ? parseFloat(s) : NaN; }
-  window.LR_REKEN_PURE = { ON: ON, IDS: IDS, maak: maak, lees: lees, F: F };
+  /* groep 3, 4, 5, 7 en 8 staan in groep-rekenen.js; SET[groep] = { onderwerp: [niveau 1, 2, 3 van de generator] } */
+  var G6 = {}; IDS.forEach(function (t) { G6[t] = [1, 2, 3]; }); var SET = { 6: G6 }, GR = 6;
+  if (window.LR_GROEP_REKENEN) window.LR_GROEP_REKENEN(ON, SET, { mk: mk, F: F, eur: eur, T: T, duur: duur, KIDS: KIDS, kies: kies, mix: mix, svg: svg, tx: tx, ln: ln, tabel: tabel, getlijn: getlijn, vorm: vorm, meetlat: meetlat, staaf: staaf });
+  function zet(g) { if (g === GR || !SET[g]) return; GR = g; IDS = Object.keys(SET[g]); window.LR_REKEN_PURE.IDS = IDS; }
+  window.LR_REKEN_PURE = { ON: ON, IDS: IDS, SET: SET, zet: zet, maak: maak, lees: lees, F: F };
 
   /* ---------- scherm: X = hulpjes uit cito.js ---------- */
   window.LR_REKEN = function (c, H, X) {
@@ -156,10 +160,10 @@
       for (var i = 0; i < (only ? 6 : 4); i++) add(t); if (!only) H.shuffle(IDS.filter(function (x) { return x !== t; })).slice(0, 4).forEach(function (x) { add(x); });
       X.begin('reken', l, 'Slim rekenen: ' + ON[t].naam.toLowerCase()); prep();
     }
-    function prep() { var r = X.S.run; r.a = null; r.txt = ''; r.try = 0; r.mis = null; if (c.zf) c.zf.mark(); }
+    function prep() { var r = X.S.run, o = r.list[r.i]; r.a = null; r.txt = ''; r.try = 0; r.mis = null; if (c.zf) c.zf.mark(); if (o && X.klein()) setTimeout(function () { if (X.S.run === r && r.list[r.i] === o) c.speak(o.les ? ON[o.les].les : o.v); }, 250); }
     function home(p, g) {
-      return X.back() + '<section class="card"><h1>Slim rekenen</h1><p>Sommen met plaatjes, tabellen en verhalen. Pak een kladblaadje erbij.</p></section><button class="card go primary" data-a="s-ct" data-do="start" data-m="reken"><span class="playdot">' + icon('play') + '</span><div><b>' + (g.les.reken ? 'Maak 8 sommen' : 'Eerst even kijken wat je al kunt') + '</b><small>' + (g.les.reken ? 'Vier van één soort, vier door elkaar' : '8 sommen, van elke soort één. Fout is niet erg.') + '</small></div></button>' +
-        '<section class="card"><h2>' + icon('book') + ' De 8 soorten</h2><div class="tlist">' + IDS.map(function (t, i) { var k = kan(g, t), x = g.rk && g.rk[t]; return '<button class="trow" data-a="s-ct" data-do="rsoort" data-id="' + t + '"><span class="tn">' + (i + 1) + '</span><span class="tt">' + esc(ON[t].naam) + '<small class="tsub">' + (x && x.n ? 'Niveau ' + x.l + ' van 3' : 'Nog niet geoefend') + '</small></span><span class="dots">' + [1, 2, 3].map(function (q) { return '<i class="' + (k * 3 >= q - .34 ? 'on' : '') + '"></i>'; }).join('') + '</span></button>'; }).join('') + '</div><p class="small">Gewone sommen, zoals tafels en cijferen, oefen je in RekenRijk.</p></section>';
+      return X.back() + '<section class="card"><h1>Slim rekenen</h1><p>Sommen met plaatjes, tabellen en verhalen. Pak een kladblaadje erbij.</p></section><button class="card go primary" data-a="s-ct" data-do="start" data-m="reken"><span class="playdot">' + icon('play') + '</span><div><b>' + (g.les.reken ? 'Maak 8 sommen' : 'Eerst even kijken wat je al kunt') + '</b><small>' + (g.les.reken ? 'Vier van één soort, vier door elkaar' : 'Van elke soort één. Fout is niet erg.') + '</small></div></button>' +
+        '<section class="card"><h2>' + icon('book') + ' De ' + IDS.length + ' soorten</h2><div class="tlist">' + IDS.map(function (t, i) { var k = kan(g, t), x = g.rk && g.rk[t]; return '<button class="trow" data-a="s-ct" data-do="rsoort" data-id="' + t + '"><span class="tn">' + (i + 1) + '</span><span class="tt">' + esc(ON[t].naam) + '<small class="tsub">' + (x && x.n ? 'Niveau ' + x.l + ' van 3' : 'Nog niet geoefend') + '</small></span><span class="dots">' + [1, 2, 3].map(function (q) { return '<i class="' + (k * 3 >= q - .34 ? 'on' : '') + '"></i>'; }).join('') + '</span></button>'; }).join('') + '</div><p class="small">Gewone sommen, zoals tafels en cijferen, oefen je in RekenRijk.</p></section>';
     }
     function view(p, g) {
       var r = X.S.run; if (r.done) return X.endCard(p, r, r.meting ? '<p>Nu weet ik wat we het eerst gaan oefenen.</p>' : r.wrong.length ? '<p>Hier oefen je nog mee: <b>' + r.wrong.filter(function (t, i, a) { return a.indexOf(t) === i; }).map(function (t) { return esc(ON[t].naam); }).join(', ') + '</b>.</p>' : '<p>Alles in één keer goed!</p>');
@@ -196,7 +200,7 @@
       }
       return false;
     }
-    function ouders(g, kv) { return IDS.map(function (t) { var x = g.rk && g.rk[t]; return kv(ON[t].naam, x && x.n ? x.ok + ' van ' + x.n + ' goed, niveau ' + x.l : 'nog niet geoefend', x && x.n >= 3 && x.ok / x.n < .6); }).join('') + '<p class="small">Niveau 2 is ongeveer midden groep 6, niveau 3 eind groep 6. De app past het niveau zelf aan.</p>'; }
-    return { home: home, view: view, start: start, act: act, pct: pct, ouders: ouders };
+    function ouders(g, kv) { return IDS.map(function (t) { var x = g.rk && g.rk[t]; return kv(ON[t].naam, x && x.n ? x.ok + ' van ' + x.n + ' goed, niveau ' + x.l : 'nog niet geoefend', x && x.n >= 3 && x.ok / x.n < .6); }).join('') + '<p class="small">Niveau 2 is ongeveer midden groep ' + GR + ', niveau 3 eind groep ' + GR + '. De app past het niveau zelf aan.</p>'; }
+    return { home: home, view: view, start: start, act: act, pct: pct, ouders: ouders, zet: zet };
   };
 })();
