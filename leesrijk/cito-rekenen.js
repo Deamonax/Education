@@ -173,13 +173,13 @@
     function pzStart(g, w) { var l = [], weg = []; for (var i = 0; i < 6; i++) l.push(puzzel(g, w, weg)); X.begin('reken', l, 'Puzzels: ' + (w ? WERELD.filter(function (x) { return x[0] === w; })[0][1] : 'alles door elkaar')); X.S.run.wereld = w || 'mix'; prep(); }
     function pzView(r, o) {
       var q = o.pz, st = o.st, fb = r.a !== null, ok = r.a === 'goed', res = PZ.check(q, st);
-      return X.top(r) + '<section class="card squiz tq rq lrpz"><p class="eyebrow">Puzzel</p><h2 class="qq">' + esc(q.title) + X.sayBtn() + '</h2><div class="lrpzb' + (q.cells.length ? '' : ' nopad') + '">' + PZ.view(q, st) + PZ.padHtml(q, st) + '</div></section>' +
+      return X.top(r) + '<section class="card squiz tq rq lrpz"><p class="eyebrow">Puzzel</p><h2 class="qq">' + esc(q.title) + X.sayBtn() + '</h2><div class="lrpzb' + (q.cells.length ? '' : ' nopad') + '">' + PZ.view(q, st) + PZ.padHtml(q, st) + '</div>' + vriend(c.P(), roep(r)) + '</section>' +
         (fb ? X.dock(X.note(ok, ok ? (r.try > 1 ? 'Goed doorgezet!' : 'Helemaal goed!') : 'Zo zit het in elkaar.', esc(q.explanation || '')), X.nextBtn()) : X.dock(r.try ? X.note(false, 'Bijna. Kijk nog eens goed.', esc(q.hint || '')) : '', '<button class="btn big" data-a="s-ct" data-do="pzklaar"' + (res.complete ? '' : ' disabled') + '>Klaar</button>'));
     }
     function pzKlaar(p, g) {
       var r = X.S.run, o = r.list[r.i], q = o.pz, st = o.st, res = PZ.check(q, st); if (r.a !== null) return; if (!res.complete) { c.toast(q.cells.length ? 'Vul eerst alle vakjes in.' : 'Maak de puzzel eerst af.'); return; }
       q.cells.forEach(function (y) { if (res.bad.indexOf(y.id) >= 0) st.marks[y.id] = 'bad'; else if (!q.ruleCheck) st.marks[y.id] = 'ok'; }); st.xBad = !res.xok; r.try++;
-      if (r.try === 1) { X.count(p, g, res.ok); var z = pst(g); z.n++; if (res.ok) z.ok++; z.s += res.ok ? .2 : -.7; pst(g); if (!res.ok) r.wrong.push('pz'); }
+      if (r.try === 1) { X.count(p, g, res.ok); var z = pst(g); z.n++; if (res.ok) z.ok++; z.s += res.ok ? .2 : -.7; pst(g); if (!res.ok) r.wrong.push('pz'); r.rij = res.ok ? (r.rij | 0) + 1 : 0; }
       if (res.ok) { r.a = 'goed'; st.locked = true; c.speak('Helemaal goed!'); } else if (r.try >= 3) { r.a = 'fout'; PZ.reveal(q, st); st.locked = true; c.speak('We bekijken hem samen.'); } else { if (res.bad[0]) st.active = res.bad[0]; c.speak('Bijna. ' + (q.hint || '')); }
       c.save(); c.render();
     }
@@ -187,12 +187,17 @@
     document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-action^="pz-"]'), o = b && pzNu(); if (!o || b.disabled) return; var a = b.dataset.action, y = window.scrollY; if (a === 'pz-check') { pzKlaar(c.P(), X.G(c.P(), 'reken')); return; } if (a === 'pz-cell') o.st.active = b.dataset.cell; else if (a === 'pz-key') PZ.input(o.pz, o.st, b.dataset.k); else if (a === 'pz-x') PZ.act(o.pz, o.st, b.dataset.op, b.dataset.a); else return; c.render(); window.scrollTo(0, y); });
 
     function prep() { var r = X.S.run, o = r.list[r.i]; r.a = null; r.txt = ''; r.try = 0; r.mis = null; if (c.zf) c.zf.mark(); if (o && X.klein('reken')) setTimeout(function () { if (X.S.run === r && r.list[r.i] === o) c.speak(o.les ? ON[o.les].les : o.pz ? o.pz.spoken : o.v); }, 250); }
+    function werelden() { return '<div class="tegels">' + WERELD.filter(function (w) { return GR > 3 || w[0] !== 'fractions'; }).map(function (w) { return '<button class="tegel plat vk" data-vk="' + { add: 'topo', tables: 'dictee', fractions: 'water', life: 'tijd', logic: 'teken' }[w[0]] + '" data-a="s-ct" data-do="pzwereld" data-id="' + w[0] + '"><span class="tt1">' + w[1] + '</span><span class="tt2">' + w[2] + '</span></button>'; }).join('') + '<button class="tegel plat vk" data-vk="reken" data-a="s-ct" data-do="pzwereld" data-id=""><span class="tt1">Verras mij</span><span class="tt2">Alles door elkaar</span></button></div>'; }
+    function kies(p) { return X.back() + '<section class="card pzkies"><div><h1>Rekenpuzzels</h1><p>Waar ga je vandaag heen? Zes puzzels, zonder klok.</p></div>' + vriend(p, 'Jij kiest!') + '</section>' + werelden(); }
+    /* een vriendje uit de eigen verzameling doet mee */
+    function vriend(p, t) { var src = c.gids && c.gids(p, 7); return '<div class="pzvriend">' + (src ? '<img src="' + src + '" alt="">' : '') + '<span>' + esc(t) + '</span></div>'; }
+    function roep(r) { var n = r.rij | 0; return r.a === 'goed' ? (n >= 6 ? 'Alle zes! Wat een ster!' : n >= 3 ? n + ' op rij, ga zo door!' : r.try > 1 ? 'Je gaf niet op!' : 'Yes!') : r.a ? 'Deze was lastig. Op naar de volgende!' : r.try ? 'Je bent er bijna!' : n >= 2 ? 'Al ' + n + ' op rij!' : r.i ? 'Lukt deze ook?' : 'Ik doe met je mee!'; }
     /* na de startcheck is een tweede meting niet nodig */
     function na(p, g) { if (p.niv && p.niv.d && !g.les.reken) g.les.reken = p.niv.d; }
     function home(p, g) {
       na(p, g);
       return X.back() + '<section class="card"><h1>Slim rekenen</h1><p>Sommen met plaatjes, tabellen en verhalen. Pak een kladblaadje erbij.</p></section><button class="card go primary" data-a="s-ct" data-do="start" data-m="reken"><span class="playdot">' + icon('play') + '</span><div><b>' + (g.les.reken ? 'Maak 8 sommen' : 'Eerst even kijken wat je al kunt') + '</b><small>' + (g.les.reken ? 'Vijf sommen en drie puzzels' : 'Van elke soort één. Fout is niet erg.') + '</small></div></button>' +
-        (PZ ? '<h2 class="hubs">Rekenpuzzels</h2><p class="small pzin">Kies waar je zin in hebt. Zes puzzels, zonder klok.</p><div class="tegels">' + WERELD.filter(function (w) { return GR > 3 || w[0] !== 'fractions'; }).map(function (w) { return '<button class="tegel plat vk" data-vk="' + { add: 'topo', tables: 'dictee', fractions: 'water', life: 'tijd', logic: 'teken' }[w[0]] + '" data-a="s-ct" data-do="pzwereld" data-id="' + w[0] + '"><span class="tt1">' + w[1] + '</span><span class="tt2">' + w[2] + '</span></button>'; }).join('') + '<button class="tegel plat vk" data-vk="reken" data-a="s-ct" data-do="pzwereld" data-id=""><span class="tt1">Verras mij</span><span class="tt2">Alles door elkaar</span></button></div>' : '') +
+        (PZ ? '<h2 class="hubs">Rekenpuzzels</h2><p class="small pzin">Kies waar je zin in hebt. Zes puzzels, zonder klok.</p>' + werelden() : '') +
         '<section class="card"><h2>' + icon('book') + ' De ' + IDS.length + ' soorten</h2><div class="tlist">' + IDS.map(function (t, i) { var k = kan(g, t), x = g.rk && g.rk[t]; return '<button class="trow" data-a="s-ct" data-do="rsoort" data-id="' + t + '"><span class="tn">' + (i + 1) + '</span><span class="tt">' + esc(ON[t].naam) + '<small class="tsub">' + (x && x.n ? 'Niveau ' + x.l + ' van 3' : 'Nog niet geoefend') + '</small></span><span class="dots">' + [1, 2, 3].map(function (q) { return '<i class="' + (k * 3 >= q - .34 ? 'on' : '') + '"></i>'; }).join('') + '</span></button>'; }).join('') + '</div><p class="small">Gewone sommen, zoals tafels en cijferen, oefen je in RekenRijk.</p></section>';
     }
     function view(p, g) {
@@ -233,6 +238,6 @@
       return false;
     }
     function ouders(g, kv) { return (g.pz && g.pz.n ? kv('Rekenpuzzels', g.pz.ok + ' van ' + g.pz.n + ' in één keer goed') : '') + IDS.map(function (t) { var x = g.rk && g.rk[t]; return kv(ON[t].naam, x && x.n ? x.ok + ' van ' + x.n + ' goed, niveau ' + x.l : 'nog niet geoefend', x && x.n >= 3 && x.ok / x.n < .6); }).join('') + '<p class="small">Niveau 2 is ongeveer midden groep ' + GR + ', niveau 3 eind groep ' + GR + '. De app past het niveau zelf aan.</p>'; }
-    return { home: home, view: view, start: start, act: act, pct: pct, ouders: ouders, zet: zet };
+    return { kies: kies, home: home, view: view, start: start, act: act, pct: pct, ouders: ouders, zet: zet };
   };
 })();

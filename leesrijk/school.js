@@ -355,7 +355,7 @@
       },
       soon: function (p) { return S.units.some(function (u) { var g = p.school && p.school[u.id]; if (!g || !g.date || graded(p, u)) return false; var dd = daysTo(g.date); return dd >= -1 && dd <= 14; }); },
       count: function (p) { var n = 0; for (var k in (p.school || {})) n += (p.school[k] && p.school[k].n) | 0; return n; },
-      vak: function () { if (CT && CT.state().on) { var o = CT.state().on; if (o === 'toets') { var tr = CT.toets() && CT.toets().state(); return tr ? (tr.vak || (tr.ot && tr.ot.vak) || '') : ''; } return o === 'ouders' ? '' : o; } var u = U(); return u ? vakOf(u) : ''; },
+      vak: function () { if (CT && CT.state().on) { var o = CT.state().on; if (o === 'toets') { var tr = CT.toets() && CT.toets().state(); return tr ? (tr.vak || (tr.ot && tr.ot.vak) || '') : ''; } return o === 'ouders' ? '' : o === 'puzzel' ? 'reken' : o; } var u = U(); return u ? vakOf(u) : ''; },
       state: function () { return st; }, topo: TPS['topo-nl'], topoVan: TPS, cito: CT
     };
   };

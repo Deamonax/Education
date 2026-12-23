@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   var DOM = ['taal', 'kennis', 'reken'], NAAM = { taal: 'Taal', kennis: 'Kennis en woorden', reken: 'Rekenen' };
-  var VAN = { lezen: 'taal', teken: 'taal', dictee: 'taal', werkw: 'taal', spelling: 'taal', woord: 'kennis', topo: 'kennis', reken: 'reken' };
+  var VAN = { lezen: 'taal', teken: 'taal', dictee: 'taal', werkw: 'taal', spelling: 'taal', woord: 'kennis', topo: 'kennis', reken: 'reken', puzzel: 'reken' };
   var PER = 6; /* vragen per gebied */
   function klem(x, a, b) { return Math.max(a, Math.min(b, x)); }
   function van(p, dom) { var g = klem(p.groep | 0 || 6, 3, 8), v = p.niv && p.niv[dom] | 0; return v >= 3 && v <= 8 ? v : g; }
