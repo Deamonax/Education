@@ -17,9 +17,13 @@ export default async (req) => {
     let b; try { b = JSON.parse(text); } catch { return json({ error: 'json' }, 400); }
     if (!b || typeof b.at !== 'number' || !b.data || typeof b.data !== 'object') return json({ error: 'vorm' }, 400);
     const cur = await store.get(code, { type: 'json' });
+    /* een verwijderd profiel blijft verwijderd: oude apparaten mogen het niet terugzetten */
+    if (cur && cur.data && cur.data.__deleted && !b.data.__deleted) return json(cur, 409);
     /* iemand anders heeft sinds onze laatste keer iets bewaard: niet overschrijven, terugsturen */
     if (cur && cur.at !== (b.base || 0) && cur.at >= (b.base || 0)) return json(cur, 409);
     await store.setJSON(code, { at: b.at, data: b.data });
+    /* overal gewist: dan ook de opnames weg */
+    if (b.data.__deleted) { const op = getStore({ name: 'opnames', consistency: 'strong' }), { blobs } = await op.list({ prefix: code + '/' }); for (const x of blobs) await op.delete(x.key); }
     return json({ ok: true, at: b.at });
   }
   return json({ error: 'methode' }, 405);

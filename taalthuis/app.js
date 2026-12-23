@@ -500,7 +500,7 @@
       '<p style="margin-top:12px">Spreektempo van de stem</p><select id="s-rate">' + [[.8, 'Langzaam'], [.95, 'Normaal'], [1.1, 'Snel (zoals op het examen)']].map(function (r) { return '<option value="' + r[0] + '"' + (Math.abs(p.rate - r[0]) < .01 ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select>' +
       '<div class="row" style="margin-top:14px"><button class="btn" data-a="ssave">Opslaan</button><button class="btn soft" data-a="say" data-t="Goedemorgen. Dit is de stem die je hoort bij het luisteren.">🔊 Test stem</button></div></div>' +
       '<div class="card"><h3>Op een ander apparaat oefenen</h3><p>Jouw code: <b style="letter-spacing:.08em;font-size:1.2em">' + esc(code) + '</b></p><p class="small muted">Open TaalThuis op je telefoon of laptop, kies "Ik oefen al op een ander apparaat" en typ deze code. Je voortgang wordt online bewaard onder deze code. Deel de code niet met anderen.</p></div>' +
-      '<div class="card"><h3>Profielen</h3><div class="row"><button class="btn ghost" data-a="wissel">Ander profiel / nieuw profiel</button><button class="btn ghost" data-a="nav" data-v="code">Code invoeren</button></div></div>';
+      '<div class="card"><h3>Profielen</h3><div class="row"><button class="btn ghost" data-a="wissel">Ander profiel / nieuw profiel</button><button class="btn ghost" data-a="nav" data-v="code">Code invoeren</button><button class="btn ghost" data-a="wisv">Profiel weghalen</button></div>' + (V.wis ? '<div class="wiskeus"><p><b>' + esc(p.naam) + ' weghalen?</b></p><button class="btn ghost" data-a="wis" data-v="hier">Alleen van dit apparaat</button><small>De online kopie blijft. Met de code <b>' + esc(code) + '</b> haal je alles later weer op.</small><button class="btn badb" data-a="wis" data-v="overal">Overal wissen</button><small>Ook online en op andere apparaten. Dit kan niet terug.</small><button class="btn ghost" data-a="wisv">Nee, toch houden</button></div>' : '') + '</div>';
   };
 
   /* ---------- opname ---------- */
@@ -558,6 +558,12 @@
   A.link = function () {
     if (!SY) { toast('Synchroniseren werkt niet in deze browser.'); return; }
     SY.link($('#code').value, null).then(function (np) { if (!np) { toast('Code niet gevonden.'); return; } store.active = np.id; saveLocal(); go('home'); toast('Gelukt: je voortgang is opgehaald.'); }).catch(function (e) { toast((e && e.message) || 'Dat lukte niet.'); });
+  };
+  A.wisv = function () { V.wis = !V.wis; render(); };
+  A.wis = function (el) {
+    var p = P(), id = p.id, naam = p.naam; function weg(t) { store.players = store.players.filter(function (x) { return x.id !== id; }); if (SY) SY.forget(id); store.active = null; saveLocal(); go('start'); toast(naam + t); }
+    if (el.dataset.v === 'hier') { weg(' is van dit apparaat gehaald.'); return; }
+    el.disabled = true; el.textContent = 'Bezig met wissen...'; (SY ? SY.wipe(id) : Promise.resolve()).then(function () { weg(' is overal gewist.'); }, function () { render(); toast('Wissen lukte niet. Er is niets weggehaald. Probeer het opnieuw met internet.'); });
   };
   A.wissel = function () { store.active = null; saveLocal(); go('start'); };
   A.ssave = function () { var p = P(); p.naam = ($('#s-naam').value || p.naam).trim().slice(0, 30); p.hulp = $('#s-hulp').value; p.nieuw = +$('#s-nieuw').value; p.doelr = +$('#s-doelr').value; p.rate = +$('#s-rate').value; p.niveau = $('#s-niveau').value; save(); toast('Opgeslagen'); render(); };

@@ -155,7 +155,7 @@
   var tick = null;
   /* School: leren voor een toets op school (school.js) */
   /* Alleen oefenen: tijd, raden, te snel, eierplafond, ouderslot, opnames (zelf.js) */
-  var ZF = window.LR_ZELF ? window.LR_ZELF({ P: P, save: save, render: function () { render(); }, esc: esc, icon: icon, toast: toast, modal: modal, closeModal: closeModal, speak: speak, stopSpeak: stopSpeak, sylHtml: sylHtml, words: function (t) { return E.words(t); }, todayTexts: function (p) { return todayTexts(p); }, syncCode: function (p) { return SY ? SY.code(p) : ''; } }) : null;
+  var ZF = window.LR_ZELF ? window.LR_ZELF({ P: P, save: save, render: function () { render(); }, esc: esc, icon: icon, toast: toast, modal: modal, closeModal: closeModal, speak: speak, stopSpeak: stopSpeak, sylHtml: sylHtml, words: function (t) { return E.words(t); }, todayTexts: function (p) { return todayTexts(p); }, vind: vind, syncCode: function (p) { return SY ? SY.code(p) : ''; } }) : null;
   /* Spelling volgens Staal (spelling.js) */
   var SP = window.LR_SPELLING_UI ? window.LR_SPELLING_UI({ zf: ZF, P: P, save: save, render: function () { render(); }, esc: esc, icon: icon, speak: speak, stopSpeak: stopSpeak, toast: toast }) : null;
   var SC = window.LR_SCHOOL_UI ? window.LR_SCHOOL_UI({ gids: function (p, k) { var o = (p.pets || []).filter(function (x, i, a) { return V.pets[x] && a.indexOf(x) === i; }); return o.length ? V.pets[o[(k * 5 + 1) % o.length]].image : ''; }, zf: ZF, go: function (x) { page = x; }, spellingCard: function (p) { return SP ? SP.card(p) : ''; }, P: P, save: save, render: function () { render(); }, esc: esc, icon: icon, speak: speak, stopSpeak: stopSpeak, toast: toast }) : null;
@@ -220,9 +220,19 @@
       '<div class="card hero sync-join"><h2>Lees je al op een ander apparaat?</h2><p class="small">Kijk daar bij Instellingen, onder Op andere apparaten. Vul die code hier in.</p><label class="field"><span>Code</span><input id="joincode" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KBTQ-7M4X"></label><button class="btn ghost" data-a="syncadd">Voortgang ophalen</button></div></main>';
   }
   function playersModal() {
-    modal('<h2>Wie gaat er lezen?</h2><div class="plist">' + store.players.map(function (p) { return '<button class="pbtn ' + (p.id === P().id ? 'on' : '') + '" data-a="pick" data-id="' + p.id + '"><b>' + esc(p.name) + '</b><small>Week ' + p.week + ' · ' + p.stars + ' sterren</small></button>'; }).join('') +
+    modal('<h2>Wie gaat er lezen?</h2><div class="plist">' + store.players.map(function (p) { return '<div class="prij"><button class="pbtn ' + (p.id === P().id ? 'on' : '') + '" data-a="pick" data-id="' + p.id + '"><b>' + esc(p.name) + '</b><small>Groep ' + p.groep + ' · ' + p.stars + ' sterren</small></button><button class="pedit" data-a="pedit" data-kind="' + p.id + '" aria-label="' + esc(p.name) + ' wijzigen">Wijzig</button></div>'; }).join('') +
       '</div><label class="field"><span>Nieuwe lezer</span><input id="newname" maxlength="20" autocomplete="off" placeholder="Naam"></label><label class="field"><span>Groep</span><select id="newgroep">' + [3, 4, 5, 6, 7, 8].map(function (g) { return '<option value="' + g + '">Groep ' + g + '</option>'; }).join('') + '</select></label><button class="btn" data-a="create">Toevoegen</button><details class="sync-more"><summary>Lezer van een ander apparaat toevoegen</summary><label class="field"><span>Code</span><input id="joincode" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KBTQ-7M4X"></label><button class="btn ghost" data-a="syncadd">Voortgang ophalen</button></details><button class="btn ghost" data-a="nav" data-p="instellingen">' + icon('gear') + ' Instellingen van ' + esc(P().name) + '</button>');
   }
+  /* één scherm per kind: naam, groep, weghalen */
+  var ped = null;
+  function vind(id) { return store.players.filter(function (x) { return x.id === id; })[0] || null; }
+  function zetGroep(p, g) { var dg = g - p.groep; if (!dg || g < 3 || g > 8) return; p.groep = g; if (p.niv) ['taal', 'kennis', 'reken'].forEach(function (k) { if (p.niv[k]) p.niv[k] = Math.max(3, Math.min(8, p.niv[k] + dg)); }); }
+  function kindModal() {
+    var p = vind(ped.id); if (!p) { closeModal(); return; }
+    if (ped.wis) { modal('<h2>' + esc(p.name) + ' weghalen?</h2><div class="wiskeus"><button class="btn ghost" data-a="pwis" data-v="hier">Alleen van dit apparaat</button><small>De online kopie blijft. Met de code <b>' + esc(SY ? SY.code(p) : '') + '</b> haal je alles later weer op.</small><button class="btn rood" data-a="pwis" data-v="overal">Overal wissen</button><small>Ook online en op andere apparaten. Dit kan niet terug: alle voortgang, vriendjes en opnames zijn dan weg.</small></div><button class="btn ghost" data-a="pwis" data-v="nee">Nee, toch houden</button>'); return; }
+    modal('<h2>' + esc(p.name) + '</h2><label class="field"><span>Naam</span><input id="pednaam" maxlength="20" autocomplete="off" value="' + esc(ped.naam) + '"></label><div class="field"><span>Groep op school</span><div class="segs">' + [3, 4, 5, 6, 7, 8].map(function (g) { return '<button class="seg ' + (g === ped.g ? 'on' : '') + '" data-a="pgroep" data-g="' + g + '" aria-pressed="' + (g === ped.g) + '">' + g + '</button>'; }).join('') + '</div></div><p class="small">Een andere groep geeft andere oefeningen bij School. Wat al geoefend is, blijft bewaard.</p><div class="actions"><button class="btn" data-a="pbewaar">Bewaar</button><button class="btn ghost rood-tekst" data-a="pwis" data-v="vraag">Weghalen</button></div>');
+  }
+  function kindWeg(id) { var p = vind(id); if (p && ZF) ZF.wisOpnames(p); store.players = store.players.filter(function (x) { return x.id !== id; }); if (SY) SY.forget(id); if (store.active === id) { store.active = store.players[0] ? store.players[0].id : null; sess = null; if (SC) SC.reset(); } ped = null; save(); closeModal(); go(begin()); }
   function modal(html) { var d = $('#modal'); d.innerHTML = '<button class="x" data-a="close" aria-label="Sluiten">' + icon('x') + '</button>' + html; if (!d.open) d.showModal(); }
   function closeModal() { var d = $('#modal'); if (d.open) d.close(); if (ZF && ZF.reviewClose) ZF.reviewClose(); }
 
@@ -833,7 +843,7 @@
       '<div class="setrow"><label for="pname">Naam</label><input id="pname" value="' + esc(p.name) + '" maxlength="20"><button class="btn ghost" data-a="rename">Bewaar</button></div>' +
       '<div class="setrow sync"><span>Op andere apparaten</span><b class="sync-code">' + (SY ? SY.code(p) : '–') + '</b><small>Vul deze code op een andere telefoon, tablet of computer in, dan ziet ' + esc(p.name) + ' daar dezelfde voortgang. <span id="syncstate">' + syncLine() + '</span></small>' +
       '<details class="sync-more"><summary>Ik heb een code van een ander apparaat</summary><p class="small">De voortgang van ' + esc(p.name) + ' op dit apparaat wordt dan vervangen door die van de code. Gebruik de code van het apparaat waar het meest op geoefend is.</p><input id="linkcode" aria-label="Code van een ander apparaat" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KBTQ-7M4X"><button class="btn ghost" data-a="synclink">Koppelen</button></details></div>' +
-      '<div class="setrow danger"><button class="btn ghost" data-a="resetflash">Flitstijd opnieuw bepalen</button><button class="btn ghost red" data-a="delete">Verwijder deze lezer</button></div></section>';
+      '<div class="setrow danger"><button class="btn ghost" data-a="resetflash">Flitstijd opnieuw bepalen</button><button class="btn ghost red" data-a="pedit" data-kind="' + p.id + '">Naam of groep wijzigen, of weghalen</button></div></section>';
   }
 
   /* ================= KLOKKEN ================= */
@@ -916,7 +926,15 @@
       case 'testvoice': speak('Hallo ' + p.name + '. Zo klink ik. Lezen is oefenen, en oefenen maakt je sterker.', { force: true }); break;
       case 'rename': { var nv = ($('#pname').value || '').replace(/[<>&"]/g, '').trim().slice(0, 20); if (nv) { p.name = nv; save(); render(); toast('Bewaard.'); } break; }
       case 'resetflash': p.flashW = E.newFlash(700); p.flashP = E.newFlash(900); save(); toast('De flitstijd begint weer bij 700 ms.'); render(); break;
-      case 'delete': if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Zeker weten? Tik nog eens.'; return; } store.players = store.players.filter(function (x) { return x.id !== p.id; }); if (SY) SY.forget(p.id); store.active = store.players[0] ? store.players[0].id : null; save(); go('home'); break;
+      case 'pedit': { var kd = vind(b.dataset.kind); if (!kd) return; ped = { id: kd.id, naam: kd.name, g: kd.groep, wis: false }; kindModal(); return; }
+      case 'pgroep': { var pn = $('#pednaam'); if (pn) ped.naam = pn.value; ped.g = +b.dataset.g; kindModal(); return; }
+      case 'pbewaar': { var kb = vind(ped.id), nn = ($('#pednaam').value || '').replace(/[<>&"]/g, '').trim().slice(0, 20); if (!nn) { toast('Vul eerst een naam in.'); return; } kb.name = nn; zetGroep(kb, ped.g); if (SC && kb.id === store.active) SC.reset(); save(); closeModal(); render(); toast(nn + ' zit nu in groep ' + kb.groep + '.'); return; }
+      case 'pwis': {
+        var wv = b.dataset.v, wid = ped.id; if (wv === 'vraag' || wv === 'nee') { ped.wis = wv === 'vraag'; kindModal(); return; }
+        var wn = vind(wid).name; if (wv === 'hier') { kindWeg(wid); toast(wn + ' is van dit apparaat gehaald.'); return; }
+        b.disabled = true; b.textContent = 'Bezig met wissen...';
+        (SY ? SY.wipe(wid) : Promise.resolve()).then(function () { kindWeg(wid); toast(wn + ' is overal gewist.'); }, function () { kindModal(); toast('Wissen lukte niet. Er is niets weggehaald. Probeer het opnieuw met internet.'); }); return;
+      }
       case 'print': window.print(); break;
       default: if (SP && a.slice(0, 3) === 'sp-') SP.act(a, b); else if (SC && a.slice(0, 2) === 's-') SC.act(a, b);
     }
@@ -948,7 +966,7 @@
     var p = P(); if (!p) return;
     if (e.target.id === 'weeksel') { p.week = +e.target.value; sess = null; save(); toast('Week ' + p.week + ' gekozen.'); }
     if (e.target.id === 'rate') { p.settings.rate = +e.target.value; save(); }
-    if (e.target.id === 'groepsel') { var dg = +e.target.value - p.groep; p.groep = +e.target.value; if (p.niv) ['taal', 'kennis', 'reken'].forEach(function (k) { if (p.niv[k]) p.niv[k] = Math.max(3, Math.min(8, p.niv[k] + dg)); }); save(); toast('Groep ' + p.groep + ' bewaard.'); }
+    if (e.target.id === 'groepsel') { zetGroep(p, +e.target.value); if (SC) SC.reset(); save(); toast('Groep ' + p.groep + ' bewaard.'); }
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && e.target.id === 'dict') { e.preventDefault(); checkDict(); }

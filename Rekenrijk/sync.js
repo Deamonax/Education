@@ -109,6 +109,15 @@
       code: function (p) { return p ? codeFor(p) : ''; },
       state: function () { return state; },
       forget: function (id) { delete meta.codes[id]; persist(); },
+      /* overal wissen: op de server blijft alleen een markering staan; andere apparaten halen het profiel dan ook weg */
+      wipe: function (id) {
+        var code = meta.codes[id]; if (!code) return Promise.resolve();
+        function weg(base) { return call('PUT', code, { at: Math.max(Date.now(), (base || 0) + 1), base: base || 0, data: { __deleted: true } }); }
+        return (running || Promise.resolve()).then(function () { return call('GET', code); }).then(function (res) {
+          if (!res.rec || !res.rec.data || isGone(res.rec)) return { status: 200 };
+          return weg(res.rec.at).then(function (x) { return x.status === 409 && x.rec && !isGone(x.rec) ? weg(x.rec.at) : x; });
+        }).then(function (x) { if (x.status !== 200 && !(x.rec && isGone(x.rec))) throw new Error('wissen mislukt'); });
+      },
       /* code van een ander apparaat invoeren. localId = deze speler vervangen; leeg = nieuwe speler toevoegen */
       link: function (raw, localId) {
         var code = normCode(raw);

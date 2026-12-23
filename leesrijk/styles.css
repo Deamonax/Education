@@ -797,3 +797,8 @@ p.wz{background:var(--zacht);border-radius:14px;padding:14px 16px;margin:0 0 16p
 .pzkies{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}.pzkies .pzvriend{margin:0}
 .rondje ol{grid-template-columns:repeat(2,1fr)}
 @media(max-width:600px){.rondje ol{grid-template-columns:1fr}}
+.prij{display:flex;gap:8px}.prij .pbtn{flex:1;min-width:0}
+.pedit{flex:none;padding:0 14px;font-weight:700;border:1.5px solid var(--line);border-radius:14px;background:#fff;color:var(--brand);display:grid;place-items:center}
+.pedit svg{width:24px;height:24px}
+.wiskeus{display:grid;gap:8px;margin:12px 0 20px}.wiskeus small{margin-bottom:12px}
+.btn.rood{background:#a83232;color:#fff;border-color:#a83232}.rood-tekst{color:#a83232}

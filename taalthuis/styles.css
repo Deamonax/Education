@@ -141,3 +141,4 @@ button:focus-visible{outline:3px solid var(--warm);outline-offset:2px}
 @media(max-width:620px){.hreis{grid-template-columns:1fr;gap:10px;text-align:center}.hreis .btn.groot{width:100%}.hdag{justify-content:center}.hkaart .kaart{max-height:34vh}.ropts.twee{grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:reduce){.kv{animation:none}.rbar i{transition:none}}
 @media(max-width:480px){.top{gap:8px}.brand span:last-child{display:none}#nav button{padding:8px 11px}}
+.wiskeus{display:grid;gap:8px;margin-top:16px;justify-items:start}.wiskeus small{color:var(--muted);margin-bottom:10px}

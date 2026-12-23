@@ -73,16 +73,16 @@
     function pinOn(p) { return !!(p && p.settings && /^\d{4}$/.test(p.settings.pin || '')); }
     function locked(p) { return pinOn(p) && Date.now() > unlockedUntil; }
     function needsPin(a, b) {
-      var p = c.P(); if (!locked(p)) return false;
-      var d = b && b.dataset || {};
-      return (a === 'nav' && ['rapport', 'instellingen', 'toets'].indexOf(d.p) >= 0) || a === 'nextweek' || a === 'tbegin' || (a === 'samen' && d.k) || a === 'sp-ouders' || (a === 's-tab' && d.t === 'ouders') || (a === 's-ct' && (d.do === 'ouders' || d.do === 'otstart' || d.do === 'otweg')) || a === 'delete' || a === 'z-del';
+      var d = b && b.dataset || {}, p = d.kind ? c.vind(d.kind) : c.P(); if (!locked(p)) return false;
+      return (a === 'nav' && ['rapport', 'instellingen', 'toets'].indexOf(d.p) >= 0) || a === 'nextweek' || a === 'tbegin' || (a === 'samen' && d.k) || a === 'sp-ouders' || (a === 's-tab' && d.t === 'ouders') || (a === 's-ct' && (d.do === 'ouders' || d.do === 'otstart' || d.do === 'otweg')) || a === 'pedit' || a === 'z-del';
     }
+    var pinP = null;
     function askPin(b) {
-      pending = b; pinBuf = '';
+      pending = b; pinBuf = ''; pinP = b && b.dataset.kind ? c.vind(b.dataset.kind) : c.P();
       c.modal('<h2>' + icon('gear') + ' Voor papa of mama</h2><p>Dit deel is voor ouders. Typ de oudercode.</p><div class="pinshow" id="pinshow">· · · ·</div><div class="pinpad">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 'x', 0, 'ok'].map(function (k) { return k === 'x' ? '<button class="pk" data-a="z-pin" data-d="x" aria-label="Wissen">⌫</button>' : k === 'ok' ? '<button class="pk ok" data-a="z-pin" data-d="ok">OK</button>' : '<button class="pk" data-a="z-pin" data-d="' + k + '">' + k + '</button>'; }).join('') + '</div><details class="small"><summary>Code vergeten?</summary><p>Typ de synccode van dit kind (staat op het briefje of op een ander apparaat), zonder streepje.</p><input id="pinreset" maxlength="9" autocomplete="off" autocapitalize="characters"><button class="btn ghost" data-a="z-pinreset">Ontgrendel</button></details>');
     }
     function pinKey(d) {
-      var p = c.P(), el = document.getElementById('pinshow');
+      var p = pinP || c.P(), el = document.getElementById('pinshow');
       if (d === 'x') pinBuf = pinBuf.slice(0, -1); else if (d !== 'ok' && pinBuf.length < 4) pinBuf += d;
       if (el) el.textContent = [0, 1, 2, 3].map(function (i) { return i < pinBuf.length ? '●' : '·'; }).join(' ');
       if (pinBuf.length === 4 || d === 'ok') {
@@ -90,7 +90,7 @@
         else if (pinBuf.length === 4) { pinBuf = ''; if (el) { el.textContent = 'Niet goed'; el.classList.add('bad'); setTimeout(function () { el.classList.remove('bad'); el.textContent = '· · · ·'; }, 900); } }
       }
     }
-    function unlock() { unlockedUntil = Date.now() + UNLOCK_MS; c.closeModal(); var b = pending; pending = null; if (b && document.body.contains(b)) setTimeout(function () { b.click(); }, 30); else c.render(); }
+    function unlock() { unlockedUntil = Date.now() + UNLOCK_MS; c.closeModal(); var b = pending; pending = null; if (b && document.body.contains(b)) setTimeout(function () { b.click(); }, 30); else { c.render(); if (b && b.dataset.a === 'pedit') setTimeout(function () { var k = b.cloneNode(false); k.hidden = true; document.body.appendChild(k); k.click(); k.remove(); }, 30); } }
     function lockNow() { unlockedUntil = 0; }
 
     /* ---------- opnames (IndexedDB, alleen op dit apparaat) ---------- */
@@ -379,7 +379,7 @@
         case 'z-rvw': if (RV) { var wi = +b.dataset.i; if (RV.mode === 'tot') RV.last = wi; else { var k = RV.err.indexOf(wi); if (k >= 0) RV.err.splice(k, 1); else RV.err.push(wi); } reviewRender(); } return true;
         case 'z-rvsave': if (RV) { var R2 = RV.r, idx = RV.err.filter(function (i) { return i <= RV.last; }).sort(function (x, y) { return x - y; }), rd = RV.last + 1; R2.check = { err: idx.length, idx: idx, last: RV.last, words: rd, cwpm: R2.secs ? Math.round((rd - idx.length) / (R2.secs / 60)) : null, at: new Date().toISOString() }; c.save(); reviewClose(); c.closeModal(); c.toast('Nagekeken en bewaard.'); c.render(); } return true;
         case 'z-plango': { var nx = planItems.filter(function (x) { return !x.done; })[0]; if (nx) goItem(nx); return true; }
-        case 'z-pinreset': { var v = (document.getElementById('pinreset').value || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), code = String(c.syncCode(p) || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (v && code && v === code) unlock(); else c.toast('Die code klopt niet.'); return true; }
+        case 'z-pinreset': { var v = (document.getElementById('pinreset').value || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), code = String(c.syncCode(pinP || p) || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (v && code && v === code) unlock(); else c.toast('Die code klopt niet.'); return true; }
         case 'z-setpin': { var el = document.getElementById('zpin'), val = (el.value || '').trim(); if (val && !/^\d{4}$/.test(val)) { c.toast('Gebruik precies 4 cijfers.'); return true; } p.settings.pin = val; c.save(); unlockedUntil = Date.now() + UNLOCK_MS; c.toast(val ? 'Oudercode bewaard.' : 'Ouderslot staat uit.'); return true; }
         case 'z-lock': lockNow(); c.toast('Op slot.'); c.render(); return true;
         case 'z-pick': zelfStart(b.dataset.t); c.render(); window.scrollTo(0, 0); return true;
@@ -395,6 +395,7 @@
     return {
       begin: begin, end: end, mark: mark, answered: answered, current: current, addLog: addLog,
       eggs: eggs, schoolKlaar: schoolKlaar, banked: banked, doneToday: doneToday, readCheck: readCheck, guessing: guessing,
+      wisOpnames: function (p) { (p.act || []).forEach(function (x) { if (x.rec) delRec(x.rec).catch(function () { }); }); },
       needsPin: needsPin, askPin: askPin, locked: locked, pinOn: pinOn,
       zelfView: zelfView, plan: plan, parentPanel: parentPanel, hydrateAudio: hydrateAudio, settingsRow: settingsRow,
       busy: function () { return !!(Z && Z.phase === 'rec'); },
