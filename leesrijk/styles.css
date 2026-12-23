@@ -802,3 +802,5 @@ p.wz{background:var(--zacht);border-radius:14px;padding:14px 16px;margin:0 0 16p
 .pedit svg{width:24px;height:24px}
 .wiskeus{display:grid;gap:8px;margin:12px 0 20px}.wiskeus small{margin-bottom:12px}
 .btn.rood{background:#a83232;color:#fff;border-color:#a83232}.rood-tekst{color:#a83232}
+.tstand{display:flex;height:16px;border-radius:99px;background:#e9e5da;overflow:hidden;margin:4px 0 10px}
+.tstand .k1{background:#e08a14}.tstand .k2{background:#7cc06c}.tstand .k3{background:#23894a}

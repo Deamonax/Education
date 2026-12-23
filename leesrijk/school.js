@@ -35,7 +35,7 @@
     function gradeTxt(r) { return String(r.cijfer).replace('.', ','); }
     function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
     function box(g, q) { var r = g.q[q.id]; return r ? r.b : 0; }
-    function learn(g, id, ok, bucket) { var m = g[bucket || 'q'], r = m[id] || (m[id] = { b: 0, d: '', n: 0, ok: 0 }); r.n++; if (ok) { r.ok++; r.b = Math.min(5, Math.max(1, r.b + 1)); r.d = day(INT[r.b]); } else { r.b = 1; r.d = day(0); } if (!bucket) { g.n++; if (ok) g.ok++; } }
+    function learn(g, id, ok, bucket) { var m = g[bucket || 'q'], r = m[id] || (m[id] = { b: 0, d: '', n: 0, ok: 0 }); r.n++; if (ok) { r.ok++; r.b = r.f ? 1 : Math.min(5, Math.max(1, r.b + 1)); delete r.f; r.d = day(INT[r.b]); } else { r.b = 1; r.d = day(0); r.f = 1; /* na een fout begint het tellen van dagen opnieuw */ } if (!bucket) { g.n++; if (ok) g.ok++; } }
     /* klaar voor de toets: elke vraag telt tot bakje 3 (drie keer op verschillende dagen goed) */
     function ready(g, u, t) { var qs = u.Q.filter(function (q) { return !q.extra && (t !== undefined ? q.t === t : !u.items || !Array.isArray(g.sel) || !g.sel.length || g.sel.indexOf(q.t) >= 0); }); if (!qs.length) return 0; var s = 0; qs.forEach(function (q) { s += Math.min(3, box(g, q)); }); return s / (3 * qs.length); }
     function word(u, raw) {
