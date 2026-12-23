@@ -1,5 +1,5 @@
 // Gemaakt door tools-refresh-sw.py
-const CACHE='taalthuis-d540e93cfa58';const FILES=["./", "./index.html", "./styles.css", "./app.js", "./woorden.js", "./lezen.js", "./oefenen.js", "./b1-extra.js", "./a2.js", "./a2-extra.js", "./sync.js", "./manifest.webmanifest", "./icon.svg", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
+const CACHE='taalthuis-06f3bd4fbb00';const FILES=["./", "./index.html", "./styles.css", "./app.js", "./kaart.js", "./rondje.js", "./woorden.js", "./lezen.js", "./oefenen.js", "./b1-extra.js", "./a2.js", "./a2-extra.js", "./sync.js", "./manifest.webmanifest", "./icon.svg", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('taalthuis-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;const u=new URL(e.request.url);if(u.origin!==location.origin||u.pathname.startsWith('/api/'))return;

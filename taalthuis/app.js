@@ -54,6 +54,7 @@
     o.sessions = p.sessions | 0;
     ['w', 'lz', 'lu', 'sp', 'sc', 'gr', 'knm', 'days', 'gf'].forEach(function (k) { if (p[k] && typeof p[k] === 'object' && !Array.isArray(p[k])) o[k] = p[k]; });
     if (p.plan && p.plan.d) o.plan = p.plan;
+    o.reis = Math.max(0, p.reis | 0); if (p.rd && p.rd.d) o.rd = { d: String(p.rd.d), n: p.rd.n | 0 }; if (p.doelr >= 1 && p.doelr <= 5) o.doelr = p.doelr | 0;
     return o;
   }
   var store = { players: [], active: null };
@@ -62,7 +63,7 @@
   function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { } }
   var SY = null;
   function save() { saveLocal(); if (SY) SY.changed(); }
-  function busy() { return !!(V.sess || R || V.lu && V.lu.phase !== 'klaar'); }
+  function busy() { return !!(V.sess || R || V.rd && !V.rd.klaar || V.lu && V.lu.phase !== 'klaar'); }
   if (window.RijkSync) {
     SY = window.RijkSync.create({
       key: 'taalthuis-sync', players: function () { return store.players; },
@@ -143,7 +144,8 @@
   }
 
   /* ---------- dagplan ---------- */
-  var ROT_A = ['lezen', 'luisteren', 'spreken'], ROT_B = ['grammatica', 'knm', 'schrijven'];
+  /* Elke dag: een rondje van 5 minuten (rondje.js). Daarnaast één langere opdracht, voor wie tijd over heeft. */
+  var LANG = ['lezen', 'spreken', 'luisteren', 'schrijven'];
   function nextItem(p, kind) {
     function pick(list, obj, idf) { var best = null, bs = 1e9; list.forEach(function (x, i) { var r = obj[idf(x, i)], s = r ? (r.best | 0) + r.n * 5 : -1; if (s < bs) { bs = s; best = idf(x, i); } }); return best; }
     if (kind === 'lezen') return pick(LZ, p.lz, function (x) { return x.id; });
@@ -154,27 +156,27 @@
     if (kind === 'knm') return 'quiz';
   }
   function plan(p) {
-    if (p.plan && p.plan.d === day() && (p.plan.lvl || 'b1') === LVL) return p.plan;
+    if (p.plan && p.plan.d === day() && (p.plan.lvl || 'b1') === LVL && p.plan.items.length === 1) return p.plan;
     var n = Math.floor(Date.now() / 864e5);
-    var a = ROT_A[n % 3], b = ROT_B[n % 3];
-    p.plan = { d: day(), lvl: LVL, items: [{ k: 'woorden', id: 'dag', done: false }, { k: a, id: nextItem(p, a), done: false }, { k: b, id: nextItem(p, b), done: false }] };
+    var a = LANG[n % 4];
+    p.plan = { d: day(), lvl: LVL, items: [{ k: a, id: nextItem(p, a), done: false }] };
     saveLocal(); return p.plan;
   }
   function markPlan(k, id) { var p = P(); if (!p || !p.plan || p.plan.d !== day()) return; p.plan.items.forEach(function (it) { if (it.k === k && !it.done && (it.id === id || it.id === 'set' || it.id === 'quiz' || it.id === 'dag')) it.done = true; }); }
-  function streak(p) { var n = 0; for (var i = 0; i < 400; i++) { var s = p.days[day(-i)] | 0; if (s >= 300) n++; else if (i > 0) break; } return n; }
+  function streak(p) { var n = 0; for (var i = 0; i < 400; i++) { var s = p.days[day(-i)] | 0; if (s >= 120) n++; else if (i > 0) break; } return n; }
 
   /* ---------- view state ---------- */
   var V = { view: 'home' };
-  function go(view, extra) { stopSpeak(); recAbort(); if (V.sp && V.sp.sr) srStop(V.sp.sr); clearTimers(); V = Object.assign({ view: view }, extra || {}); render(); window.scrollTo(0, 0); }
+  function go(view, extra) { stopSpeak(); recAbort(); if (V.sp && V.sp.sr) srStop(V.sp.sr); if (V.rd && V.rd.sr) srStop(V.rd.sr); clearTimers(); V = Object.assign({ view: view }, extra || {}); render(); window.scrollTo(0, 0); }
   var TM = [];
   function later(fn, ms) { var t = setTimeout(fn, ms); TM.push(t); return t; }
   function every(fn, ms) { var t = setInterval(fn, ms); TM.push(t); return t; }
   function clearTimers() { TM.forEach(function (t) { clearTimeout(t); clearInterval(t); }); TM = []; }
 
-  var NAV = [['home', 'Vandaag'], ['woorden', 'Woorden'], ['lezen', 'Lezen'], ['luisteren', 'Luisteren'], ['spreken', 'Spreken'], ['schrijven', 'Schrijven'], ['grammatica', 'Grammatica'], ['knm', 'KNM'], ['voortgang', 'Voortgang']];
+  var NAV = [['home', 'Vandaag'], ['oefenen', 'Oefenen'], ['voortgang', 'Voortgang']], ONDER = ['woorden', 'lezen', 'luisteren', 'spreken', 'schrijven', 'grammatica', 'knm'];
   function navHtml() {
     if (!P()) return '';
-    var base = V.view.replace(/-.*/, '');
+    var base = V.view.replace(/-.*/, ''); if (ONDER.indexOf(base) >= 0) base = 'oefenen';
     return NAV.map(function (n) { return '<button data-a="nav" data-v="' + n[0] + '" class="' + (base === n[0] ? 'on' : '') + '">' + n[1] + '</button>'; }).join('') + '<button data-a="nav" data-v="instellingen" class="' + (V.view === 'instellingen' ? 'on' : '') + '" aria-label="Instellingen">⚙︎</button>';
   }
 
@@ -185,6 +187,7 @@
     if (!p && V.view !== 'code') V.view = 'start';
     var f = VIEWS[V.view] || VIEWS.home;
     html = f(p);
+    document.body.classList.toggle('in-rondje', V.view === 'rondje');
     $('#app').innerHTML = html; $('#nav').innerHTML = navHtml();
     if (V.after) { var a = V.after; V.after = null; a(); }
   }
@@ -204,16 +207,26 @@
       '<div class="row" style="margin-top:12px"><button class="btn" data-a="link">Ophalen</button><button class="btn ghost" data-a="nav" data-v="' + (P() ? 'instellingen' : 'start') + '">Terug</button></div></div>';
   };
 
+  function langInfo(it) {
+    var x;
+    if (it.k === 'lezen') { x = LZ.find(function (t) { return t.id === it.id; }); return ['Een tekst lezen', x ? x.titel : '', 8]; }
+    if (it.k === 'luisteren') return ['Luisteren zoals op het examen', '2 fragmenten, één keer horen', 6];
+    if (it.k === 'spreken') return ['Spreken op tijd', '2 opdrachten', 5];
+    x = SC.find(function (t) { return t.id === it.id; }); return ['Iets schrijven', x ? (x.type === 'zin' ? 'Zinnen afmaken' : x.opdracht.split('.')[0]) : '', 10];
+  }
   VIEWS.home = function (p) {
-    var pl = plan(p), sk = skill(p), today = mins(p.days[day()]), st = streak(p);
-    var done = pl.items.filter(function (i) { return i.done; }).length;
-    var LBL = { woorden: ['Woorden herhalen', function () { var q = wordQueue(p); return q.length ? q.length + (q.length === 1 ? ' kaart' : ' kaarten') : 'Niets te herhalen, wel nieuwe woorden'; }], lezen: ['Lezen', function (id) { var t = LZ.find(function (x) { return x.id === id; }); return t ? t.titel : ''; }], luisteren: ['Luisteren', function () { return '4 fragmenten, één keer horen'; }], spreken: ['Spreken', function () { return '3 opdrachten op tijd'; }], grammatica: ['Grammatica', function (id) { var g = GR.find(function (x) { return x.id === id; }); return g ? g.naam : ''; }], knm: ['KNM', function () { return '8 vragen over Nederland'; }], schrijven: ['Schrijven', function (id) { var s = SC.find(function (x) { return x.id === id; }); return s ? (s.type === 'zin' ? 'Zinnen afmaken' : s.opdracht.split('.')[0]) : ''; }] };
-    var items = pl.items.map(function (it, i) { var l = LBL[it.k]; return '<li><span class="chk' + (it.done ? ' on' : '') + '">' + (it.done ? '✓' : i + 1) + '</span><div style="flex:1"><div style="font-weight:600">' + l[0] + '</div><div class="muted small">' + esc(l[1](it.id)) + '</div></div><button class="btn ' + (it.done ? 'ghost' : '') + '" data-a="plan" data-i="' + i + '">' + (it.done ? 'Nog eens' : 'Start') + '</button></li>'; }).join('');
+    var it = plan(p).items[0], st = streak(p), n = RD.vandaag(p), doel = p.doelr || 1, due = dueCards(p).length, l = langInfo(it), rs = RD.reis(p), hier = RD.stad(rs)[0], naar = RD.stad(rs + 1)[0];
     var g = new Date().getHours(), hi = g < 12 ? 'Goedemorgen' : g < 18 ? 'Goedemiddag' : 'Goedenavond';
-    return '<h1>' + hi + ', ' + esc(p.naam) + ' <span class="tag">' + lvlName() + '</span></h1><p class="muted">' + (done === pl.items.length ? 'Je dagplan is klaar. Goed gedaan! Extra oefenen mag altijd.' : 'Je plan voor vandaag: ongeveer 20 minuten.') + '</p>' +
-      '<div class="card"><ul class="plan">' + items + '</ul></div>' +
-      '<div class="kpi"><div><b>' + today + '</b><span class="muted small">minuten vandaag</span></div><div><b>' + st + '</b><span class="muted small">dagen op rij (5+ min)</span></div><div><b>' + CARDS.filter(function (c) { var s = p.w[c.k]; return s && s.b >= 3; }).length + '</b><span class="muted small">woorden die je goed kent</span></div></div>' +
-      '<h2>Hoe sta je ervoor?</h2><div class="card"><div class="stat">' + SK.map(function (s) { return '<div>' + s[2] + ' ' + s[1] + (sk[s[0]] >= 75 ? ' <span class="tag ok">examenklaar</span>' : '') + bar(sk[s[0]]) + '</div><div class="muted small">' + sk[s[0]] + '%</div>'; }).join('') + '</div><p class="small muted" style="margin-top:10px">Een vaardigheid is "examenklaar" vanaf 75%: je hebt bijna alles geoefend en meestal goed.</p><p class="small muted" style="margin-top:12px">Echte toets: maak het gratis oefenexamen ' + lvlName() + ' op inburgeren.nl. Lukt dat steeds, dan ben je klaar voor het examen.</p></div>';
+    return '<section class="hreis"><div class="hkaart">' + RD.kaart(p) + '</div><div class="htxt"><h1>' + hi + ', ' + esc(p.naam) + '</h1>' +
+      '<p>' + (n >= doel ? 'Je doel voor vandaag is gehaald. Je bent nu in ' + esc(hier) + '.' : rs ? 'Je bent in ' + esc(hier) + '. Eén rondje brengt je naar ' + esc(naar) + '.' : 'Je reis door Nederland begint in Amsterdam. Eén rondje brengt je naar ' + esc(naar) + '.') + '</p>' +
+      '<button class="btn groot" data-a="rdstart">' + (n >= doel ? 'Nog een rondje' : 'Start een rondje') + '</button><p class="muted small">Ongeveer 5 minuten' + (due ? ', met ' + Math.min(due, 3) + (Math.min(due, 3) === 1 ? ' woord' : ' woorden') + ' van eerder' : '') + '</p>' +
+      '<p class="hdag">' + (doel > 1 ? '<span>' + Math.min(n, doel) + ' van ' + doel + ' rondjes vandaag</span>' : '') + (st > 1 ? '<span><b>' + st + '</b> dagen op rij</span>' : '') + '<span><b>' + CARDS.filter(function (c) { return p.w[c.k]; }).length + '</b> woorden geleerd</span></p></div></section>' +
+      '<button class="tile lang" data-a="plan" data-i="0"><span><span class="s">' + (it.done ? 'Vandaag al gedaan' : 'Heb je meer tijd? Ongeveer ' + l[2] + ' minuten') + '</span><span class="t">' + l[0] + '</span>' + (l[1] ? '<span class="s">' + esc(l[1]) + '</span>' : '') + '</span></button>';
+  };
+  VIEWS.oefenen = function (p) {
+    var sk = skill(p), nf = Object.keys(p.gf || {}).length;
+    var INFO = { woorden: 'Kaarten per thema', lezen: 'Teksten met vragen', luisteren: 'Gesprekken en berichten', spreken: 'Antwoorden op tijd', schrijven: 'Zinnen, mails en formulieren', grammatica: 'Regels, en je eigen fouten', knm: 'Leven in Nederland' };
+    return '<h1>Oefenen</h1><p class="muted">Kies zelf wat je wilt doen. Alles hier is extra.</p><h2>Rondje over een thema</h2><div class="themas">' + Object.keys(W).map(function (k) { return '<button class="tchip" data-a="rdstart" data-th="' + k + '">' + W[k].icoon + ' ' + W[k].naam + '</button>'; }).join('') + '</div><h2>Per onderdeel</h2><div class="grid">' + SK.map(function (s) { return '<button class="tile" data-a="nav" data-v="' + s[0] + '"><div class="t">' + s[2] + ' ' + s[1] + '</div><div class="s">' + INFO[s[0]] + '</div>' + bar(sk[s[0]]) + '</button>'; }).join('') + '</div>';
   };
 
   /* ----- woorden ----- */
@@ -482,6 +495,7 @@
     return '<h1>Instellingen</h1><div class="card"><label>Naam<input type="text" id="s-naam" value="' + esc(p.naam) + '" maxlength="30"></label>' +
       '<p style="margin-top:12px">Niveau</p><select id="s-niveau"><option value="a2"' + (LVL === 'a2' ? ' selected' : '') + '>A2 (beginner)</option><option value="b1"' + (LVL === 'b1' ? ' selected' : '') + '>B1 (na A2)</option></select>' +
       '<p style="margin-top:12px">Vertaalhulp</p><select id="s-hulp">' + [['en', 'English'], ['he', 'עברית'], ['', 'Geen, alleen Nederlands']].map(function (h) { return '<option value="' + h[0] + '"' + (p.hulp === h[0] ? ' selected' : '') + '>' + h[1] + '</option>'; }).join('') + '</select>' +
+      '<p style="margin-top:12px">Mijn doel per dag</p><select id="s-doelr">' + [[1, '1 rondje (5 minuten)'], [2, '2 rondjes (10 minuten)'], [3, '3 rondjes (15 minuten)']].map(function (x) { return '<option value="' + x[0] + '"' + ((p.doelr || 1) === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>' +
       '<p style="margin-top:12px">Nieuwe woorden per dag</p><select id="s-nieuw">' + [5, 8, 12, 15, 20].map(function (n) { return '<option' + (p.nieuw === n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select>' +
       '<p style="margin-top:12px">Spreektempo van de stem</p><select id="s-rate">' + [[.8, 'Langzaam'], [.95, 'Normaal'], [1.1, 'Snel (zoals op het examen)']].map(function (r) { return '<option value="' + r[0] + '"' + (Math.abs(p.rate - r[0]) < .01 ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select>' +
       '<div class="row" style="margin-top:14px"><button class="btn" data-a="ssave">Opslaan</button><button class="btn soft" data-a="say" data-t="Goedemorgen. Dit is de stem die je hoort bij het luisteren.">🔊 Test stem</button></div></div>' +
@@ -546,7 +560,7 @@
     SY.link($('#code').value, null).then(function (np) { if (!np) { toast('Code niet gevonden.'); return; } store.active = np.id; saveLocal(); go('home'); toast('Gelukt: je voortgang is opgehaald.'); }).catch(function (e) { toast((e && e.message) || 'Dat lukte niet.'); });
   };
   A.wissel = function () { store.active = null; saveLocal(); go('start'); };
-  A.ssave = function () { var p = P(); p.naam = ($('#s-naam').value || p.naam).trim().slice(0, 30); p.hulp = $('#s-hulp').value; p.nieuw = +$('#s-nieuw').value; p.rate = +$('#s-rate').value; p.niveau = $('#s-niveau').value; save(); toast('Opgeslagen'); render(); };
+  A.ssave = function () { var p = P(); p.naam = ($('#s-naam').value || p.naam).trim().slice(0, 30); p.hulp = $('#s-hulp').value; p.nieuw = +$('#s-nieuw').value; p.doelr = +$('#s-doelr').value; p.rate = +$('#s-rate').value; p.niveau = $('#s-niveau').value; save(); toast('Opgeslagen'); render(); };
   A.say = function (el) { speak(el.dataset.t); };
   A.word = function (el) {
     var w = el.dataset.w; if (!w) return; speak(w); var c = lookup(w), p = P();
@@ -584,7 +598,7 @@
   A.lzopnieuw = function () { go('lezen-tekst', { id: V.id }); };
   /* luisteren */
   function luList(n) { var p = P(); return LU.slice().sort(function (a, b) { var ra = p.lu[a.id], rb = p.lu[b.id]; return ((ra ? ra.best + ra.n * 10 : -1) - (rb ? rb.best + rb.n * 10 : -1)) || Math.random() - .5; }).slice(0, n); }
-  A.lustart = function () { go('luisteren-sessie', { lu: { list: luList(4), i: 0, ok: 0, tot: 0, plan: true } }); luPhase('lees'); };
+  A.lustart = function () { go('luisteren-sessie', { lu: { list: luList(2), i: 0, ok: 0, tot: 0, plan: true } }); luPhase('lees'); };
   A.luone = function (el) { go('luisteren-sessie', { lu: { list: [LU.find(function (x) { return x.id === el.dataset.id; })], i: 0, ok: 0, tot: 0 } }); luPhase('lees'); };
   A.luplay = function () { luPhase('speel'); };
   A.luans = function (el) { if (V.lu.phase === 'lees') return; V.lu.qz.ans[+el.dataset.q] = +el.dataset.o; if (V.lu.phase === 'speel') { var b = document.querySelectorAll('[data-a=luans][data-q="' + el.dataset.q + '"]'); b.forEach(function (x) { x.classList.toggle('sel', x === el); }); } else render(); };
@@ -637,6 +651,20 @@
   A.knmans = function (el) { var S = V.kq, q = KN[S.list[S.i]]; S.ans = +el.dataset.o; var ok = S.ans === q[2]; if (ok) S.ok++; var key = kk(S.list[S.i]), r = P().knm[key] || (P().knm[key] = { n: 0, ok: 0 }); r.n++; if (ok) r.ok++; r.last = ok ? 1 : 0; save(); render(); };
   A.knmnext = function () { var S = V.kq; S.i++; S.ans = null; if (S.i < S.list.length) S.ord = shuffle(KN[S.list[S.i]][1].map(function (_, i) { return i; })); else { markPlan('knm', 'quiz'); P().sessions++; save(); } render(); };
 
+  /* ---------- rondjes ---------- */
+  var RD = window.TT_RONDJE({
+    esc: esc, P: P, day: day, shuffle: shuffle, toast: toast, save: save, speak: speak, stop: stopSpeak, grade: grade, typed: checkTyped, gloss: gloss, due: dueCards, srStart: srStart, srStop: srStop, srText: srText,
+    speakLines: function (l) { speakLines(l); }, V: function () { return V; }, go: function (v, x) { go(v, x); }, render: function () { render(); }, home: function (p) { return VIEWS.home(p); }, sr: function () { return !!SRC; }, stem: function () { return !!synth; },
+    kaarten: function () { return CARDS; }, glos: function (c, p) { return p.hulp === 'he' ? c.he : p.hulp === 'en' ? c.en : ''; },
+    nieuw: function (p, th) { var ks = Object.keys(W), room = th ? 3 : Math.max(0, p.nieuw - newToday(p)); return room ? newCards(p, th).sort(function (a, b) { return ks.indexOf(a.th) - ks.indexOf(b.th); }) : []; },
+    gram: function () { return GR; }, gram1: function (p, gid, vraag, ok) { p.gf = p.gf || {}; if (ok) delete p.gf[gid + '|' + vraag]; else p.gf[gid + '|' + vraag] = 1; },
+    knm: function (p) { var l = KN.map(function (q, i) { var r = p.knm[kk(i)]; return { q: q, key: kk(i), w: (!r ? 0 : r.last ? 10 + r.n : 1) + Math.random() * .9 }; }); l.sort(function (a, b) { return a.w - b.w; }); return l[0]; },
+    knm1: function (p, key, ok) { var r = p.knm[key] || (p.knm[key] = { n: 0, ok: 0 }); r.n++; if (ok) r.ok++; r.last = ok ? 1 : 0; },
+    lu: function () { if (!synth) return null; var k = LU.filter(function (f) { return f.regels.length <= 6; }); return shuffle(k.length ? k : LU)[0]; }
+  });
+  VIEWS.rondje = function (p) { return RD.view(p); };
+  Object.keys(RD.A).forEach(function (k) { A[k] = RD.A[k]; });
+
   document.addEventListener('click', function (e) {
     var el = e.target.closest('[data-a]'); if (!el || el.disabled) return;
     var a = el.dataset.a; if (A[a]) { e.preventDefault(); A[a](el); }
@@ -645,7 +673,7 @@
     if (e.target.id === 'tekst') { V.txt = e.target.value; var wc = document.getElementById('wc'); if (wc) wc.textContent = (V.txt.match(/\S+/g) || []).length + ' woorden'; }
     if (e.target.classList.contains('zin') && V.zin) V.zin[+e.target.dataset.i] = e.target.value;
   });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'typ') { e.preventDefault(); A.wcheck(); } else if (e.key === 'Enter' && V.view === 'woorden-sessie' && V.sess && V.sess.shown && e.target.tagName !== 'INPUT') { var b = document.querySelector('[data-a=wnext]'); if (b) b.click(); } });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'rdtyp') { e.preventDefault(); A.rdtyp(); } else if (e.key === 'Enter' && e.target.id === 'typ') { e.preventDefault(); A.wcheck(); } else if (e.key === 'Enter' && V.view === 'woorden-sessie' && V.sess && V.sess.shown && e.target.tagName !== 'INPUT') { var b = document.querySelector('[data-a=wnext]'); if (b) b.click(); } });
 
   /* klok voor lezen en schrijven */
   setInterval(function () { var el = document.getElementById('clock'); if (!el || !V.t0) return; var s = Math.round((Date.now() - V.t0) / 1000); el.textContent = Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }, 1000);
