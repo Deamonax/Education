@@ -37,6 +37,7 @@
     o.settings = Object.assign({}, DEF_SET, p.settings || {});
     if (p.school && typeof p.school === 'object' && !Array.isArray(p.school)) o.school = p.school;
     if (p.spelling && typeof p.spelling === 'object' && !Array.isArray(p.spelling)) o.spelling = p.spelling;
+    if (p.niv && typeof p.niv === 'object' && !Array.isArray(p.niv)) o.niv = p.niv;
     if (Array.isArray(p.act)) o.act = p.act.filter(function (r) { return r && typeof r.t === 'string'; }).slice(-300);
     if (p.eggDay && typeof p.eggDay.d === 'string') o.eggDay = { d: p.eggDay.d, n: p.eggDay.n | 0 };
     if (p.eggBank && typeof p.eggBank.d === 'string') o.eggBank = { d: p.eggBank.d, n: p.eggBank.n | 0 };
@@ -818,7 +819,7 @@
   function instellingenView(p) {
     var s = p.settings, opt = function (key, val, label) { return '<button class="seg ' + (s[key] === val ? 'on' : '') + '" data-a="set" data-k="' + key + '" data-v="' + val + '">' + label + '</button>'; };
     return '<section class="card"><h1>Instellingen voor ' + esc(p.name) + '</h1>' +
-      '<div class="setrow"><label for="groepsel">Groep op school</label><select id="groepsel">' + [3, 4, 5, 6, 7, 8].map(function (g) { return '<option value="' + g + '"' + (g === p.groep ? ' selected' : '') + '>Groep ' + g + '</option>'; }).join('') + '</select><small>Het vergelijkpunt in het rapport. Het niveau zelf meet LeesRijk aan haar antwoorden.</small></div>' +
+      '<div class="setrow"><label for="groepsel">Groep op school</label><select id="groepsel">' + [3, 4, 5, 6, 7, 8].map(function (g) { return '<option value="' + g + '"' + (g === p.groep ? ' selected' : '') + '>Groep ' + g + '</option>'; }).join('') + '</select><small>De groep waar je kind in zit. Het niveau voor taal, kennis en rekenen stel je los in bij School, onder Voor ouders.</small></div>' +
       (ZF ? ZF.settingsRow(p) : '') +
       '<div class="setrow"><label for="weeksel">Week van de Leesroute</label><select id="weeksel">' + D.weeks.map(function (w) { return '<option value="' + w.n + '" ' + (w.n === p.week ? 'selected' : '') + '>Week ' + w.n + ': ' + esc(w.short || w.title) + '</option>'; }).join('') + '</select></div>' +
       '<div class="setrow"><span>Letterafstand</span><div class="segs">' + opt('spacing', 'normal', 'Normaal') + opt('spacing', 'extra', 'Extra ruim') + '</div><small>Extra ruimte tussen letters helpt veel kinderen met dyslexie sneller en preciezer te lezen (Zorzi e.a., 2012).</small></div>' +
@@ -945,7 +946,7 @@
     var p = P(); if (!p) return;
     if (e.target.id === 'weeksel') { p.week = +e.target.value; sess = null; save(); toast('Week ' + p.week + ' gekozen.'); }
     if (e.target.id === 'rate') { p.settings.rate = +e.target.value; save(); }
-    if (e.target.id === 'groepsel') { p.groep = +e.target.value; save(); toast('Groep ' + p.groep + ' bewaard.'); }
+    if (e.target.id === 'groepsel') { var dg = +e.target.value - p.groep; p.groep = +e.target.value; if (p.niv) ['taal', 'kennis', 'reken'].forEach(function (k) { if (p.niv[k]) p.niv[k] = Math.max(3, Math.min(8, p.niv[k] + dg)); }); save(); toast('Groep ' + p.groep + ' bewaard.'); }
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && e.target.id === 'dict') { e.preventDefault(); checkDict(); }

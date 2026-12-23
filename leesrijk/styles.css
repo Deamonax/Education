@@ -203,7 +203,7 @@ dialog .x{position:absolute;right:12px;top:12px;border:0;background:#f1f4f3;bord
 .tbl{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
 .tbl th,.tbl td{text-align:left;padding:7px 6px;border-bottom:1px solid #edf1f0}
 .tbl th{color:var(--muted);font-weight:700;font-size:12px}
-.bar{display:inline-block;width:70px;height:8px;border-radius:4px;background:#eef2f1;vertical-align:middle;overflow:hidden}
+.bar:where(:not(rect):not(.mab)){display:inline-block;width:70px;height:8px;border-radius:4px;background:#eef2f1;vertical-align:middle;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--warm)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips span{background:#fff1e3;border:1px solid #f1d2b5;border-radius:999px;padding:4px 12px;font-weight:700;letter-spacing:var(--ls)}
@@ -770,3 +770,16 @@ p.wz{background:var(--zacht);border-radius:14px;padding:14px 16px;margin:0 0 16p
 .kofs{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}.kofs b{margin-right:6px}.kofs span{display:grid;place-items:center;min-width:42px;height:42px;border-radius:12px;background:var(--zacht);color:var(--diep);font-weight:800;font-size:20px}
 .sp-input::placeholder{font-size:.68em;letter-spacing:0}
 .hubg{font-size:.5em;font-weight:600;color:var(--muted,#5b6b73);margin-left:.4em;vertical-align:middle}
+/* rekenpuzzels uit RekenRijk, in de kleuren van LeesRijk */
+.lrpz{--ink:#1d2b33;--muted:#5b6b73;--purple:#a42f55;--line:#e3ddd2;--pz-cell:#fff;--pz-cell-line:#d3a3b3;--pz-shown:#f3e6ea}
+.lrpz .lrpzb{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px 24px;align-items:center;margin:14px 0 4px}
+.lrpz .lrpzb.nopad{grid-template-columns:minmax(0,1fr)}
+.lrpz button{font-family:inherit;cursor:pointer}
+.lrpz .pz-cell.active{background:#fbeaf0;box-shadow:0 0 0 4px #f3d3de}
+.lrpz .pz-pad .ok{border-color:#7d1f3e}
+.pzin{margin:-4px 0 10px}
+.lrpz .lrpzb svg{overflow:visible}
+.lrpz .lrpzb .pz-seq>span{min-width:0;padding:0 4px}.lrpz .lrpzb .pz-seq i{margin-left:-2px}
+@media(max-width:700px){.lrpz .lrpzb{grid-template-columns:minmax(0,1fr)}.lrpz .lrpzb .pz-pad{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;width:100%}.lrpz .lrpzb .pz-pad button{height:48px;font-size:21px}.lrpz .lrpzb .pz-linewrap{padding-left:22px;padding-right:22px;box-sizing:border-box}.lrpz .lrpzb .pz-line-cells{left:22px;right:22px}.lrpz .lrpzb .pz-line text{font-size:28px}}
+.nivrij{padding:14px 0;border-top:1px solid var(--line)}.nivrij small{display:block;color:var(--muted,#5b6b73);margin-bottom:8px}.nivrij .segs{flex-wrap:wrap}
+.nivtip{margin:8px 0 0;font-weight:600;color:#a8571a}

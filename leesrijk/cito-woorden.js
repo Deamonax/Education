@@ -93,7 +93,7 @@
   var L = []; SETS.forEach(function (s, i) { s.forEach(function (w) { L.push({ id: 'w-' + w[0], w: w[0], b: w[1], z: w[2], g: w[3], s: i }); }); });
   function lijst(sets) { var l = []; sets.forEach(function (s, i) { s.forEach(function (w) { var m = /^(de|het) (.+)$/.exec(w[0]), k = m ? m[2] : w[0]; l.push({ id: 'w-' + k, w: k, t: w[0], b: w[1], z: w[2], g: w[3], s: i }); }); }); return l; }
   var S6 = SETS; L = lijst(SETS);
-  window.LR_WOORDEN_PURE = { L: L, SETS: SETS, lijst: lijst };
+  window.LR_WOORDEN_PURE = { L: L, SETS: SETS, S6: S6, lijst: lijst };
 
   window.LR_WOORDEN = function (c, H, X) {
     var esc = c.esc, icon = c.icon, by = {}; L.forEach(function (x) { by[x.id] = x; });

@@ -154,20 +154,50 @@
     /* niveau past zich aan: 4 van de laatste 5 goed is omhoog, 3 van de laatste 4 fout is omlaag */
     function boek(g, t, ok, meting) { var x = rk(g, t); x.n++; if (ok) x.ok++; x.s = x.s.concat(ok ? 1 : 0).slice(-6); x.d = H.day(); var a = x.s.slice(-5), b = x.s.slice(-4), som = function (y) { return y.reduce(function (p, q) { return p + q; }, 0); }; if (meting) { if (!ok) { x.l = 1; x.s = []; } return; } if (a.length === 5 && som(a) >= 4 && x.l < 3) { x.l++; x.s = []; } else if (b.length === 4 && som(b) <= 1 && x.l > 1) { x.l--; x.s = []; } }
     function start(p, g, only) {
-      var l, r; if (!g.les.reken && !only) { l = H.shuffle(IDS).map(function (t) { return maak(t, 2); }); X.begin('reken', l, 'Slim rekenen: wat kun je al?'); X.S.run.meting = true; prep(); return; }
+      var l, r; na(p, g); if (!g.les.reken && !only) { l = H.shuffle(IDS).map(function (t) { return maak(t, 2); }); X.begin('reken', l, 'Slim rekenen: wat kun je al?'); X.S.run.meting = true; prep(); return; }
       var t = only || IDS.slice().sort(function (a, b) { var x = rk(g, a), y = rk(g, b), v = function (z, id) { return kan(g, id) - (z.d ? Math.min(7, Math.max(0, -H.daysTo(z.d))) * .06 : .5); }; return v(x, a) - v(y, b); })[0];
       l = [{ les: t }]; var gezien = {}, add = function (tt, k) { for (var i = 0; i < 12; i++) { var o = maak(tt, rk(g, tt).l); if (!gezien[o.v + o.ans]) { gezien[o.v + o.ans] = 1; l.push(o); return; } } l.push(maak(tt, rk(g, tt).l)); };
-      for (var i = 0; i < (only ? 6 : 4); i++) add(t); if (!only) H.shuffle(IDS.filter(function (x) { return x !== t; })).slice(0, 4).forEach(function (x) { add(x); });
+      for (var i = 0; i < (only ? 6 : 3); i++) add(t);
+      if (!only) { var weg = [], an = H.shuffle(IDS.filter(function (x) { return x !== t; })).slice(0, PZ ? 2 : 5), pz = PZ ? [1, 2, 3].map(function () { return puzzel(g, null, weg); }) : []; if (pz.length) { l.splice(3, 0, pz.pop()); l.push(pz.pop()); add(an[0]); l.push(pz.pop()); add(an[1]); } else an.forEach(add); }
       X.begin('reken', l, 'Slim rekenen: ' + ON[t].naam.toLowerCase()); prep();
     }
-    function prep() { var r = X.S.run, o = r.list[r.i]; r.a = null; r.txt = ''; r.try = 0; r.mis = null; if (c.zf) c.zf.mark(); if (o && X.klein()) setTimeout(function () { if (X.S.run === r && r.list[r.i] === o) c.speak(o.les ? ON[o.les].les : o.v); }, 250); }
+    /* ---------- puzzels uit RekenRijk (rekenpuzzels.js), stap 1 tot 12; de stap schuift mee zodat ongeveer 4 van de 5 lukt ---------- */
+    var PZ = window.LR_PZ, WERELD = [['add', 'Het telbos', 'Plus en min, muurtjes'], ['tables', 'De groepjesgrot', 'Tafels en verdelen'], ['fractions', 'Het stukkeneiland', 'Breuken en procenten'], ['life', 'De wonderwinkel', 'Geld, klok en maten'], ['logic', 'De denkberg', 'Sudoku en rijen']];
+    function pst(g) { var b = 2 * (GR - 3) + 1.5; if (!g.pz || typeof g.pz !== 'object') g.pz = { s: b, n: 0, ok: 0 }; g.pz.s = Math.max(Math.max(1, b - 3), Math.min(Math.min(12, b + 3), +g.pz.s || b)); return g.pz; }
+    function puzzel(g, w, weg) {
+      var stil = X.klein('reken') ? ['story', 'order', 'open'] : ['open'], k, q, n = 0, st = Math.max(1, Math.min(12, Math.round(pst(g).s + Math.random() - .5)));
+      w = w || H.shuffle(GR < 5 ? ['add', 'life', 'logic', 'tables'] : ['add', 'tables', 'fractions', 'life', 'logic'])[0];
+      do { q = PZ.makePuzzle(w, st, Math.random, stil.concat(weg)); } while (stil.indexOf(q.kind) >= 0 && n++ < 20);
+      weg.push(q.kind); return { pz: q, st: PZ.newState(q), t: 'pz', v: q.title };
+    }
+    function pzStart(g, w) { var l = [], weg = []; for (var i = 0; i < 6; i++) l.push(puzzel(g, w, weg)); X.begin('reken', l, 'Puzzels: ' + (w ? WERELD.filter(function (x) { return x[0] === w; })[0][1] : 'alles door elkaar')); X.S.run.wereld = w || 'mix'; prep(); }
+    function pzView(r, o) {
+      var q = o.pz, st = o.st, fb = r.a !== null, ok = r.a === 'goed', res = PZ.check(q, st);
+      return X.top(r) + '<section class="card squiz tq rq lrpz"><p class="eyebrow">Puzzel</p><h2 class="qq">' + esc(q.title) + X.sayBtn() + '</h2><div class="lrpzb' + (q.cells.length ? '' : ' nopad') + '">' + PZ.view(q, st) + PZ.padHtml(q, st) + '</div></section>' +
+        (fb ? X.dock(X.note(ok, ok ? (r.try > 1 ? 'Goed doorgezet!' : 'Helemaal goed!') : 'Zo zit het in elkaar.', esc(q.explanation || '')), X.nextBtn()) : X.dock(r.try ? X.note(false, 'Bijna. Kijk nog eens goed.', esc(q.hint || '')) : '', '<button class="btn big" data-a="s-ct" data-do="pzklaar"' + (res.complete ? '' : ' disabled') + '>Klaar</button>'));
+    }
+    function pzKlaar(p, g) {
+      var r = X.S.run, o = r.list[r.i], q = o.pz, st = o.st, res = PZ.check(q, st); if (r.a !== null) return; if (!res.complete) { c.toast(q.cells.length ? 'Vul eerst alle vakjes in.' : 'Maak de puzzel eerst af.'); return; }
+      q.cells.forEach(function (y) { if (res.bad.indexOf(y.id) >= 0) st.marks[y.id] = 'bad'; else if (!q.ruleCheck) st.marks[y.id] = 'ok'; }); st.xBad = !res.xok; r.try++;
+      if (r.try === 1) { X.count(p, g, res.ok); var z = pst(g); z.n++; if (res.ok) z.ok++; z.s += res.ok ? .2 : -.7; pst(g); if (!res.ok) r.wrong.push('pz'); }
+      if (res.ok) { r.a = 'goed'; st.locked = true; c.speak('Helemaal goed!'); } else if (r.try >= 3) { r.a = 'fout'; PZ.reveal(q, st); st.locked = true; c.speak('We bekijken hem samen.'); } else { if (res.bad[0]) st.active = res.bad[0]; c.speak('Bijna. ' + (q.hint || '')); }
+      c.save(); c.render();
+    }
+    function pzNu() { var r = X.S.run, o = r && r.m === 'reken' && !r.done && r.list[r.i]; return o && o.pz && r.a === null ? o : null; }
+    document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-action^="pz-"]'), o = b && pzNu(); if (!o || b.disabled) return; var a = b.dataset.action, y = window.scrollY; if (a === 'pz-check') { pzKlaar(c.P(), X.G(c.P(), 'reken')); return; } if (a === 'pz-cell') o.st.active = b.dataset.cell; else if (a === 'pz-key') PZ.input(o.pz, o.st, b.dataset.k); else if (a === 'pz-x') PZ.act(o.pz, o.st, b.dataset.op, b.dataset.a); else return; c.render(); window.scrollTo(0, y); });
+
+    function prep() { var r = X.S.run, o = r.list[r.i]; r.a = null; r.txt = ''; r.try = 0; r.mis = null; if (c.zf) c.zf.mark(); if (o && X.klein('reken')) setTimeout(function () { if (X.S.run === r && r.list[r.i] === o) c.speak(o.les ? ON[o.les].les : o.pz ? o.pz.spoken : o.v); }, 250); }
+    /* na de startcheck is een tweede meting niet nodig */
+    function na(p, g) { if (p.niv && p.niv.d && !g.les.reken) g.les.reken = p.niv.d; }
     function home(p, g) {
-      return X.back() + '<section class="card"><h1>Slim rekenen</h1><p>Sommen met plaatjes, tabellen en verhalen. Pak een kladblaadje erbij.</p></section><button class="card go primary" data-a="s-ct" data-do="start" data-m="reken"><span class="playdot">' + icon('play') + '</span><div><b>' + (g.les.reken ? 'Maak 8 sommen' : 'Eerst even kijken wat je al kunt') + '</b><small>' + (g.les.reken ? 'Vier van één soort, vier door elkaar' : 'Van elke soort één. Fout is niet erg.') + '</small></div></button>' +
+      na(p, g);
+      return X.back() + '<section class="card"><h1>Slim rekenen</h1><p>Sommen met plaatjes, tabellen en verhalen. Pak een kladblaadje erbij.</p></section><button class="card go primary" data-a="s-ct" data-do="start" data-m="reken"><span class="playdot">' + icon('play') + '</span><div><b>' + (g.les.reken ? 'Maak 8 sommen' : 'Eerst even kijken wat je al kunt') + '</b><small>' + (g.les.reken ? 'Vijf sommen en drie puzzels' : 'Van elke soort één. Fout is niet erg.') + '</small></div></button>' +
+        (PZ ? '<h2 class="hubs">Rekenpuzzels</h2><p class="small pzin">Kies waar je zin in hebt. Zes puzzels, zonder klok.</p><div class="tegels">' + WERELD.filter(function (w) { return GR > 3 || w[0] !== 'fractions'; }).map(function (w) { return '<button class="tegel plat vk" data-vk="' + { add: 'topo', tables: 'dictee', fractions: 'water', life: 'tijd', logic: 'teken' }[w[0]] + '" data-a="s-ct" data-do="pzwereld" data-id="' + w[0] + '"><span class="tt1">' + w[1] + '</span><span class="tt2">' + w[2] + '</span></button>'; }).join('') + '<button class="tegel plat vk" data-vk="reken" data-a="s-ct" data-do="pzwereld" data-id=""><span class="tt1">Verras mij</span><span class="tt2">Alles door elkaar</span></button></div>' : '') +
         '<section class="card"><h2>' + icon('book') + ' De ' + IDS.length + ' soorten</h2><div class="tlist">' + IDS.map(function (t, i) { var k = kan(g, t), x = g.rk && g.rk[t]; return '<button class="trow" data-a="s-ct" data-do="rsoort" data-id="' + t + '"><span class="tn">' + (i + 1) + '</span><span class="tt">' + esc(ON[t].naam) + '<small class="tsub">' + (x && x.n ? 'Niveau ' + x.l + ' van 3' : 'Nog niet geoefend') + '</small></span><span class="dots">' + [1, 2, 3].map(function (q) { return '<i class="' + (k * 3 >= q - .34 ? 'on' : '') + '"></i>'; }).join('') + '</span></button>'; }).join('') + '</div><p class="small">Gewone sommen, zoals tafels en cijferen, oefen je in RekenRijk.</p></section>';
     }
     function view(p, g) {
-      var r = X.S.run; if (r.done) return X.endCard(p, r, r.meting ? '<p>Nu weet ik wat we het eerst gaan oefenen.</p>' : r.wrong.length ? '<p>Hier oefen je nog mee: <b>' + r.wrong.filter(function (t, i, a) { return a.indexOf(t) === i; }).map(function (t) { return esc(ON[t].naam); }).join(', ') + '</b>.</p>' : '<p>Alles in één keer goed!</p>');
-      var o = r.list[r.i], fb = r.a !== null;
+      var r = X.S.run; if (r.done) return X.endCard(p, r, r.meting ? '<p>Nu weet ik wat we het eerst gaan oefenen.</p>' : r.wrong.length ? '<p>Hier oefen je nog mee: <b>' + r.wrong.filter(function (t, i, a) { return a.indexOf(t) === i; }).map(function (t) { return t === 'pz' ? 'puzzels' : esc(ON[t].naam); }).join(', ') + '</b>.</p>' : '<p>Alles in één keer goed!</p>');
+      var o = r.list[r.i], fb = r.a !== null; if (o.pz) return pzView(r, o);
       if (o.les) { var vb = r.vb || (r.vb = maak(o.les, rk(g, o.les).l)); return X.top(r) + '<section class="card"><p class="eyebrow">Zo pak je het aan</p><h1>' + esc(ON[o.les].naam) + X.sayBtn() + '</h1><p>' + esc(ON[o.les].les) + '</p></section><section class="card rvb"><p class="eyebrow">Voorbeeld</p><h2 class="qq">' + esc(vb.v) + '</h2>' + vb.pic + '<ol class="rstap">' + vb.stap.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>' + (vb.plaatjes ? '<div class="rgoed">' + vb.ans + '</div>' : '') + '</section>' + X.dock('', X.nextBtn('Nu jij')); }
       var ok = r.a === 'goed', body;
       if (o.soort === 'kies') body = '<div class="qopts two' + (o.plaatjes ? ' rplaat' : '') + '">' + o.opts.map(function (x, i) { var mis = r.mis === x; return '<button class="qopt ' + (fb ? (x === o.ans ? 'right' : mis ? 'wrong' : 'dim') : mis ? 'wrong' : '') + '" data-a="s-ct" data-do="rkies" data-i="' + i + '"' + (fb || mis ? ' disabled' : '') + ' aria-label="Antwoord ' + (i + 1) + '">' + (o.plaatjes ? x : esc(x)) + '</button>'; }).join('') + '</div>';
@@ -187,20 +217,22 @@
     function next(p, g) { var r = X.S.run; c.stopSpeak(); r.i++; if (r.i >= r.list.length) { if (r.meting) g.les.reken = H.day(); X.finish(p, g); } else prep(); c.render(); window.scrollTo(0, 0); }
     function toets(k) { var r = X.S.run; if (r.a !== null) return; if (k === 'wis') r.txt = r.txt.slice(0, -1); else if (k === ',') { if (r.txt && r.txt.indexOf(',') < 0) r.txt += ','; } else if (r.txt.replace(',', '').length < 7) r.txt = (r.txt === '0' ? '' : r.txt) + k; var el = document.querySelector('.rvak'); if (el) el.innerHTML = r.txt ? esc(r.txt) : '&nbsp;'; }
     function klaar(p, g) { var r = X.S.run, o = r.list[r.i]; if (r.a !== null || o.soort !== 'num') return; if (isNaN(lees(r.txt))) { c.toast('Vul eerst een getal in.'); return; } antwoord(p, g, Math.abs(lees(r.txt) - o.ans) < 1e-6, r.txt); }
-    document.addEventListener('keydown', function (e) { var r = X.S.run; if (!r || r.m !== 'reken' || r.done || !document.querySelector('.rq')) return; if (/^[0-9,]$/.test(e.key)) toets(e.key); else if (e.key === '.') toets(','); else if (e.key === 'Backspace') { e.preventDefault(); toets('wis'); } else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { var p = c.P(), g = X.G(p); if (r.a !== null) next(p, g); else klaar(p, g); } });
+    document.addEventListener('keydown', function (e) { var r = X.S.run; if (!r || r.m !== 'reken' || r.done || !document.querySelector('.rq')) return; var pn = r.list[r.i]; if (pn && pn.pz) { var g0 = X.G(c.P(), 'reken'); if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { if (r.a !== null) next(c.P(), g0); else pzKlaar(c.P(), g0); } else if (r.a === null && PZ.onKey(pn.pz, pn.st, e)) { if (e.key === 'Backspace') e.preventDefault(); c.render(); } return; } if (/^[0-9,]$/.test(e.key)) toets(e.key); else if (e.key === '.') toets(','); else if (e.key === 'Backspace') { e.preventDefault(); toets('wis'); } else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { var p = c.P(), g = X.G(p); if (r.a !== null) next(p, g); else klaar(p, g); } });
     function act(d, p, g) {
       var r = X.S.run, o = r && r.list[r.i];
       switch (d.do) {
+        case 'pzklaar': pzKlaar(p, g); return true;
+        case 'pzwereld': pzStart(g, d.id); c.render(); window.scrollTo(0, 0); return true;
         case 'rsoort': start(p, g, d.id); c.render(); window.scrollTo(0, 0); return true;
         case 'rt': toets(d.v); return true;
         case 'rklaar': klaar(p, g); return true;
         case 'rkies': if (r.a !== null) return true; antwoord(p, g, o.opts[+d.i] === o.ans, o.opts[+d.i]); return true;
-        case 'zeg': if (!r || r.m !== 'reken') return false; c.speak(o.les ? ON[o.les].les : o.v, { force: true }); return true;
+        case 'zeg': if (!r || r.m !== 'reken') return false; c.speak(o.les ? ON[o.les].les : o.pz ? o.pz.spoken : o.v, { force: true }); return true;
         case 'verder': if (!r || r.m !== 'reken') return false; next(p, g); return true;
       }
       return false;
     }
-    function ouders(g, kv) { return IDS.map(function (t) { var x = g.rk && g.rk[t]; return kv(ON[t].naam, x && x.n ? x.ok + ' van ' + x.n + ' goed, niveau ' + x.l : 'nog niet geoefend', x && x.n >= 3 && x.ok / x.n < .6); }).join('') + '<p class="small">Niveau 2 is ongeveer midden groep ' + GR + ', niveau 3 eind groep ' + GR + '. De app past het niveau zelf aan.</p>'; }
+    function ouders(g, kv) { return (g.pz && g.pz.n ? kv('Rekenpuzzels', g.pz.ok + ' van ' + g.pz.n + ' in één keer goed') : '') + IDS.map(function (t) { var x = g.rk && g.rk[t]; return kv(ON[t].naam, x && x.n ? x.ok + ' van ' + x.n + ' goed, niveau ' + x.l : 'nog niet geoefend', x && x.n >= 3 && x.ok / x.n < .6); }).join('') + '<p class="small">Niveau 2 is ongeveer midden groep ' + GR + ', niveau 3 eind groep ' + GR + '. De app past het niveau zelf aan.</p>'; }
     return { home: home, view: view, start: start, act: act, pct: pct, ouders: ouders, zet: zet };
   };
 })();

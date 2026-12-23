@@ -1,0 +1,16 @@
+/* Niveaus per gebied: vragen van de startcheck, en een simulatie hoe goed de check het echte niveau vindt. node tools/tests/niveau.test.js */
+global.window = global; global.document = { addEventListener() { } };
+const d = __dirname + '/../../'; ['cito-teksten', 'cito-data', 'groep-teksten', 'groep-taal', 'groep-rekenen', 'niveau', 'cito-rekenen', 'cito-woorden', 'cito', 'rekenpuzzels'].forEach(f => require(d + f + '.js'));
+let bad = 0, n = 0; const ok = (c, m) => { n++; if (!c) { bad++; if (bad < 25) console.log('FOUT', m); } }, N = LR_NIV, Q = LR_NIV_PURE, Z = LR_PZ;
+const sh = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+for (const dom of N.DOM) for (let g = 3; g <= 8; g++) for (let k = 0; k < 60; k++) { const zie = {}, seen = new Set(); for (let i = 0; i < Q.PER; i++) { const x = Q.vraag(dom, g, i, zie, sh); ok(x.v && x.goed !== undefined && x.zeg, dom + g); if (x.soort === 'kies') ok(x.o.includes(x.goed) && x.o.length >= 3 && new Set(x.o).size === x.o.length, dom + g + ' opties ' + x.v + x.o.length); if (dom === 'kennis') { ok(!seen.has(x.v), 'dubbel ' + x.v); seen.add(x.v); } } }
+/* simulatie: kind met echt niveau w (3..8), kans op goed volgt een S-curve, gokkans 1 op 4 bij kiezen */
+let fout = 0, ver = 0, tot = 0; for (let groep = 3; groep <= 8; groep++) for (let w = Math.max(3, groep - 2); w <= Math.min(8, groep + 2); w++) for (let k = 0; k < 2000; k++) { const rij = []; for (let i = 0; i < Q.PER; i++) { const g = Q.stap(groep, rij), P = .22 + .75 / (1 + Math.exp(-2.2 * (w + .5 - g))); rij.push([g, Math.random() < P]); } const a = Q.advies(groep, rij); tot++; fout += Math.abs(a - w) > 1; ver += a - w; }
+console.log('startcheck: ' + Math.round(100 * (1 - fout / tot)) + '% hooguit één groep ernaast, gemiddelde afwijking ' + (ver / tot).toFixed(2)); ok(fout / tot < .15 && Math.abs(ver / tot) < .35, 'startcheck te onnauwkeurig');
+/* volgen */
+let p = { groep: 6, niv: { auto: true } }; ok(N.van(p, 'taal') === 6, 'standaard'); N.volg(p, 'dictee', .4); N.volg(p, 'lezen', .4); ok(N.van(p, 'taal') === 5 && N.van(p, 'reken') === 6, 'taal omlaag, rekenen niet'); for (let i = 0; i < 4; i++) N.volg(p, 'reken', 1); ok(N.van(p, 'reken') === 7, 'rekenen omhoog'); for (let i = 0; i < 40; i++) N.volg(p, 'reken', 1); ok(N.van(p, 'reken') === 8, 'niet meer dan 2'); for (let i = 0; i < 40; i++) N.volg(p, 'lezen', 0); ok(N.van(p, 'taal') === 4, 'ondergrens');
+p = { groep: 6 }; for (let i = 0; i < 4; i++) N.volg(p, 'reken', 1); ok(N.van(p, 'reken') === 6 && p.niv.tip.reken === 7, 'zonder auto alleen advies');
+p = { groep: 6, niv: {}, school: { cito: { last: { reken: '2026-12-23', lezen: '2026-12-20' } } } }; N.zet(p, 'reken', 7); ok(p.school.cito7.last.reken === '2026-12-23' && !p.school.cito7.last.lezen, 'vandaag blijft gedaan');
+/* elke puzzel is oplosbaar met het getoonde antwoord */
+for (const w of ['add', 'tables', 'fractions', 'life', 'logic']) for (let l = 1; l <= 12; l++) for (let i = 0; i < 40; i++) { const q = Z.makePuzzle(w, l), st = Z.newState(q); ok(Z.view(q, st).length > 20 && q.title && q.spoken, 'puzzel ' + q.kind); Z.reveal(q, st); ok(Z.check(q, st).ok, 'antwoord ' + q.kind + l); }
+console.log('niveau: ' + n + ' controles, fouten ' + bad); process.exit(bad ? 1 : 0);
