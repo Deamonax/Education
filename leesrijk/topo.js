@@ -206,7 +206,7 @@
     function stand(g, l) {
       var a = goed1(g, l), n = [0, 0, 0], t = H.day(), nu = 0, mor = 0; a.forEach(function (i) { var x = g.q[i.id]; n[Math.min(3, Math.max(1, x.b)) - 1]++; if (x.d <= t) nu++; else if (x.d === H.day(1)) mor++; });
       return '<p><b class="tbig">' + a.length + '</b> van de ' + l.length + ' namen had je al goed</p><div class="tstand" aria-hidden="true">' + [2, 1, 0].map(function (k) { return '<i class="k' + (k + 1) + '" style="width:' + 100 * n[k] / l.length + '%"></i>'; }).join('') + '</div>' +
-        '<p class="tleg"><span class="k1">Nieuw: <b>' + n[0] + '</b></span><span class="k2">Ken ik bijna: <b>' + n[1] + '</b></span><span class="k3">Ken ik! <b>' + n[2] + '</b></span></p>' +
+        '<p class="tleg"><span class="k1">Geoefend: <b>' + n[0] + '</b></span><span class="k2">Ken ik bijna: <b>' + n[1] + '</b></span><span class="k3">Ken ik! <b>' + n[2] + '</b></span></p>' +
         '<p class="small">' + (nu ? 'Er ' + (nu === 1 ? 'staat 1 naam' : 'staan ' + nu + ' namen') + ' klaar om te herhalen. Goed? Dan ' + (nu === 1 ? 'schuift hij' : 'schuiven ze') + ' een kleur door.' : mor ? 'Knap, voor vandaag is alles herhaald. Morgen ' + (mor === 1 ? 'komt er 1 naam' : 'komen er ' + mor + ' namen') + ' terug. Weet je ze dan nog, dan schuiven ze een kleur door.' : 'Heb je een naam op drie verschillende dagen goed? Dan ken je hem echt.') + '</p>';
     }
     function known(g, l) { return l.filter(function (i) { return H.box(g, i) >= 3; }).length; }
