@@ -23,6 +23,7 @@
     function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
     function learn(m, id, ok) { var r = m[id] || (m[id] = { b: 0, d: '', n: 0, ok: 0 }); r.n++; if (ok) { r.ok++; r.b = Math.min(5, Math.max(1, r.b + 1)); r.d = day(INT[r.b]); } else { r.b = 1; r.d = day(0); } }
     function box(m, id) { return m[id] ? m[id].b : 0; }
+    function pl() { var p = c.P(); return !!(p && p.planRun && p.planRun.d === day()); }
     function label(k) { return (k.n ? k.n + '. ' : '') + k.name; }
     /* het lastige stukje kleuren */
     function marked(k, w) {
@@ -65,7 +66,7 @@
       if (st.view === 'cat' && st.cat) return catView(g, byId[st.cat]);
       if (st.view === 'ouders') return oudersView(g);
       var wk = byId[g.week], today = g.log.filter(function (x) { return x.date === day(); });
-      return '<section class="card sp-head"><p class="eyebrow">Regels van Staal</p><h1>Spelling</h1><p>Elk woord in vier stappen: <b>horen</b>, <b>categorie kiezen</b>, <b>regel zeggen</b>, <b>schrijven</b>. Net als in de klas.</p>' + (today.length ? '<p class="small">Vandaag al ' + today.reduce(function (a, x) { return a + x.n; }, 0) + ' woorden geoefend.</p>' : '') + '</section>' +
+      return '<button class="ghost back" data-a="nav" data-p="' + (pl() ? 'home' : 'school') + '">' + icon('back') + (pl() ? ' Mijn plan' : ' School') + '</button><section class="card sp-head"><p class="eyebrow">Regels van Staal</p><h1>Spelling</h1><p>Elk woord in vier stappen: <b>horen</b>, <b>categorie kiezen</b>, <b>regel zeggen</b>, <b>schrijven</b>. Net als in de klas.</p>' + (today.length ? '<p class="small">Vandaag al ' + today.reduce(function (a, x) { return a + x.n; }, 0) + ' woorden geoefend.</p>' : '') + '</section>' +
         '<button class="card go primary" data-a="sp-daily"><span class="playdot">' + icon('play') + '</span><div><b>Elke dag: 10 woorden herhalen</b><small>' + (wk ? 'Met extra ' + esc(wk.name) + ' (deze week op school)' : 'Wat lastig is, komt vaker terug') + '</small></div></button>' +
         '<button class="card go" data-a="sp-dictee">' + icon('pen') + '<div><b>Dictee</b><small>10 woorden horen en schrijven, met een cijfer</small></div></button>' +
         (wk ? '<button class="card go alt" data-a="sp-cat" data-c="' + wk.id + '">' + icon('flag') + '<div><b>Deze week op school: ' + esc(label(wk)) + '</b><small>' + esc(wk.rule) + '</small></div></button>' : '') +
@@ -96,7 +97,7 @@
         var dict = r.mode === 'dictee', cijfer = (Math.round((1 + 9 * r.ok / r.n) * 10) / 10).toFixed(1).replace('.', ',');
         return '<section class="card center"><p class="eyebrow">' + esc(r.title) + '</p><h1>Klaar!</h1>' + (dict ? '<p class="grade big">' + cijfer + '</p>' : '') + '<p class="big-score">' + r.ok + ' van de ' + r.n + ' woorden in één keer goed</p>' +
           (r.wrong.length ? '<div class="sp-wrong"><p><b>Kijk nog eens naar:</b></p>' + r.wrong.map(function (x) { return '<p class="sp-wrongw">' + marked(x.k, x.w) + ' <span class="small">' + esc(label(x.k)) + '</span></p>'; }).join('') + '</div>' : '<p>Alles goed. Knap gedaan!</p>') +
-          '<p class="small">' + (!r.eggs && c.zf && c.zf.banked(c.P()) ? 'Je eieren krijg je als je dagplan klaar is.' : 'Je kreeg ' + r.eggs + (r.eggs === 1 ? ' ei' : ' eieren') + '.') + '</p><div class="actions col"><button class="btn big" data-a="' + (dict ? 'sp-dictee' : 'sp-daily') + '">' + (dict ? 'Nog een dictee' : 'Nog 10 woorden') + '</button><button class="btn ghost" data-a="sp-home">Terug</button></div></section>';
+          '<p class="small">' + (!r.eggs && c.zf && c.zf.banked(c.P()) ? (pl() ? 'Je eieren krijg je als je dagplan klaar is.' : 'Je eieren krijg je aan het eind van je schoolrondje.') : 'Je kreeg ' + r.eggs + (r.eggs === 1 ? ' ei' : ' eieren') + '.') + '</p><div class="actions col"><button class="btn big" data-a="nav" data-p="' + (pl() ? 'home' : 'school') + '">' + (pl() ? 'Verder met mijn plan' : 'Naar School') + '</button><button class="btn ghost" data-a="' + (dict ? 'sp-dictee' : 'sp-daily') + '">' + (dict ? 'Nog een dictee' : 'Nog 10 woorden') + '</button></div></section>';
       }
       var it = r.list[r.i], k = it.k, top = '<div class="runtop"><button class="ghost" data-a="sp-quit">' + icon('x') + ' Stop</button><span class="small">Woord ' + (r.i + 1) + ' van ' + r.list.length + '</span></div><div class="readybar"><i style="width:' + Math.round(100 * r.i / r.list.length) + '%"></i></div>';
       var hear = '<button class="sp-hear" data-a="sp-again" aria-label="Luister nog eens">' + icon('sound') + '<span>Luister</span></button>';
@@ -133,7 +134,7 @@
     function endRun() {
       var r = st.run, p = c.P(), g = prog(p);
       var rec = c.zf ? c.zf.end() : null; r.guess = rec && rec.flags.indexOf('raden') >= 0;
-      r.eggs = r.guess ? 0 : r.n >= 8 ? (r.ok >= r.n * .8 ? 2 : 1) : 1; if (c.zf) r.eggs = c.zf.eggs(p, r.eggs); else p.eggs = (p.eggs | 0) + r.eggs; p.stars = (p.stars | 0) + 2;
+      r.eggs = r.guess ? 0 : r.n >= 8 ? (r.ok >= r.n * .8 ? 2 : 1) : 1; if (c.zf) r.eggs = c.zf.eggs(p, r.eggs, pl() ? '' : 'school'); else p.eggs = (p.eggs | 0) + r.eggs; p.stars = (p.stars | 0) + 2;
       g.log.push({ date: day(), mode: r.mode, n: r.n, ok: r.ok }); if (g.log.length > 120) g.log.splice(0, g.log.length - 120);
       c.save(); c.speak(r.ok === r.n ? 'Alles goed! Knap gedaan.' : 'Klaar. Je had er ' + r.ok + ' goed.', { force: true });
     }

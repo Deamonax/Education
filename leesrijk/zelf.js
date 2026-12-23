@@ -40,14 +40,16 @@
     /* Eieren pas aan het eind: zolang het dagplan van vandaag niet klaar is, worden ze gespaard. */
     function banked(p) { return p && p.eggBank && p.eggBank.d === day() ? p.eggBank.n | 0 : 0; }
     function eggs(p, n, why) {
-      if (n > 0 && !doneToday(p, 'dagplan')) {
+      if (n > 0 && !doneToday(p, 'dagplan') && !(why === 'school' && doneToday(p, 'schoolrondje'))) {
         if (!p.eggBank || p.eggBank.d !== day()) p.eggBank = { d: day(), n: 0 };
         p.eggBank.n += n;
-        c.toast('Je ' + (n === 1 ? 'ei' : 'eieren') + ' krijg je aan het eind van je dagplan. Gespaard: ' + p.eggBank.n + '.');
+        if (why !== 'school') c.toast('Je ' + (n === 1 ? 'ei' : 'eieren') + ' krijg je aan het eind van je dagplan. Gespaard: ' + p.eggBank.n + '.');
         return 0;
       }
       return payEggs(p, n);
     }
+    /* het schoolrondje staat los van het dagplan: klaar is klaar, en dan komen de gespaarde eieren */
+    function schoolKlaar(p) { if (doneToday(p, 'schoolrondje')) return 0; addLog(p, { kind: 'schoolrondje', flags: [] }); var b = banked(p); p.eggBank = { d: day(), n: 0 }; return payEggs(p, b + 1); }
     function payEggs(p, n) {
       if (!p.eggDay || p.eggDay.d !== day()) p.eggDay = { d: day(), n: 0 };
       var g = Math.max(0, Math.min(n, EGG_CAP - p.eggDay.n));
@@ -187,6 +189,7 @@
       if (!p.planRun || p.planRun.d !== day()) p.planRun = { d: day(), n: planItems.filter(function (y) { return y.done; }).length };
       c.save();
       var b = document.createElement('button'); b.hidden = true;
+      b.setAttribute('data-plan', '1');
       x.a.replace(/data-([a-z-]+)="([^"]*)"/g, function (_, k, v) { b.setAttribute('data-' + k, v); });
       document.body.appendChild(b); b.click(); b.remove();
     }
@@ -214,9 +217,9 @@
     }
 
     /* ---------- overzicht voor ouders ---------- */
-    var NAMES = { oefening: 'Oefening van vandaag', spelling: 'Spelling', zelf: 'Zelf hardop lezen', school: 'School', cito: 'Taal, lezen en rekenen', samen: 'Samen lezen', dagplan: 'Dagplan klaar' };
+    var NAMES = { oefening: 'Oefening van vandaag', spelling: 'Spelling', zelf: 'Zelf hardop lezen', school: 'School', cito: 'Taal, lezen en rekenen', samen: 'Samen lezen', dagplan: 'Dagplan klaar', schoolrondje: 'Schoolrondje klaar' };
     function parentPanel(p) {
-      var L = log(p).filter(function (r) { return NAMES[r.kind] && r.kind !== 'dagplan'; }), days = [];
+      var L = log(p).filter(function (r) { return NAMES[r.kind] && r.kind !== 'dagplan' && r.kind !== 'schoolrondje'; }), days = [];
       for (var i = 6; i >= 0; i--) { var d = new Date(); d.setDate(d.getDate() - i); var k = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); days.push({ k: k, lab: d.toLocaleDateString('nl-NL', { weekday: 'short' }), min: (p.days[k] && p.days[k].act) || 0, plan: log(p).some(function (r) { return r.kind === 'dagplan' && r.t.slice(0, 10) === k; }) }); }
       var max = Math.max(15, Math.max.apply(null, days.map(function (x) { return x.min; })));
       var flagged = L.filter(function (r) { return r.flags && r.flags.length; }).slice(-8).reverse();
@@ -391,7 +394,7 @@
 
     return {
       begin: begin, end: end, mark: mark, answered: answered, current: current, addLog: addLog,
-      eggs: eggs, banked: banked, doneToday: doneToday, readCheck: readCheck, guessing: guessing,
+      eggs: eggs, schoolKlaar: schoolKlaar, banked: banked, doneToday: doneToday, readCheck: readCheck, guessing: guessing,
       needsPin: needsPin, askPin: askPin, locked: locked, pinOn: pinOn,
       zelfView: zelfView, plan: plan, parentPanel: parentPanel, hydrateAudio: hydrateAudio, settingsRow: settingsRow,
       busy: function () { return !!(Z && Z.phase === 'rec'); },

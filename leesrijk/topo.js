@@ -271,7 +271,7 @@
       if (r.done) {
         var good = r.set.filter(function (i) { return !r.st[i.id] || !r.st[i.id].bad; });
         return html('<section class="card center"><p class="eyebrow">' + esc(r.title) + '</p><h1>Klaar!</h1><p class="big-score">' + good.length + ' van de ' + r.set.length + ' in één keer goed</p>' + map({ vb: zoomTo(r.set), col: function () { return ''; }, show: r.set, st: function (i) { return r.st[i.id] && r.st[i.id].bad ? 'k1' : 'k3'; }, labels: r.set.length <= 6 ? r.set.map(function (i) { return [i]; }) : [], big: .85 }) +
-          '<p class="small">' + (!r.eggs && c.zf && c.zf.banked(p) ? 'Je eieren krijg je als je dagplan klaar is.' : r.eggs ? 'Je kreeg ' + r.eggs + (r.eggs === 1 ? ' ei.' : ' eieren.') : '') + ' Morgen komen deze namen terug.</p><div class="actions col"><button class="btn big" data-a="s-topo" data-do="oefen" data-n="' + r.n + '">Nog een ronde</button><button class="btn ghost" data-a="s-topo" data-do="stop">Terug</button></div></section>');
+          '<p class="small">' + (!r.eggs && c.zf && c.zf.banked(p) ? 'Je eieren krijg je aan het eind van je schoolrondje.' : r.eggs ? 'Je kreeg ' + r.eggs + (r.eggs === 1 ? ' ei.' : ' eieren.') : '') + ' Morgen komen deze namen terug.</p><div class="actions col"><button class="btn big" data-a="s-topo" data-do="oefen" data-n="' + r.n + '">Nog een ronde</button><button class="btn ghost" data-a="s-topo" data-do="stop">Terug</button></div></section>');
       }
       var it = s.it, fb = r.a !== null, vb = zoomTo(s.m === 'wijs' ? cands(it, g) : deel(it.t)), ok = fb && r.okNow, body, top;
       var sayb = ' <button class="mini" data-a="s-topo" data-do="zeg" aria-label="Lees voor">' + icon('sound') + '</button>';
@@ -307,7 +307,7 @@
     }
     function finish(p, g) {
       var r = T.run; r.done = true; var rec = c.zf ? c.zf.end() : null; r.eggs = rec && rec.flags && rec.flags.indexOf('raden') >= 0 ? 0 : r.set.length >= 8 ? 2 : 1;
-      if (c.zf) r.eggs = c.zf.eggs(p, r.eggs); else p.eggs = (p.eggs | 0) + r.eggs; p.stars = (p.stars | 0) + 2; c.save();
+      if (c.zf) r.eggs = c.zf.eggs(p, r.eggs, 'school'); else p.eggs = (p.eggs | 0) + r.eggs; p.stars = (p.stars | 0) + 2; c.save();
     }
 
     /* ---------- toporace ---------- */
@@ -359,7 +359,7 @@
       X.tot = X.pts.reduce(function (a, b) { return a + b; }, 0); X.done = true;
       X.list.forEach(function (i, k) { var rec = g.q[i.id], ok = X.pts[k] > 0; if (ok && rec && rec.d > H.day()) { rec.n++; rec.ok++; g.n++; g.ok++; } else H.learn(g, i.id, ok); });
       g.tests.push({ date: new Date().toISOString(), pts: X.tot, max: X.list.length, title: X.title, parts: {} }); if (g.tests.length > 30) g.tests.splice(0, g.tests.length - 30);
-      if (c.zf) { c.zf.eggs(p, 2); c.zf.addLog(p, { kind: 'school', title: 'Topotoets: ' + X.title, n: X.list.length, ok: Math.round(X.tot), flags: [] }); } else p.eggs = (p.eggs | 0) + 2; p.stars = (p.stars | 0) + 3; c.save();
+      if (c.zf) { c.zf.eggs(p, 2, 'school'); c.zf.addLog(p, { kind: 'school', title: 'Topotoets: ' + X.title, n: X.list.length, ok: Math.round(X.tot), flags: [] }); } else p.eggs = (p.eggs | 0) + 2; p.stars = (p.stars | 0) + 3; c.save();
       c.speak('Je hebt een ' + H.cijfer(X.tot, X.list.length) + '.');
     }
     function oudersTab(p, u, g) {

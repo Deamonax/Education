@@ -183,7 +183,7 @@ groep 6 en meester Ali`, q: [
       var o = R.ot, per = {}, ok = 0; R.items.forEach(function (x, i) { var k = klopt(x, o.ans[i]), y = per[x.deel] || (per[x.deel] = [0, 0]); y[1]++; if (k) { ok++; y[0]++; } if (o.vak === 'lezen') { var s = g.t[x.deel] || (g.t[x.deel] = { n: 0, ok: 0 }); s.n++; if (k) s.ok++; } });
       var vor = laatste(g, o.vak), rec = { vak: o.vak, v: o.v, d: H.day(), n: R.items.length, ok: ok, per: per, voor: o.voor ? 1 : 0 }; lijst(g).push(rec); if (g.toetsen.length > 40) g.toetsen.splice(0, g.toetsen.length - 40);
       g.n += rec.n; g.ok += ok; delete g.ot; R.stap = 'uitslag'; R.rec = rec; R.vor = vor;
-      if (c.zf) { c.zf.end({ n: rec.n, ok: ok, flags: [] }); R.eggs = c.zf.eggs(p, 4); } p.stars = (p.stars | 0) + 5; c.save(); c.speak('De toets is klaar. Goed gewerkt!');
+      if (c.zf) { c.zf.end({ n: rec.n, ok: ok, flags: [] }); R.eggs = c.zf.eggs(p, 4, 'school'); } p.stars = (p.stars | 0) + 5; c.save(); c.speak('De toets is klaar. Goed gewerkt!');
     }
     function oefen(vak, k) { return vak === 'reken' ? 'data-do="rsoort" data-id="' + k + '"' : vak === 'teken' ? 'data-do="regel" data-id="' + k + '"' : 'data-do="start" data-m="' + vak + '"'; }
     function uitslag(p) {

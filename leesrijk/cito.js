@@ -105,10 +105,20 @@
     function lezenPct(g) { var l = Array.isArray(g.lr) ? g.lr : []; return l.length ? l.reduce(function (a, b) { return a + b; }, 0) / l.length : 0; }
     function score(g, m) { return m === 'reken' ? RK.pct(g) : m === 'woord' ? WD.pct(g) : m === 'werkw' ? WW.pct(g) : m === 'lezen' ? lezenPct(g) * Math.min(1, Object.keys(g.tx).length / 10) : m === 'teken' ? pct(g, TL) : pct(g, DL); }
     /* wat is vandaag aan de beurt: nieuw eerst, dan wat lang geleden is en nog zwak */
-    function today(p) {
-      zet(p); var d = H.day(), L = function (m) { return G(p, m).last[m]; }, done = MODS.filter(function (m) { return L(m) === d; })[0]; if (done) return done;
-      var fresh = MODS.filter(function (m) { return !L(m); })[0]; if (fresh) return fresh;
-      return MODS.map(function (m) { var days = Math.max(1, -H.daysTo(L(m))); return [m, (days < 2 ? .01 : days) * (1.6 - .6 * score(G(p, m), m)) * (m === 'lezen' ? 1.8 : m === 'reken' ? 1.4 : m === 'woord' ? 1.2 : 1)]; }).sort(function (a, b) { return b[1] - a[1]; })[0][0];
+    function today(p, uit) {
+      zet(p); var d = H.day(), L = function (m) { return G(p, m).last[m]; }, ML = uit || MODS, done = ML.filter(function (m) { return L(m) === d; })[0]; if (done) return done;
+      var fresh = ML.filter(function (m) { return !L(m); })[0]; if (fresh) return fresh;
+      return ML.map(function (m) { var days = Math.max(1, -H.daysTo(L(m))); return [m, (days < 2 ? .01 : days) * (1.6 - .6 * score(G(p, m), m)) * (m === 'lezen' ? 1.8 : m === 'reken' ? 1.4 : m === 'woord' ? 1.2 : 1)]; }).sort(function (a, b) { return b[1] - a[1]; })[0][0];
+    }
+    /* ---------- schoolrondje: elke dag één keer taal, rekenen en woorden, zonder uit School te gaan ---------- */
+    function rondje(p) {
+      if (!p.school || typeof p.school !== 'object') p.school = {}; var o = p.school.rondje, d = H.day();
+      if (!o || o.d !== d || !Array.isArray(o.l) || o.l.some(function (m) { return !NM[m]; })) { zet(p); var t0 = today(p); o = p.school.rondje = { d: d, l: ['taal', 'reken', 'kennis'].map(function (g) { return NV.VAN[t0] === g ? t0 : today(p, MODS.filter(function (m) { return NV.VAN[m] === g; })); }) }; }
+      return { l: o.l, done: o.l.map(function (m) { return G(p, m).last[m] === d; }), next: o.l.filter(function (m) { return G(p, m).last[m] !== d; })[0] || '' };
+    }
+    function rondjeKaart(p) {
+      var o = rondje(p), n = o.done.filter(Boolean).length, vk = o.next || 'reken';
+      return '<section class="vandaag vk rondje" data-vk="' + vk + '"><h2>' + (o.next ? 'Mijn schoolrondje' : 'Schoolrondje klaar!') + '</h2><ol>' + o.l.map(function (m, i) { return '<li class="' + (o.done[i] ? 'ok' : m === o.next ? 'nu' : '') + '"><span>' + (o.done[i] ? icon('check') : i + 1) + '</span>' + esc(NM[m]) + '</li>'; }).join('') + '</ol>' + (o.next ? '<button class="btn big wit" data-a="s-ct" data-do="rondje">' + icon('play') + ' ' + (n ? 'Verder met ' + esc(NM[o.next].toLowerCase()) : 'Start') + '</button><p>' + (n ? 'Nog ' + (3 - n) + ' te gaan.' : 'Drie dingen achter elkaar, ongeveer ' + (klein() ? 12 : 20) + ' minuten.') + ' Aan het eind krijg je je eieren.</p>' : '<p>Goed gewerkt. Morgen staat er een nieuw rondje klaar.</p>') + '</section>';
     }
     function label(m) { return m === 'reken' ? 'Slim rekenen: 8 sommen' : m === 'woord' ? 'Woorden: nieuw en herhalen' : m === 'werkw' ? 'Werkwoorden: 9 zinnen' : m === 'lezen' ? 'Slim lezen: 1 tekst' : m === 'teken' ? 'Leestekens: 8 zinnen' : 'Zinnendictee: 10 woorden'; }
 
@@ -127,16 +137,17 @@
     function note(ok, h, t) { return '<div class="card note ' + (ok ? 'good' : 'oops') + '">' + icon(ok ? 'check' : 'eye') + '<div><b>' + h + '</b>' + (t ? '<p>' + t + '</p>' : '') + '</div></div>'; }
     function nextBtn(t) { return '<button class="btn big" data-a="s-ct" data-do="verder">' + (t || 'Verder') + '</button>'; }
     function endCard(p, r, extra) {
-      var plan = p.planRun && p.planRun.d === H.day();
-      return '<section class="card center"><p class="eyebrow">' + esc(r.title) + '</p><h1>Klaar!</h1><p class="big-score">' + r.ok + ' van de ' + r.n + ' in één keer goed</p>' + (r.nieuw ? '<p><b>Het gaat zo goed dat er nieuwe dingen voor je klaarstaan!</b></p>' : '') + (extra || '') + '<p class="small">' + (!r.eggs && c.zf && c.zf.banked(p) ? 'Je eieren krijg je als je dagplan klaar is.' : r.eggs ? 'Je kreeg ' + r.eggs + (r.eggs === 1 ? ' ei.' : ' eieren.') : '') + '</p><div class="actions col">' +
-        (plan ? '<button class="btn big" data-a="nav" data-p="home">Verder met mijn plan</button>' : '<button class="btn big" data-a="s-ct" data-do="start" data-m="' + r.m + '">Nog een keer</button>') + '<button class="btn ghost" data-a="s-ct" data-do="dicht">Naar School</button></div></section>';
+      var plan = p.planRun && p.planRun.d === H.day(), o = rondje(p), sp = c.zf ? c.zf.banked(p) : 0, inR = !plan && o.l.indexOf(r.m) >= 0, af = inR && r.klaar;
+      return '<section class="card center"><p class="eyebrow">' + esc(af ? 'Schoolrondje' : r.title) + '</p><h1>' + (af ? 'Je schoolrondje is klaar!' : 'Klaar!') + '</h1><p class="big-score">' + r.ok + ' van de ' + r.n + ' in één keer goed</p>' + (r.nieuw ? '<p><b>Het gaat zo goed dat er nieuwe dingen voor je klaarstaan!</b></p>' : '') + (extra || '') +
+        '<p class="small">' + (r.eggs ? 'Je kreeg ' + r.eggs + (r.eggs === 1 ? ' ei.' : ' eieren.') : sp ? 'Gespaard: ' + sp + (sp === 1 ? ' ei. Je krijgt het' : ' eieren. Je krijgt ze') + ' als je ' + (plan ? 'dagplan' : 'schoolrondje') + ' klaar is.' : '') + '</p><div class="actions col">' +
+        (plan ? '<button class="btn big" data-a="nav" data-p="home">Verder met mijn plan</button>' : inR && o.next ? '<button class="btn big" data-a="s-ct" data-do="rondje">Verder: ' + esc(NM[o.next].toLowerCase()) + '</button>' : af && p.eggs ? '<button class="btn big" data-a="nav" data-p="eieren">' + icon('egg') + ' Maak je eieren open</button>' : '<button class="btn big" data-a="s-ct" data-do="start" data-m="' + r.m + '">Nog een keer</button>') + '<button class="btn ghost" data-a="s-ct" data-do="dicht">Naar School</button></div></section>';
     }
     function begin(m, list, title) { S.on = m; S.run = { m: m, list: list, i: 0, ok: 0, n: 0, title: title, done: false, wrong: [] }; if (c.zf) c.zf.begin('cito', title); }
     function count(p, g, ok) { var r = S.run; r.n++; if (ok) r.ok++; g.n++; if (ok) g.ok++; if (c.zf) c.zf.answered(ok); }
     function finish(p, g) {
       var r = S.run; r.done = true; g.last[r.m] = H.day(); var rec = c.zf ? c.zf.end() : null, raden = rec && rec.flags && rec.flags.indexOf('raden') >= 0;
       if (raden) delete g.last[r.m];
-      r.eggs = raden ? 0 : 2; if (c.zf) r.eggs = c.zf.eggs(p, r.eggs); else p.eggs = (p.eggs | 0) + r.eggs; p.stars = (p.stars | 0) + 2; c.save(); if (!raden && !r.meting && r.n >= 3) { var w = NV.volg(p, r.m, r.ok / r.n); if (w) { r.nieuw = w.naar > w.van; c.save(); } } c.speak(r.ok === r.n ? 'Alles goed! Knap gedaan.' : 'Klaar. Goed gewerkt.');
+      r.eggs = raden ? 0 : 2; if (c.zf) { r.eggs = c.zf.eggs(p, r.eggs, 'school'); if (!raden && !rondje(p).next && !c.zf.doneToday(p, 'schoolrondje')) { r.klaar = true; r.eggs += c.zf.schoolKlaar(p); } } else p.eggs = (p.eggs | 0) + r.eggs; p.stars = (p.stars | 0) + 2; c.save(); if (!raden && !r.meting && r.n >= 3) { var w = NV.volg(p, r.m, r.ok / r.n); if (w) { r.nieuw = w.naar > w.van; c.save(); } } c.speak(r.ok === r.n ? 'Alles goed! Knap gedaan.' : 'Klaar. Goed gewerkt.');
     }
 
     /* ---------- slim lezen ---------- */
@@ -289,11 +300,12 @@
       switch (d.do) {
         case 'open': S.on = d.m; S.run = null; break;
         case 'ouders': S.on = 'ouders'; S.run = null; break;
+        case 'rondje': { var rn = rondje(p).next; if (!rn) return; start(p, G(p, rn), rn); } break;
         case 'vandaag': if (c.go) c.go('school'); { var tm = today(p); start(p, G(p, tm), tm); } break;
         case 'start': start(p, g, d.m); break;
         case 'tekst': startLees(p, g, TXT.filter(function (t) { return t.id === d.id; })[0]); break;
         case 'regel': startTeken(p, g, d.id); break;
-        case 'dicht': case 'stop': c.stopSpeak(); if (r && !r.done && c.zf && c.zf.current()) { var qr = c.zf.end({ flags: ['gestopt'] }); if (qr && !qr.n) p.act.pop(); c.save(); } S.run = null; if (d.do === 'dicht') S.on = null; break;
+        case 'dicht': case 'stop': c.stopSpeak(); if (d.do === 'dicht') p.planRun = null; if (r && !r.done && c.zf && c.zf.current()) { var qr = c.zf.end({ flags: ['gestopt'] }); if (qr && !qr.n) p.act.pop(); c.save(); } S.run = null; if (d.do === 'dicht') S.on = null; break;
         case 'zeg': if (r.m === 'dictee') sayDic(); else if (r.m === 'lezen') c.speak(it.q[1], { force: true }); else c.speak(it.m === 'les' ? it.d.naam + '. ' + it.d.les : it.v, { force: true }); return;
         case 'voorlees': r.voor = true; c.speak(r.t.titel + '. ' + r.t.tekst.replace('[[1]]', ' open plek. ').replace(/[*_]/g, ''), { force: true }); return;
         case 'tip': r.tip = true; up = false; break;
@@ -325,7 +337,7 @@
     mods();
     if (window.LR_TOETS && RK) OT = window.LR_TOETS(c, H, XX, { dcat: dcat });
     return {
-      view: function (p) { return S.on ? view(p) : null; }, tiles: tiles, act: act, today: today, niv: function () { return NI; }, heeft: function (g) { return g === 6 || !!ALLETXT[g]; }, done: function (p, m) { return G(p, m).last[m] === H.day(); }, naam: function (m) { return NM[m]; }, wat: function (m) { return m === 'werkw' ? 'Een regel en negen zinnen, ongeveer 6 minuten.' : m === 'woord' ? 'Nieuwe woorden en woorden van vorige keer, ongeveer 6 minuten.' : m === 'reken' ? 'Acht sommen met plaatjes en verhalen, ongeveer ' + (klein() ? 5 : 8) + ' minuten.' : m === 'lezen' ? 'Eén tekst met vragen, ongeveer ' + (klein() ? 4 : 8) + ' minuten.' : m === 'teken' ? 'Acht zinnen goed maken, ongeveer 5 minuten.' : 'Tien woorden schrijven. Zet het geluid aan.'; },
+      view: function (p) { return S.on ? view(p) : null; }, tiles: tiles, act: act, today: today, niv: function () { return NI; }, rondje: rondje, rondjeKaart: rondjeKaart, heeft: function (g) { return g === 6 || !!ALLETXT[g]; }, done: function (p, m) { return G(p, m).last[m] === H.day(); }, naam: function (m) { return NM[m]; }, wat: function (m) { return m === 'werkw' ? 'Een regel en negen zinnen, ongeveer 6 minuten.' : m === 'woord' ? 'Nieuwe woorden en woorden van vorige keer, ongeveer 6 minuten.' : m === 'reken' ? 'Acht sommen met plaatjes en verhalen, ongeveer ' + (klein() ? 5 : 8) + ' minuten.' : m === 'lezen' ? 'Eén tekst met vragen, ongeveer ' + (klein() ? 4 : 8) + ' minuten.' : m === 'teken' ? 'Acht zinnen goed maken, ongeveer 5 minuten.' : 'Tien woorden schrijven. Zet het geluid aan.'; },
       plan: function (p) { var m = today(p); return { k: 'cito', m: m, label: label(m), a: 'data-a="s-ct" data-do="vandaag"' }; },
       busy: function () { return !!(S.run && !S.run.done) || !!(OT && S.on === 'toets' && OT.busy()); }, toets: function () { return OT; }, reset: function () { if (OT) OT.reset(); if (S.on === 'toets' && OT && OT.busy()) return; if (!S.run || S.run.done) { S.run = null; S.on = null; } }, state: function () { return S; }
     };

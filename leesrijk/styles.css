@@ -783,3 +783,11 @@ p.wz{background:var(--zacht);border-radius:14px;padding:14px 16px;margin:0 0 16p
 @media(max-width:700px){.lrpz .lrpzb{grid-template-columns:minmax(0,1fr)}.lrpz .lrpzb .pz-pad{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;width:100%}.lrpz .lrpzb .pz-pad button{height:48px;font-size:21px}.lrpz .lrpzb .pz-linewrap{padding-left:22px;padding-right:22px;box-sizing:border-box}.lrpz .lrpzb .pz-line-cells{left:22px;right:22px}.lrpz .lrpzb .pz-line text{font-size:28px}}
 .nivrij{padding:14px 0;border-top:1px solid var(--line)}.nivrij small{display:block;color:var(--muted,#5b6b73);margin-bottom:8px}.nivrij .segs{flex-wrap:wrap}
 .nivtip{margin:8px 0 0;font-weight:600;color:#a8571a}
+.rondje{display:block}
+.rondje ol{list-style:none;margin:14px 0 18px;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.rondje li{display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;background:rgba(255,255,255,.14);font-weight:700;min-width:0}
+.rondje li.nu{background:rgba(255,255,255,.3)}
+.rondje li span{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.28)}
+.rondje li.ok span{background:#fff;color:#1f6b3b}.rondje li.ok{opacity:.85}
+.rondje p{margin:12px 0 0}
+@media(max-width:600px){.rondje ol{grid-template-columns:1fr;gap:8px}.rondje li{padding:9px 12px}}

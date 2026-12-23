@@ -10,7 +10,7 @@
   var uid = function () { return Math.random().toString(36).slice(2, 10); };
 
   /* ---------- opslag ---------- */
-  var DEF_SET = { spacing: 'extra', size: 'L', bg: 'creme', syl: true, read: true, rate: 0.85 };
+  var DEF_SET = { start: 'lees', spacing: 'extra', size: 'L', bg: 'creme', syl: true, read: true, rate: 0.85 };
   function newPlayer(name) {
     return { id: uid(), name: name, week: 1, created: Date.now(), flashW: E.newFlash(700), flashP: E.newFlash(900), rev: {}, pat: {}, weeks: {}, days: {}, tests: [], stars: 0, books: [], pets: [], inv: {}, seen: {}, today: null, groep: 6, lv: { lezen: LL.newSkill(6), spelling: LL.newSkill(6) }, struct: {}, scat: {}, readx: { words: 0, err: 0, self: 0 }, begrip: { n: 0, ok: 0 }, checks: [], eggs: 0, eggGroup: 0, fav: null, settings: Object.assign({}, DEF_SET) };
   }
@@ -147,6 +147,7 @@
 
   /* ---------- navigatie ---------- */
   var page = 'home', sess = null, samen = null, toets = null, bieb = null, hatch = null, chk = null;
+  function begin() { var p = P(); return p && p.settings.start === 'school' && SC ? 'school' : 'home'; }
   function go(pg) { stopSpeak(); stopTimers(); page = pg; render(); window.scrollTo(0, 0); }
   var timers = [];
   function later(fn, ms) { var t = setTimeout(fn, ms); timers.push(t); return t; }
@@ -821,6 +822,7 @@
     return '<section class="card"><h1>Instellingen voor ' + esc(p.name) + '</h1>' +
       '<div class="setrow"><label for="groepsel">Groep op school</label><select id="groepsel">' + [3, 4, 5, 6, 7, 8].map(function (g) { return '<option value="' + g + '"' + (g === p.groep ? ' selected' : '') + '>Groep ' + g + '</option>'; }).join('') + '</select><small>De groep waar je kind in zit. Het niveau voor taal, kennis en rekenen stel je los in bij School, onder Voor ouders.</small></div>' +
       (ZF ? ZF.settingsRow(p) : '') +
+      '<div class="setrow"><span>De app begint bij</span><div class="segs">' + opt('start', 'lees', 'Het leesplan') + opt('start', 'school', 'School') + '</div><small>Kies School voor een kind dat het leesplan niet nodig heeft.</small></div>' +
       '<div class="setrow"><label for="weeksel">Week van de Leesroute</label><select id="weeksel">' + D.weeks.map(function (w) { return '<option value="' + w.n + '" ' + (w.n === p.week ? 'selected' : '') + '>Week ' + w.n + ': ' + esc(w.short || w.title) + '</option>'; }).join('') + '</select></div>' +
       '<div class="setrow"><span>Letterafstand</span><div class="segs">' + opt('spacing', 'normal', 'Normaal') + opt('spacing', 'extra', 'Extra ruim') + '</div><small>Extra ruimte tussen letters helpt veel kinderen met dyslexie sneller en preciezer te lezen (Zorzi e.a., 2012).</small></div>' +
       '<div class="setrow"><span>Lettergrootte</span><div class="segs">' + opt('size', 'M', 'Gewoon') + opt('size', 'L', 'Groot') + opt('size', 'XL', 'Heel groot') + '</div></div>' +
@@ -847,7 +849,7 @@
     if (ZF && ZF.needsPin(a, b)) { ZF.askPin(b); return; }
     if (ZF && a.slice(0, 2) === 'z-' && ZF.act(a, b)) return;
     switch (a) {
-      case 'nav': closeModal(); if (b.dataset.p !== 'eieren' || (hatch && hatch.revealed)) hatch = null; if (b.dataset.p === 'samen') samen = null; if (b.dataset.p === 'toets') toets = null; if (b.dataset.p === 'bieb') bieb = null; if (b.dataset.p === 'school' && SC) SC.reset(); if (b.dataset.p === 'spelling' && SP) SP.reset(); if (b.dataset.p === 'zelf' && ZF) ZF.reset(); go(b.dataset.p); break;
+      case 'nav': closeModal(); /* zelf ergens anders heen? dan loopt het dagplan niet meer door */ if (p && p.planRun && !b.dataset.plan && b.dataset.p !== 'home') { p.planRun = null; save(); } if (b.dataset.p !== 'eieren' || (hatch && hatch.revealed)) hatch = null; if (b.dataset.p === 'samen') samen = null; if (b.dataset.p === 'toets') toets = null; if (b.dataset.p === 'bieb') bieb = null; if (b.dataset.p === 'school' && SC) SC.reset(); if (b.dataset.p === 'spelling' && SP) SP.reset(); if (b.dataset.p === 'zelf' && ZF) ZF.reset(); go(b.dataset.p); break;
       case 'close': closeModal(); break;
       case 'openegg': openEgg(); break;
       case 'qpick': { var qs = page === 'samen' ? samen : bieb; if (!qs || !qs.qa) return; var qi = +b.dataset.q, oi = +b.dataset.o; if (qs.qa.ans[qi] !== undefined) return; qs.qa.ans[qi] = oi; p.begrip.n++; if (oi === 0) p.begrip.ok++; save(); render(); speak(oi === 0 ? 'Goed!' : 'Het goede antwoord is: ' + qs.q[qi][1][0]); break; }
@@ -867,7 +869,7 @@
       case 'players': playersModal(); break;
       case 'syncadd': syncLink('#joincode', null); break;
       case 'synclink': syncLink('#linkcode', p.id); break;
-      case 'pick': store.active = b.dataset.id; save(); closeModal(); sess = null; go('home'); break;
+      case 'pick': store.active = b.dataset.id; save(); closeModal(); sess = null; if (SC) SC.reset(); go(begin()); break;
       case 'start': sess = buildSession(p); go('sessie'); later(function () { if (P().settings.read) sayRule(); }, 300); break;
       case 'quit': if (sess && sess.total && !confirm('Stoppen? Wat je al gedaan hebt, is bewaard.')) return; if (ZF && ZF.current()) { var qr = ZF.end({ flags: ['gestopt'], stap: sess ? (STEP_NAMES[cur().type] || cur().type) : '' }); if (qr && !qr.n) p.act.pop(); } if (sess && sess.right >= 4) { var part = Math.floor(sess.right / 4); p.stars += part; toast('Goed geoefend! Je krijgt ' + part + (part === 1 ? ' ster' : ' sterren') + ' voor wat je deed.'); } save(); sess = null; go('home'); break;
       case 'next': if (cur().type === 'regel') stopSpeak(); nextItem(); break;
@@ -960,5 +962,6 @@
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && location.hostname !== 'localhost') { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { }); }); }
   syncStart();
   window.__lr = { store: function () { return store; }, sess: function () { return sess; }, chk: function () { return chk; }, school: function () { return SC && SC.state(); }, spelling: function () { return SP && SP.state(); }, zelf: function () { return ZF && ZF.state(); }, render: function () { render(); }, E: E, topoVan: function () { return SC && SC.topoVan; }, topo: function () { return SC && SC.topo; }, cito: function () { return SC && SC.cito; }, sync: function () { return SY; } };
+  page = begin();
   render();
 })();
