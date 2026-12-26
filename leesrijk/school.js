@@ -198,7 +198,7 @@
     function textLink(q) { return '<button class="btn ghost" data-a="s-text" data-n="' + q.t + '" data-from="run">' + icon('book') + ' Lees tekst ' + q.t + ' nog eens</button>'; }
     function runView(p, u, g, r) {
       if (r.done) {
-        return '<section class="card center"><p class="eyebrow">' + esc(r.title) + '</p><h1>Klaar!</h1><p class="big-score">' + r.pts + ' van de ' + r.max + ' punten</p><p>' + (r.pts >= r.max * .8 ? 'Heel goed! Wat je goed had, komt pas over een paar dagen terug.' : 'Goed geoefend. Wat fout ging, komt snel nog eens terug. Zo leer je het.') + '</p><p class="small">' + (!r.eggs && c.zf && c.zf.banked(p) ? 'Je eieren krijg je aan het eind van je schoolrondje.' : 'Je kreeg ' + (r.eggs || 0) + (r.eggs === 1 ? ' ei' : ' eieren') + '.') + '</p><div class="actions col"><button class="btn big" data-a="s-practice">Nog 10 vragen</button><button class="btn ghost" data-a="s-home">Terug</button></div></section>';
+        return '<section class="card center"><p class="eyebrow">' + esc(r.title) + '</p><h1>Klaar!</h1><p class="big-score">' + r.pts + ' van de ' + r.max + ' punten</p><p>' + (r.pts >= r.max * .8 ? 'Heel goed! Wat je goed had, komt pas over een paar dagen terug.' : 'Goed geoefend. Wat fout ging, komt snel nog eens terug. Zo leer je het.') + '</p>' + (c.zf ? c.zf.eiBlok(p, r.ei) : '') + '<div class="actions col">' + (c.zf ? c.zf.eiKnop(p, r.ei, 'Nog 10 vragen', 'data-a="s-practice"') : '') + '<button class="btn ghost" data-a="s-home">Terug</button></div></section>';
       }
       var q = r.list[r.i], fb = r.a !== null && q.max === 1, graded = !!r.ticks && q.max > 1;
       var ok = q.type === 'mc' ? r.a === 0 : q.type === 'wn' ? r.a === q.truth : null;
@@ -208,7 +208,7 @@
         (fb || graded ? '<div class="actions col"><button class="btn big" data-a="s-next">Verder</button></div>' : '');
     }
     function finishRun(p, u, g) {
-      var r = st.run; r.done = true; var rec = c.zf ? c.zf.end() : null; r.eggs = rec && rec.flags.indexOf('raden') >= 0 ? 0 : r.list.length >= 8 ? 2 : 1; if (c.zf) r.eggs = c.zf.eggs(p, r.eggs); else p.eggs = (p.eggs | 0) + r.eggs; p.stars = (p.stars | 0) + 2; c.save();
+      var r = st.run; r.done = true; var rec = c.zf ? c.zf.end() : null; if (c.zf) r.ei = c.zf.ei(p, 'vragen:' + r.title, 1, rec && rec.flags.indexOf('raden') >= 0); else p.eggs = (p.eggs | 0) + 1; p.stars = (p.stars | 0) + 2; c.save();
     }
 
     /* ---------- proeftoets ---------- */
@@ -229,10 +229,10 @@
         var parts = { mc: [0, 0], wn: [0, 0], open: [0, 0], link: [0, 0] };
         T.list.forEach(function (q, i) { parts[q.type][0] += T.ans[i].pts; parts[q.type][1] += q.max; });
         var wrong = T.list.map(function (q, i) { return [q, T.ans[i]]; }).filter(function (x) { return x[1].pts < x[0].max; });
-        return '<section class="card center"><p class="eyebrow">Proeftoets</p><h1>Je cijfer</h1><p class="grade big">' + cijfer(T.pts, T.max) + '</p><p class="big-score">' + T.pts + ' van de ' + T.max + ' punten</p><p class="small">Je kreeg ' + T.eggs + ' eieren.</p></section>' +
+        return '<section class="card center"><p class="eyebrow">Proeftoets</p><h1>Je cijfer</h1><p class="grade big">' + cijfer(T.pts, T.max) + '</p><p class="big-score">' + T.pts + ' van de ' + T.max + ' punten</p></section>' +
           '<section class="card"><h2>' + icon('chart') + ' Per deel</h2>' + ['mc', 'wn', 'open', 'link'].map(function (ty, k) { return '<div class="kv"><span>Deel ' + (k + 1) + ': ' + TYPES[ty] + '</span><b>' + parts[ty][0] + ' van ' + parts[ty][1] + '</b></div>'; }).join('') + '</section>' +
           (wrong.length ? '<section class="card"><h2>' + icon('eye') + ' Hier kun je nog van leren</h2>' + wrong.map(function (x) { var q = x[0], good = q.type === 'mc' ? q.opts[0] : q.type === 'wn' ? (q.truth ? 'Waar' : 'Niet waar') + '. ' + q.why : q.keys.map(function (k) { return k[0]; }).join(' + '); return '<div class="wrongq"><p><b>' + esc(q.q) + '</b></p><p class="right-ans">' + icon('check') + ' ' + esc(good) + '</p><button class="mini" data-a="s-text" data-n="' + q.t + '">tekst ' + q.t + '</button></div>'; }).join('') + '</section>' : '') +
-          '<div class="actions col"><button class="btn big" data-a="s-home">Terug</button></div>';
+          (c.zf ? '<section class="card center">' + c.zf.eiBlok(p, T.ei) + '<div class="actions col">' + c.zf.eiKnop(p, T.ei, 'Terug', 'data-a="s-home"') + '</div></section>' : '');
       }
       var q = T.list[T.i], r = T.cur, deel = ['mc', 'wn', 'open', 'link'].indexOf(q.type) + 1;
       var answered = q.max === 1 ? r.a !== null : true;
@@ -250,7 +250,7 @@
     function prepW(u) { var W = st.wq, w = W.list[W.i]; if (!w) return; W.a = null; W.opts = shuffle([w].concat(shuffle(u.words.filter(function (x) { return x !== w; })).slice(0, 3))); }
     function wordQuizView(p, u, g) {
       var W = st.wq;
-      if (W.i >= W.list.length) return '<section class="card center"><h1>Klaar!</h1><p class="big-score">' + W.ok + ' van de ' + W.list.length + ' goed</p><p class="small">Je kreeg 1 ei.</p><div class="actions col"><button class="btn big" data-a="s-wq">Nog 8 woorden</button><button class="btn ghost" data-a="s-home">Terug</button></div></section>';
+      if (W.i >= W.list.length) return '<section class="card center"><h1>Klaar!</h1><p class="big-score">' + W.ok + ' van de ' + W.list.length + ' goed</p>' + (c.zf ? c.zf.eiBlok(p, W.ei) : '') + '<div class="actions col">' + (c.zf ? c.zf.eiKnop(p, W.ei, 'Nog 8 woorden', 'data-a="s-wq"') : '') + '<button class="btn ghost" data-a="s-home">Terug</button></div></section>';
       var w = W.list[W.i], fb = W.a !== null;
       return '<div class="runtop"><button class="ghost" data-a="s-quit">' + icon('x') + ' Stop</button><span class="small">Woord ' + (W.i + 1) + ' van ' + W.list.length + '</span></div>' +
         '<section class="card squiz"><p class="eyebrow">Welk woord past hierbij?</p><h2 class="qq">' + esc(w.d.replace(new RegExp(w.w.replace(/[-]/g, '\\-'), 'ig'), '…')) + ' <button class="mini" data-a="s-saywd" aria-label="Lees voor">' + icon('sound') + '</button></h2><div class="qopts two">' +
@@ -291,7 +291,7 @@
         case 's-home': c.stopSpeak(); st.run = st.test = st.wq = st.tl = st.paused = null; st.text = null; break;
         case 's-back': c.stopSpeak(); st.text = null; if (st.paused) { st.run = st.paused; st.paused = null; } break;
         case 's-text': c.stopSpeak(); st.paused = b.dataset.from === 'run' && st.run ? st.run : null; st.run = st.test = st.wq = st.tl = null; st.text = +b.dataset.n; st.kern = !!g.read[st.text]; window.scrollTo(0, 0); break;
-        case 's-kern': st.kern = true; if (!g.read[st.text]) { g.read[st.text] = day(); var ge = c.zf ? c.zf.eggs(p, 1, 'school') : (p.eggs = (p.eggs | 0) + 1, 1); if (c.zf) c.zf.addLog(p, { kind: 'school', title: 'Tekst ' + st.text + ' gelezen', flags: [] }); if (ge) c.toast('Tekst gelezen! Je krijgt 1 ei.'); } c.save(); if (p.settings.read) c.speak((u.kern[st.text] || []).join(' ')); break;
+        case 's-kern': st.kern = true; if (!g.read[st.text]) { g.read[st.text] = day(); var ge = c.zf ? c.zf.ei(p, 'tekst:' + st.text, 1).n : (p.eggs = (p.eggs | 0) + 1, 1); if (c.zf) c.zf.addLog(p, { kind: 'school', title: 'Tekst ' + st.text + ' gelezen', flags: [] }); if (ge) c.toast('Tekst gelezen! Je krijgt 1 ei.'); } c.save(); if (p.settings.read) c.speak((u.kern[st.text] || []).join(' ')); break;
         case 's-textquiz': startRun(pickPractice(p, u, g, st.text), 'Tekst ' + st.text); st.text = null; window.scrollTo(0, 0); break;
         case 's-practice': startRun(pickPractice(p, u, g), 'Oefenen'); window.scrollTo(0, 0); break;
         case 's-quit': c.stopSpeak(); if ((st.test && st.test.i > 2 && st.test.phase === 'run') && b.dataset.sure !== '1') { b.dataset.sure = '1'; b.lastChild.textContent = ' Zeker? Tik nog eens'; return; } if (c.zf && c.zf.current()) { var qr = c.zf.end({ flags: ['gestopt'] }); if (qr && !qr.n) p.act.pop(); c.save(); } st.run = st.test = st.wq = st.tl = null; break;
@@ -319,7 +319,7 @@
         case 's-wq': startWQ(u, g); break;
         case 's-saywd': { var w2 = st.wq.list[st.wq.i]; c.speak(w2.d.replace(new RegExp(w2.w, 'ig'), '...') + ' ... Welk woord past hierbij? ' + st.wq.opts.map(function (o) { return o.w; }).join(', of: '), { force: true }); return; }
         case 's-wpick': W = st.wq; if (W.a !== null) return; W.a = +b.dataset.o; var wk = W.opts[W.a] === W.list[W.i]; if (wk) W.ok++; learn(g, W.list[W.i].w, wk, 'w'); c.save(); c.speak(wk ? 'Goed zo!' : 'Het is: ' + W.list[W.i].w); break;
-        case 's-wnext': W = st.wq; W.i++; if (W.i >= W.list.length) { if (c.zf) { c.zf.eggs(p, 1, 'school'); c.zf.addLog(p, { kind: 'school', title: 'Woorden', n: W.list.length, ok: W.ok, flags: [] }); } else p.eggs = (p.eggs | 0) + 1; c.save(); } else prepW(u); c.stopSpeak(); break;
+        case 's-wnext': W = st.wq; W.i++; if (W.i >= W.list.length) { if (c.zf) { W.ei = c.zf.ei(p, 'themawoorden', 1); c.zf.addLog(p, { kind: 'school', title: 'Woorden', n: W.list.length, ok: W.ok, flags: [] }); } else p.eggs = (p.eggs | 0) + 1; c.save(); } else prepW(u); c.stopSpeak(); break;
         case 's-tl': { var ev = shuffle(u.timeline).slice(0, 4); st.tl = { ev: ev, got: [], miss: 0 }; break; }
         case 's-tlpick': { T = st.tl; var ix = +b.dataset.i, rest = T.ev.map(function (e, j) { return j; }).filter(function (j) { return T.got.indexOf(j) < 0; }), oldest = rest.reduce(function (m, j) { return T.ev[j][0] < T.ev[m][0] ? j : m; }, rest[0]); if (T.ev[ix][0] === T.ev[oldest][0]) { T.got.push(ix); if (T.got.length === T.ev.length) { c.speak(T.miss ? 'Goed zo!' : 'Super, in één keer goed!'); if (!T.miss) { p.stars = (p.stars | 0) + 1; c.save(); } } } else { T.miss++; c.toast('Dat was later. Wat was nog eerder?'); return; } break; }
         case 's-tb': g.tb[b.dataset.n] = !g.tb[b.dataset.n]; if (!g.tb[b.dataset.n]) delete g.tb[b.dataset.n]; c.save(); break;
@@ -333,7 +333,7 @@
       T.list.forEach(function (q, k) { var a = T.ans[k] || { a: null, ticks: q.max > 1 ? [false, false] : null }; T.ans[k] = a; a.pts = q.type === 'mc' ? (a.a === 0 ? 1 : 0) : q.type === 'wn' ? (a.a === q.truth ? 1 : 0) : a.ticks.filter(Boolean).length; pts += a.pts; max += q.max; parts[q.type] = (parts[q.type] || 0) + a.pts; learn(g, q.id, a.pts >= q.max); });
       T.pts = pts; T.max = max; T.phase = 'done'; T.eggs = max >= 40 ? 4 : 2;
       g.tests.push({ date: new Date().toISOString(), pts: pts, max: max, parts: parts }); if (g.tests.length > 30) g.tests.splice(0, g.tests.length - 30);
-      if (c.zf) { T.eggs = c.zf.eggs(p, T.eggs, 'school'); c.zf.addLog(p, { kind: 'school', title: 'Proeftoets', n: max, ok: pts, flags: [] }); } else p.eggs = (p.eggs | 0) + T.eggs; p.stars = (p.stars | 0) + 3; c.save();
+      if (c.zf) { T.ei = c.zf.ei(p, 'proeftoets', 2); c.zf.addLog(p, { kind: 'school', title: 'Proeftoets', n: max, ok: pts, flags: [] }); } else p.eggs = (p.eggs | 0) + T.eggs; p.stars = (p.stars | 0) + 3; c.save();
       c.speak('Je hebt ' + pts + ' van de ' + max + ' punten.');
     }
     /* typen in het antwoordvak: bewaren zonder opnieuw te tekenen */

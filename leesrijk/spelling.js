@@ -97,7 +97,7 @@
         var dict = r.mode === 'dictee', cijfer = (Math.round((1 + 9 * r.ok / r.n) * 10) / 10).toFixed(1).replace('.', ',');
         return '<section class="card center"><p class="eyebrow">' + esc(r.title) + '</p><h1>Klaar!</h1>' + (dict ? '<p class="grade big">' + cijfer + '</p>' : '') + '<p class="big-score">' + r.ok + ' van de ' + r.n + ' woorden in één keer goed</p>' +
           (r.wrong.length ? '<div class="sp-wrong"><p><b>Kijk nog eens naar:</b></p>' + r.wrong.map(function (x) { return '<p class="sp-wrongw">' + marked(x.k, x.w) + ' <span class="small">' + esc(label(x.k)) + '</span></p>'; }).join('') + '</div>' : '<p>Alles goed. Knap gedaan!</p>') +
-          '<p class="small">' + (!r.eggs && c.zf && c.zf.banked(c.P()) ? (pl() ? 'Je eieren krijg je als je dagplan klaar is.' : 'Je eieren krijg je aan het eind van je schoolrondje.') : 'Je kreeg ' + r.eggs + (r.eggs === 1 ? ' ei' : ' eieren') + '.') + '</p><div class="actions col"><button class="btn big" data-a="nav" data-p="' + (pl() ? 'home' : 'school') + '">' + (pl() ? 'Verder met mijn plan' : 'Naar School') + '</button><button class="btn ghost" data-a="' + (dict ? 'sp-dictee' : 'sp-daily') + '">' + (dict ? 'Nog een dictee' : 'Nog 10 woorden') + '</button></div></section>';
+          (c.zf ? c.zf.eiBlok(c.P(), r.ei) : '') + '<div class="actions col">' + (c.zf && !pl() ? c.zf.eiKnop(c.P(), r.ei, 'Naar School', 'data-a="nav" data-p="school"') : '<button class="btn big" data-a="nav" data-p="' + (pl() ? 'home' : 'school') + '">' + (pl() ? 'Verder met mijn plan' : 'Naar School') + '</button>') + '<button class="btn ghost" data-a="' + (dict ? 'sp-dictee' : 'sp-daily') + '">' + (dict ? 'Nog een dictee' : 'Nog 10 woorden') + '</button></div></section>';
       }
       var it = r.list[r.i], k = it.k, top = '<div class="runtop"><button class="ghost" data-a="sp-quit">' + icon('x') + ' Stop</button><span class="small">Woord ' + (r.i + 1) + ' van ' + r.list.length + '</span></div><div class="readybar"><i style="width:' + Math.round(100 * r.i / r.list.length) + '%"></i></div>';
       var hear = '<button class="sp-hear" data-a="sp-again" aria-label="Luister nog eens">' + icon('sound') + '<span>Luister</span></button>';
@@ -134,7 +134,7 @@
     function endRun() {
       var r = st.run, p = c.P(), g = prog(p);
       var rec = c.zf ? c.zf.end() : null; r.guess = rec && rec.flags.indexOf('raden') >= 0;
-      r.eggs = r.guess ? 0 : r.n >= 8 ? (r.ok >= r.n * .8 ? 2 : 1) : 1; if (c.zf) r.eggs = c.zf.eggs(p, r.eggs, pl() ? '' : 'school'); else p.eggs = (p.eggs | 0) + r.eggs; p.stars = (p.stars | 0) + 2;
+      if (c.zf) r.ei = c.zf.ei(p, 'spelling:' + r.mode, 1, r.guess); else p.eggs = (p.eggs | 0) + 1; p.stars = (p.stars | 0) + 2;
       g.log.push({ date: day(), mode: r.mode, n: r.n, ok: r.ok }); if (g.log.length > 120) g.log.splice(0, g.log.length - 120);
       c.save(); c.speak(r.ok === r.n ? 'Alles goed! Knap gedaan.' : 'Klaar. Je had er ' + r.ok + ' goed.', { force: true });
     }

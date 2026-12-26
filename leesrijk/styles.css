@@ -804,3 +804,10 @@ p.wz{background:var(--zacht);border-radius:14px;padding:14px 16px;margin:0 0 16p
 .btn.rood{background:#a83232;color:#fff;border-color:#a83232}.rood-tekst{color:#a83232}
 .tstand{display:flex;height:16px;border-radius:99px;background:#e9e5da;overflow:hidden;margin:4px 0 10px}
 .tstand .k1{background:#e08a14}.tstand .k2{background:#7cc06c}.tstand .k3{background:#23894a}
+
+/* eieren in School */
+.egg.goud{--c1:#ffe9a3!important;--c2:#d99a00!important}
+.eirij{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:14px 0 6px}.eirij .egg.tiny{width:54px;height:68px;animation:eggidle 2.6s ease-in-out infinite}
+.rondje li b{flex:1;min-width:0}.rondje li .egg.tiny{width:24px;height:31px;background-color:#fff}.rondje li .egg.tiny.op{opacity:.3}
+.btn.eiopen{margin-top:12px;background:#fff8e6;color:#5a4300}
+@media(prefers-reduced-motion:reduce){.eirij .egg.tiny{animation:none}}

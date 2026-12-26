@@ -118,7 +118,7 @@
     }
     function rondjeKaart(p) {
       var o = rondje(p), n = o.done.filter(Boolean).length, vk = !o.next || o.next === 'puzzel' ? 'reken' : o.next;
-      return '<section class="vandaag vk rondje" data-vk="' + vk + '"><h2>' + (o.next ? 'Mijn schoolrondje' : 'Schoolrondje klaar!') + '</h2><ol>' + o.l.map(function (m, i) { return '<li class="' + (o.done[i] ? 'ok' : m === o.next ? 'nu' : '') + '"><span>' + (o.done[i] ? icon('check') : i + 1) + '</span>' + esc(NM[m]) + '</li>'; }).join('') + '</ol>' + (o.next ? '<button class="btn big wit" data-a="s-ct" data-do="rondje">' + icon('play') + ' ' + (n ? 'Verder met ' + esc(NM[o.next].toLowerCase()) : 'Start') + '</button><p>' + (n ? 'Nog ' + (4 - n) + ' te gaan.' : 'Vier dingen achter elkaar, ongeveer ' + (klein() ? 15 : 25) + ' minuten.') + ' Aan het eind krijg je je eieren.</p>' : '<p>Goed gewerkt. Morgen staat er een nieuw rondje klaar.</p>') + '</section>';
+      return '<section class="vandaag vk rondje" data-vk="' + vk + '"><h2>' + (o.next ? 'Mijn schoolrondje' : 'Schoolrondje klaar!') + '</h2><ol>' + o.l.map(function (m, i) { return '<li class="' + (o.done[i] ? 'ok' : m === o.next ? 'nu' : '') + '"><span>' + (o.done[i] ? icon('check') : i + 1) + '</span><b>' + esc(NM[m]) + '</b>' + (c.eggHtml ? c.eggHtml(p.eggGroup, 'tiny' + (o.done[i] ? ' op' : '')) : '') + '</li>'; }).join('') + '</ol>' + (o.next ? '<button class="btn big wit" data-a="s-ct" data-do="rondje">' + icon('play') + ' ' + (n ? 'Verder met ' + esc(NM[o.next].toLowerCase()) : 'Start') + '</button><p>' + (n ? 'Nog ' + (4 - n) + ' te gaan.' : 'Vier dingen achter elkaar, ongeveer ' + (klein() ? 15 : 25) + ' minuten.') + ' Na elk stukje een ei, en aan het eind een gouden ei met een nieuw vriendje!</p>' : '<p>Goed gewerkt. Morgen staat er een nieuw rondje klaar. Zin in meer? Elk ander stukje in School geeft ook een ei.</p>') + (p.eggs ? '<button class="btn eiopen" data-a="openei" data-verder="Terug naar School">' + icon('egg') + ' ' + (p.eggs === 1 ? 'Je hebt nog 1 ei. Open het!' : 'Je hebt nog ' + p.eggs + ' eieren. Open ze!') + '</button>' : '') + '</section>';
     }
     function label(m) { return m === 'reken' ? 'Slim rekenen: 8 sommen' : m === 'woord' ? 'Woorden: nieuw en herhalen' : m === 'werkw' ? 'Werkwoorden: 9 zinnen' : m === 'lezen' ? 'Slim lezen: 1 tekst' : m === 'teken' ? 'Leestekens: 8 zinnen' : 'Zinnendictee: 10 woorden'; }
 
@@ -137,17 +137,18 @@
     function note(ok, h, t) { return '<div class="card note ' + (ok ? 'good' : 'oops') + '">' + icon(ok ? 'check' : 'eye') + '<div><b>' + h + '</b>' + (t ? '<p>' + t + '</p>' : '') + '</div></div>'; }
     function nextBtn(t) { return '<button class="btn big" data-a="s-ct" data-do="verder">' + (t || 'Verder') + '</button>'; }
     function endCard(p, r, extra) {
-      var plan = p.planRun && p.planRun.d === H.day(), o = rondje(p), sp = c.zf ? c.zf.banked(p) : 0, km = r.wereld ? 'puzzel' : r.m, inR = !plan && o.l.indexOf(km) >= 0, af = inR && r.klaar;
+      var plan = p.planRun && p.planRun.d === H.day(), o = rondje(p), km = r.wereld ? 'puzzel' : r.m, inR = !plan && o.l.indexOf(km) >= 0, af = inR && r.klaar;
       return '<section class="card center"><p class="eyebrow">' + esc(af ? 'Schoolrondje' : r.title) + '</p><h1>' + (af ? 'Je schoolrondje is klaar!' : 'Klaar!') + '</h1><p class="big-score">' + r.ok + ' van de ' + r.n + ' in één keer goed</p>' + (r.nieuw ? '<p><b>Het gaat zo goed dat er nieuwe dingen voor je klaarstaan!</b></p>' : '') + (extra || '') +
-        '<p class="small">' + (r.eggs ? 'Je kreeg ' + r.eggs + (r.eggs === 1 ? ' ei.' : ' eieren.') : sp ? 'Gespaard: ' + sp + (sp === 1 ? ' ei. Je krijgt het' : ' eieren. Je krijgt ze') + ' als je ' + (plan ? 'dagplan' : 'schoolrondje') + ' klaar is.' : '') + '</p><div class="actions col">' +
-        (plan ? '<button class="btn big" data-a="nav" data-p="home">Verder met mijn plan</button>' : inR && o.next ? '<button class="btn big" data-a="s-ct" data-do="rondje">Verder: ' + esc(NM[o.next].toLowerCase()) + '</button>' : af && p.eggs ? '<button class="btn big" data-a="nav" data-p="eieren">' + icon('egg') + ' Maak je eieren open</button>' : '<button class="btn big" data-a="s-ct" data-do="start" data-m="' + km + '">Nog een keer</button>') + '<button class="btn ghost" data-a="s-ct" data-do="dicht">Naar School</button></div></section>';
+        (c.zf ? c.zf.eiBlok(p, r.ei) : '') + '<div class="actions col">' +
+        (plan ? '<button class="btn big" data-a="nav" data-p="home">Verder met mijn plan</button>' : knop(p, r.ei, inR && o.next ? 'Verder: ' + esc(NM[o.next].toLowerCase()) : 'Nog een keer', inR && o.next ? 'data-a="s-ct" data-do="rondje"' : 'data-a="s-ct" data-do="start" data-m="' + km + '"')) + '<button class="btn ghost" data-a="s-ct" data-do="dicht">Naar School</button></div></section>';
     }
+    function knop(p, e, t, a) { return c.zf ? c.zf.eiKnop(p, e, t, a) : '<button class="btn big" ' + a + '>' + t + '</button>'; }
     function begin(m, list, title) { S.on = m; S.run = { m: m, list: list, i: 0, ok: 0, n: 0, title: title, done: false, wrong: [] }; if (c.zf) c.zf.begin('cito', title); }
     function count(p, g, ok) { var r = S.run; r.n++; if (ok) r.ok++; g.n++; if (ok) g.ok++; if (c.zf) c.zf.answered(ok); }
     function finish(p, g) {
       var r = S.run, km = r.wereld ? 'puzzel' : r.m; r.done = true; g.last[km] = H.day(); var rec = c.zf ? c.zf.end() : null, raden = rec && rec.flags && rec.flags.indexOf('raden') >= 0;
       if (raden) delete g.last[km];
-      r.eggs = raden ? 0 : 2; if (c.zf) { r.eggs = c.zf.eggs(p, r.eggs, 'school'); if (!raden && !rondje(p).next && !c.zf.doneToday(p, 'schoolrondje')) { r.klaar = true; r.eggs += c.zf.schoolKlaar(p); } } else p.eggs = (p.eggs | 0) + r.eggs; p.stars = (p.stars | 0) + 2; c.save(); if (!raden && !r.meting && r.n >= 3) { var w = NV.volg(p, r.m, r.ok / r.n); if (w) { r.nieuw = w.naar > w.van; c.save(); } } c.speak(r.ok === r.n ? 'Alles goed! Knap gedaan.' : 'Klaar. Goed gewerkt.');
+      if (c.zf) { r.ei = c.zf.ei(p, km, 1, raden); if (!raden && !rondje(p).next && !c.zf.doneToday(p, 'schoolrondje')) { r.klaar = true; c.zf.schoolKlaar(p, r.ei); } } else p.eggs = (p.eggs | 0) + 1; p.stars = (p.stars | 0) + 2; c.save(); if (!raden && !r.meting && r.n >= 3) { var w = NV.volg(p, r.m, r.ok / r.n); if (w) { r.nieuw = w.naar > w.van; c.save(); } } c.speak(r.ok === r.n ? 'Alles goed! Knap gedaan.' : 'Klaar. Goed gewerkt.');
     }
 
     /* ---------- slim lezen ---------- */
@@ -300,7 +301,7 @@
       switch (d.do) {
         case 'open': S.on = d.m; S.run = null; break;
         case 'ouders': S.on = 'ouders'; S.run = null; break;
-        case 'rondje': { var rn = rondje(p).next; if (!rn) return; start(p, G(p, rn), rn); } break;
+        case 'rondje': { var rn = rondje(p).next; if (!rn) return; if (c.go) c.go('school'); start(p, G(p, rn), rn); } break;
         case 'vandaag': if (c.go) c.go('school'); { var tm = today(p); start(p, G(p, tm), tm); } break;
         case 'start': start(p, g, d.m); break;
         case 'tekst': startLees(p, g, TXT.filter(function (t) { return t.id === d.id; })[0]); break;

@@ -49,7 +49,7 @@
     function zeg(f) { var r = X.S.run; if (r && r.m === 'check' && !r.done) c.speak(r.x.zeg + (f && r.x.lees ? ' ' + r.x.o.join('. Of: ') : ''), { force: true }); }
     function view(p) {
       var r = X.S.run;
-      if (r.done) return '<section class="card center"><h1>Klaar, goed gewerkt!</h1><p>Nu weten we wat bij jou past. Vanaf nu krijg je oefeningen die niet te makkelijk en niet te moeilijk zijn.</p><p class="small">' + (r.eggs ? 'Je kreeg ' + r.eggs + ' eieren.' : 'Je hebt 2 eieren gespaard. Je krijgt ze als je schoolrondje klaar is.') + '</p><div class="actions col"><button class="btn big" data-a="s-ct" data-do="dicht">Naar School</button></div></section>';
+      if (r.done) return '<section class="card center"><h1>Klaar, goed gewerkt!</h1><p>Nu weten we wat bij jou past. Vanaf nu krijg je oefeningen die niet te makkelijk en niet te moeilijk zijn.</p>' + (c.zf ? c.zf.eiBlok(p, r.ei) + '<div class="actions col">' + c.zf.eiKnop(p, r.ei, 'Naar School', 'data-a="s-ct" data-do="dicht"') + '</div>' : '') + '</section>';
       var x = r.x, b;
       if (x.soort === 'typ') b = '<button class="sp-hear" data-a="s-ct" data-do="nzeg" aria-label="Luister nog eens">' + icon('sound') + '<span>Luister</span></button><p class="ctdz">' + esc(x.voor) + '<span class="ctgat">. . . . .</span>' + esc(x.na) + '</p><input id="nivin" class="sp-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Typ het woord" value="' + esc(r.txt) + '">';
       else if (x.soort === 'num') b = '<div class="rinv"><span class="rvak" aria-live="polite">' + (r.txt ? esc(r.txt) : '&nbsp;') + '</span>' + (x.een ? '<span class="reen">' + esc(x.een) + '</span>' : '') + '</div><div class="rpad">' + ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'wis'].map(function (k) { return '<button data-a="s-ct" data-do="nt" data-v="' + k + '"' + (k === 'wis' ? ' class="wis"' : '') + '>' + k + '</button>'; }).join('') + '</div>';
@@ -59,7 +59,7 @@
     function nrm(s) { return String(s || '').trim().replace(/[‘’`´]/g, '\'').toLowerCase(); }
     function antwoord(p, ok) {
       var r = X.S.run, x = r.x; r.rij[x.dom].push([x.g, ok]); r.n++; if (ok) r.ok++; if (c.zf) c.zf.answered(ok); r.i++; c.stopSpeak();
-      if (r.i >= r.vol.length) { r.done = true; DOM.forEach(function (d) { N.zet(p, d, advies(p.groep, r.rij[d])); }); p.niv.auto = true; p.niv.d = H.day(); if (c.zf) { c.zf.end({ flags: [] }); r.eggs = c.zf.eggs(p, 2, 'school'); } c.save(); c.speak('Klaar! Goed gewerkt.'); } else volgende(p);
+      if (r.i >= r.vol.length) { r.done = true; DOM.forEach(function (d) { N.zet(p, d, advies(p.groep, r.rij[d])); }); p.niv.auto = true; p.niv.d = H.day(); if (c.zf) { c.zf.end({ flags: [] }); r.ei = c.zf.ei(p, 'startcheck', 1); } c.save(); c.speak('Klaar! Goed gewerkt.'); } else volgende(p);
       c.render(); window.scrollTo(0, 0); var e = document.getElementById('nivin'); if (e) e.focus();
     }
     function toets(k) { var r = X.S.run, t = r.txt; if (k === 'wis') t = t.slice(0, -1); else if (k === ',') { if (t && t.indexOf(',') < 0) t += ','; } else if (t.replace(',', '').length < 7) t = (t === '0' ? '' : t) + k; r.txt = t; var el = document.querySelector('.nivq .rvak'); if (el) el.innerHTML = t ? esc(t) : '&nbsp;'; }

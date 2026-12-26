@@ -38,18 +38,42 @@
 
     /* ---------- beloningen met een dagplafond ---------- */
     /* Eieren pas aan het eind: zolang het dagplan van vandaag niet klaar is, worden ze gespaard. */
-    function banked(p) { return p && p.eggBank && p.eggBank.d === day() ? p.eggBank.n | 0 : 0; }
+    function banked(p) { return p && p.eggBank ? p.eggBank.n | 0 : 0; } /* blijft staan tot het betaald is, ook als het dagplan die dag niet afkwam */
     function eggs(p, n, why) {
-      if (n > 0 && !doneToday(p, 'dagplan') && !(why === 'school' && doneToday(p, 'schoolrondje'))) {
-        if (!p.eggBank || p.eggBank.d !== day()) p.eggBank = { d: day(), n: 0 };
-        p.eggBank.n += n;
+      if (n > 0 && !doneToday(p, 'dagplan')) {
+        p.eggBank = { d: day(), n: banked(p) + n };
         if (why !== 'school') c.toast('Je ' + (n === 1 ? 'ei' : 'eieren') + ' krijg je aan het eind van je dagplan. Gespaard: ' + p.eggBank.n + '.');
         return 0;
       }
       return payEggs(p, n);
     }
-    /* het schoolrondje staat los van het dagplan: klaar is klaar, en dan komen de gespaarde eieren */
-    function schoolKlaar(p) { if (doneToday(p, 'schoolrondje')) return 0; addLog(p, { kind: 'schoolrondje', flags: [] }); var b = banked(p); p.eggBank = { d: day(), n: 0 }; return payEggs(p, b + 1); }
+    /* ---------- eieren in School: na elk stukje meteen een ei, elk stukje één keer per dag. Alleen tijdens het dagplan wachten ze tot het eind. ---------- */
+    function ei(p, key, n, raden) {
+      var s = p.school && typeof p.school === 'object' ? p.school : (p.school = {}), e = { n: 0, goud: 0, oud: 0 };
+      if (raden) { e.raden = true; return e; }
+      if (!s.ei || s.ei.d !== day() || !Array.isArray(s.ei.k)) s.ei = { d: day(), k: [] };
+      if (s.ei.k.indexOf(key) >= 0) { e.dub = true; return e; }
+      s.ei.k.push(key);
+      if (p.planRun && p.planRun.d === day() && !doneToday(p, 'dagplan')) { eggs(p, n || 1, 'school'); e.spaar = true; return e; }
+      if (p.eggBank && p.eggBank.d !== day() && banked(p)) { e.oud = banked(p); p.eggs = (p.eggs | 0) + e.oud; p.eggBank = { d: day(), n: 0 }; }
+      e.n = payEggs(p, n || 1); if (!e.n) e.vol = true; return e;
+    }
+    /* rondje klaar: een gouden ei, daar zit altijd een nieuw vriendje in */
+    function schoolKlaar(p, e) { if (doneToday(p, 'schoolrondje')) return; addLog(p, { kind: 'schoolrondje', flags: [] }); p.school.goud = (p.school.goud | 0) + 1; p.eggs = (p.eggs | 0) + 1; e.goud = 1; }
+    function eiBlok(p, e) {
+      if (!e) return ''; var k = e.n + e.goud + e.oud, i, h = '';
+      if (e.raden) return '<p class="small">Je ging heel snel en had veel fout. Daarom is er nu geen ei. Neem de tijd, dan lukt het wel.</p>';
+      if (e.spaar) return '<p class="small">Je ei is gespaard. Je krijgt het als je dagplan klaar is.</p>';
+      if (e.vol && !k) return '<p class="small">Je hebt vandaag al heel veel eieren verdiend. Morgen weer!</p>';
+      if (!k) return '<p class="small">Voor dit stukje kreeg je vandaag al een ei. Kies iets anders voor een nieuw ei.</p>';
+      for (i = 0; i < Math.min(k, 6); i++) h += c.eggHtml(p.eggGroup, i < e.goud ? 'tiny goud' : 'tiny');
+      return '<div class="eirij">' + h + '</div><p><b>' + (e.goud ? 'Een gouden ei! Daar zit altijd een nieuw vriendje in.' : e.n > 1 ? 'Je krijgt ' + e.n + ' eieren!' : 'Je krijgt een ei!') + '</b></p>' + (e.oud ? '<p class="small">Er ' + (e.oud === 1 ? 'lag nog 1 ei' : 'lagen nog ' + e.oud + ' eieren') + ' van een andere dag voor je klaar.</p>' : '');
+    }
+    /* knoppen: eerst het ei openen, daarna in één tik door */
+    function eiKnop(p, e, verder, attr) {
+      var open = e && e.n + e.goud + e.oud && p.eggs, v = '<button class="btn ' + (open ? 'ghost' : 'big') + '" ' + attr + '>' + verder + '</button>';
+      return open ? '<button class="btn big" data-a="openei" data-verder="' + verder + '" data-rondje="' + (attr.indexOf('rondje') >= 0 ? 1 : '') + '">' + icon('egg') + ' Open je ' + (e.goud ? 'gouden ei' : p.eggs > 1 ? 'eieren' : 'ei') + '</button>' + v : v;
+    }
     function payEggs(p, n) {
       if (!p.eggDay || p.eggDay.d !== day()) p.eggDay = { d: day(), n: 0 };
       var g = Math.max(0, Math.min(n, EGG_CAP - p.eggDay.n));
@@ -394,7 +418,7 @@
 
     return {
       begin: begin, end: end, mark: mark, answered: answered, current: current, addLog: addLog,
-      eggs: eggs, schoolKlaar: schoolKlaar, banked: banked, doneToday: doneToday, readCheck: readCheck, guessing: guessing,
+      eggs: eggs, ei: ei, eiBlok: eiBlok, eiKnop: eiKnop, schoolKlaar: schoolKlaar, banked: banked, doneToday: doneToday, readCheck: readCheck, guessing: guessing,
       wisOpnames: function (p) { (p.act || []).forEach(function (x) { if (x.rec) delRec(x.rec).catch(function () { }); }); },
       needsPin: needsPin, askPin: askPin, locked: locked, pinOn: pinOn,
       zelfView: zelfView, plan: plan, parentPanel: parentPanel, hydrateAudio: hydrateAudio, settingsRow: settingsRow,

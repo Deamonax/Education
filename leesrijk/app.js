@@ -155,10 +155,10 @@
   var tick = null;
   /* School: leren voor een toets op school (school.js) */
   /* Alleen oefenen: tijd, raden, te snel, eierplafond, ouderslot, opnames (zelf.js) */
-  var ZF = window.LR_ZELF ? window.LR_ZELF({ P: P, save: save, render: function () { render(); }, esc: esc, icon: icon, toast: toast, modal: modal, closeModal: closeModal, speak: speak, stopSpeak: stopSpeak, sylHtml: sylHtml, words: function (t) { return E.words(t); }, todayTexts: function (p) { return todayTexts(p); }, vind: vind, syncCode: function (p) { return SY ? SY.code(p) : ''; } }) : null;
+  var ZF = window.LR_ZELF ? window.LR_ZELF({ P: P, save: save, render: function () { render(); }, esc: esc, icon: icon, eggHtml: eggHtml, toast: toast, modal: modal, closeModal: closeModal, speak: speak, stopSpeak: stopSpeak, sylHtml: sylHtml, words: function (t) { return E.words(t); }, todayTexts: function (p) { return todayTexts(p); }, vind: vind, syncCode: function (p) { return SY ? SY.code(p) : ''; } }) : null;
   /* Spelling volgens Staal (spelling.js) */
   var SP = window.LR_SPELLING_UI ? window.LR_SPELLING_UI({ zf: ZF, P: P, save: save, render: function () { render(); }, esc: esc, icon: icon, speak: speak, stopSpeak: stopSpeak, toast: toast }) : null;
-  var SC = window.LR_SCHOOL_UI ? window.LR_SCHOOL_UI({ gids: function (p, k) { var o = (p.pets || []).filter(function (x, i, a) { return V.pets[x] && a.indexOf(x) === i; }); return o.length ? V.pets[o[(k * 5 + 1) % o.length]].image : ''; }, zf: ZF, go: function (x) { page = x; }, spellingCard: function (p) { return SP ? SP.card(p) : ''; }, P: P, save: save, render: function () { render(); }, esc: esc, icon: icon, speak: speak, stopSpeak: stopSpeak, toast: toast }) : null;
+  var SC = window.LR_SCHOOL_UI ? window.LR_SCHOOL_UI({ gids: function (p, k) { var o = (p.pets || []).filter(function (x, i, a) { return V.pets[x] && a.indexOf(x) === i; }); return o.length ? V.pets[o[(k * 5 + 1) % o.length]].image : ''; }, zf: ZF, eggHtml: eggHtml, go: function (x) { page = x; }, spellingCard: function (p) { return SP ? SP.card(p) : ''; }, P: P, save: save, render: function () { render(); }, esc: esc, icon: icon, speak: speak, stopSpeak: stopSpeak, toast: toast }) : null;
 
   function render() {
     applyLook();
@@ -568,10 +568,18 @@
     return pool[Math.floor(r() * pool.length)];
   }
   function addPet(p, pet) { var isNew = p.pets.indexOf(pet.id) < 0; if (isNew) p.pets.push(pet.id); p.inv[pet.id] = (p.inv[pet.id] || 0) + 1; if (p.fav === null) p.fav = pet.id; return isNew; }
+  /* gouden ei: altijd een vriendje dat je nog niet hebt, eerst uit je eigen wereld */
+  function goudPet(p, g, r) {
+    var mis = function (l) { return l.filter(function (x) { return p.pets.indexOf(x.id) < 0; }); }, l = mis(V.pets.filter(function (x) { return x.group === g; })); if (!l.length) l = mis(V.pets); if (!l.length) return rollPet(p, g, r);
+    var gew = l.filter(function (x) { return x.rarity !== 'secret'; }); if (gew.length && (r || Math.random)() > .1) l = gew;
+    return l[Math.floor((r || Math.random)() * l.length)];
+  }
+  var eiVerder = null; /* waar je na het openen verdergaat: { t: tekst, r: rondje? } */
+  function verderKnop(big) { var v = hatch.verder; return v ? '<button class="btn ' + (big ? 'big' : 'ghost') + '" ' + (v.r ? 'data-a="s-ct" data-do="rondje"' : 'data-a="nav" data-p="school"') + '>' + esc(v.t) + '</button>' : ''; }
   function openEgg() {
     var p = P(); if (!p.eggs || (hatch && !hatch.revealed)) return;
-    var g = p.eggGroup, pet = rollPet(p, g); p.eggs--; var isNew = addPet(p, pet); save();
-    hatch = { pet: pet, isNew: isNew, stage: 0, revealed: false, group: g };
+    var goud = p.school && p.school.goud > 0, g = p.eggGroup, pet = goud ? goudPet(p, g) : rollPet(p, g), t = hatch && hatch.verder; p.eggs--; if (goud) p.school.goud--; var isNew = addPet(p, pet); save();
+    hatch = { pet: pet, isNew: isNew, stage: 0, revealed: false, group: g, goud: goud, verder: t || eiVerder };
     render(); speak('Ssst. Wie zit er in jouw ei?');
     later(function () { hatch.stage = 1; render(); }, 900);
     later(function () { hatch.stage = 2; render(); }, 1800);
@@ -580,7 +588,7 @@
   function eierenView(p) {
     if (hatch && !hatch.revealed) {
       var msg = ['Er beweegt iets...', 'Het ei kraakt!', 'Bijna...'][hatch.stage];
-      return '<section class="card hatchbox"><h1>' + msg + '</h1>' + eggHtml(hatch.group, 'big wobble s' + hatch.stage) + '<div class="hsteps">' + [0, 1, 2].map(function (i) { return '<i class="' + (i <= hatch.stage ? 'lit' : '') + '"></i>'; }).join('') + '</div></section>';
+      return '<section class="card hatchbox"><h1>' + msg + '</h1>' + eggHtml(hatch.group, 'big wobble s' + hatch.stage + (hatch.goud ? ' goud' : '')) + '<div class="hsteps">' + [0, 1, 2].map(function (i) { return '<i class="' + (i <= hatch.stage ? 'lit' : '') + '"></i>'; }).join('') + '</div></section>';
     }
     if (hatch && hatch.revealed) {
       var x = hatch.pet, G = V.groups[x.group], n = groupCount(p, x.group);
@@ -588,10 +596,10 @@
         '<div class="petframe">' + petImg(x.id) + '<span class="badge ' + (hatch.isNew ? 'new' : 'dup') + '">' + (hatch.isNew ? 'NIEUW' : 'DUBBEL · ' + p.inv[x.id] + '×') + '</span></div><p class="tagline">' + esc(x.tag) + '</p>' +
         '<div class="gprog"><b>' + esc(G.name) + '</b><span>' + n + ' van de 10</span><div class="bar"><i style="width:' + n * 10 + '%"></i></div></div>' +
         (n === 10 && hatch.isNew ? '<p class="fbline good">' + icon('check') + ' Groep compleet! Kies in je vriendjesboek een nieuwe wereld voor je eieren.</p>' : '') +
-        '<div class="actions col">' + (p.eggs ? '<button class="btn big" data-a="nextegg">' + icon('egg') + ' Volgend ei (' + p.eggs + ' over)</button>' : '<button class="btn big" data-a="nav" data-p="vriendjes">' + icon('book') + ' Naar mijn vriendjesboek</button>') +
+        '<div class="actions col">' + (p.eggs ? '<button class="btn big" data-a="nextegg">' + icon('egg') + ' Volgend ei (' + p.eggs + ' over)</button>' + verderKnop() : verderKnop(true) + '<button class="btn ' + (hatch.verder ? 'ghost' : 'big') + '" data-a="nav" data-p="vriendjes">' + icon('book') + ' Naar mijn vriendjesboek</button>') +
         (p.fav !== x.id ? '<button class="btn ghost" data-a="fav" data-id="' + x.id + '">' + icon('heart') + ' Maak ' + esc(x.name) + ' mijn maatje</button>' : '') + '</div></section>';
     }
-    if (!p.eggs) return '<section class="card center"><h1>Geen eieren meer</h1><p>Na elke oefening van vandaag krijg je 4 nieuwe eieren.</p><div class="actions col"><button class="btn" data-a="start">' + icon('play') + ' Start de oefening</button><button class="btn ghost" data-a="nav" data-p="vriendjes">Naar mijn vriendjesboek</button></div></section>';
+    if (!p.eggs) return '<section class="card center"><h1>Geen eieren meer</h1><p>Je krijgt een ei na elk stukje in School, en eieren als je dagplan klaar is.</p><div class="actions col"><button class="btn" data-a="start">' + icon('play') + ' Start de oefening</button><button class="btn ghost" data-a="nav" data-p="vriendjes">Naar mijn vriendjesboek</button></div></section>';
     var G2 = V.groups[p.eggGroup];
     return '<section class="card center"><p class="eyebrow">' + esc(G2.name) + '</p><h1>Je hebt ' + p.eggs + (p.eggs === 1 ? ' ei' : ' eieren') + '!</h1><p>Tik op een ei om het open te maken.</p><div class="eggs">' +
       Array.from({ length: Math.min(p.eggs, 8) }, function (_, i) { return '<button class="eggbtn" data-a="openegg" aria-label="Maak ei ' + (i + 1) + ' open">' + eggHtml(p.eggGroup, 'idle d' + (i % 4)) + '</button>'; }).join('') + '</div>' +
@@ -609,7 +617,7 @@
         }).join('') + '</div></section>';
     }).join('');
     return '<section class="card"><p class="eyebrow">Mijn verzameling</p><h1>Vriendjesboek</h1><div class="row3"><div class="stat"><b>' + found + '</b><span>van de ' + V.pets.length + '</span></div><div class="stat"><b>' + done + '</b><span>groepen compleet</span></div><div class="stat"><b>' + secrets + '</b><span>geheim</span></div></div>' +
-      (p.eggs ? '<button class="btn" data-a="nav" data-p="eieren">' + icon('egg') + ' ' + p.eggs + (p.eggs === 1 ? ' ei' : ' eieren') + ' openmaken</button>' : '<p class="small">Na elke oefening krijg je 4 eieren.</p>') + '</section>' + pickG + book;
+      (p.eggs ? '<button class="btn" data-a="nav" data-p="eieren">' + icon('egg') + ' ' + p.eggs + (p.eggs === 1 ? ' ei' : ' eieren') + ' openmaken</button>' : '<p class="small">Je krijgt een ei na elk stukje in School, en eieren als je dagplan klaar is.</p>') + '</section>' + pickG + book;
   }
   function petModal(id) {
     var p = P(), x = V.pets[id], G = V.groups[x.group], c = p.inv[id] || 1;
@@ -859,9 +867,10 @@
     if (ZF && ZF.needsPin(a, b)) { ZF.askPin(b); return; }
     if (ZF && a.slice(0, 2) === 'z-' && ZF.act(a, b)) return;
     switch (a) {
-      case 'nav': closeModal(); /* zelf ergens anders heen? dan loopt het dagplan niet meer door */ if (p && p.planRun && !b.dataset.plan && b.dataset.p !== 'home') { p.planRun = null; save(); } if (b.dataset.p !== 'eieren' || (hatch && hatch.revealed)) hatch = null; if (b.dataset.p === 'samen') samen = null; if (b.dataset.p === 'toets') toets = null; if (b.dataset.p === 'bieb') bieb = null; if (b.dataset.p === 'school' && SC) SC.reset(); if (b.dataset.p === 'spelling' && SP) SP.reset(); if (b.dataset.p === 'zelf' && ZF) ZF.reset(); go(b.dataset.p); break;
+      case 'nav': closeModal(); eiVerder = null; /* zelf ergens anders heen? dan loopt het dagplan niet meer door */ if (p && p.planRun && !b.dataset.plan && b.dataset.p !== 'home') { p.planRun = null; save(); } if (b.dataset.p !== 'eieren' || (hatch && hatch.revealed)) hatch = null; if (b.dataset.p === 'samen') samen = null; if (b.dataset.p === 'toets') toets = null; if (b.dataset.p === 'bieb') bieb = null; if (b.dataset.p === 'school' && SC) SC.reset(); if (b.dataset.p === 'spelling' && SP) SP.reset(); if (b.dataset.p === 'zelf' && ZF) ZF.reset(); go(b.dataset.p); break;
       case 'close': closeModal(); break;
       case 'openegg': openEgg(); break;
+      case 'openei': hatch = null; eiVerder = { t: b.dataset.rondje ? b.dataset.verder : 'Verder in School', r: !!b.dataset.rondje }; page = 'eieren'; openEgg(); window.scrollTo(0, 0); break;
       case 'qpick': { var qs = page === 'samen' ? samen : bieb; if (!qs || !qs.qa) return; var qi = +b.dataset.q, oi = +b.dataset.o; if (qs.qa.ans[qi] !== undefined) return; qs.qa.ans[qi] = oi; p.begrip.n++; if (oi === 0) p.begrip.ok++; save(); render(); speak(oi === 0 ? 'Goed!' : 'Het goede antwoord is: ' + qs.q[qi][1][0]); break; }
       case 'sayq': { var qs2 = page === 'samen' ? samen : bieb, q = qs2.q[+b.dataset.q]; speak(q[0] + ' ... ' + qs2.qa.order[+b.dataset.q].map(function (o) { return q[1][o]; }).join('. Of: '), { force: true }); break; }
       case 'checkstart': { var lt = (p.tests || []).slice(-1)[0], lc = (p.checks || []).slice(-1)[0], nowT = Date.now(); if ((lt && nowT - Date.parse(lt.date) < 30 * 60000) || (lc && nowT - Date.parse(lc.date) < 20 * 3600000)) { toast('Je hebt net al getest. Doe de niveaucheck liever morgen, uitgerust. Dan meet hij beter.'); speak('Doe de niveaucheck liever morgen.'); break; } startCheck(); break; }
@@ -870,7 +879,7 @@
       case 'cnext': nextCheck(); break;
       case 'setweek': p.week = +b.dataset.n; sess = null; save(); toast('Week ' + p.week + ' gekozen.'); render(); break;
       case 'checkquit': if (chk && chk.i > 0 && chk.phase !== 'done' && !confirm('Stoppen met de niveaucheck? Wat je al deed, telt mee.')) return; chk = null; go('home'); break;
-      case 'nextegg': hatch = null; openEgg(); break;
+      case 'nextegg': if (hatch) eiVerder = hatch.verder; hatch = null; openEgg(); break;
       case 'fav': p.fav = +b.dataset.id; save(); closeModal(); toast(V.pets[p.fav].name + ' is nu je maatje!'); render(); break;
       case 'pet': petModal(+b.dataset.id); break;
       case 'trade': trade(+b.dataset.id); break;
