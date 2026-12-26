@@ -155,6 +155,7 @@
   var tick = null;
   /* School: leren voor een toets op school (school.js) */
   /* Alleen oefenen: tijd, raden, te snel, eierplafond, ouderslot, opnames (zelf.js) */
+  var FB = window.LR_FEEDBACK ? window.LR_FEEDBACK({ P: P, esc: esc, icon: icon, toast: toast, modal: modal }) : null;
   var ZF = window.LR_ZELF ? window.LR_ZELF({ P: P, save: save, render: function () { render(); }, esc: esc, icon: icon, eggHtml: eggHtml, toast: toast, modal: modal, closeModal: closeModal, speak: speak, stopSpeak: stopSpeak, sylHtml: sylHtml, words: function (t) { return E.words(t); }, todayTexts: function (p) { return todayTexts(p); }, vind: vind, syncCode: function (p) { return SY ? SY.code(p) : ''; } }) : null;
   /* Spelling volgens Staal (spelling.js) */
   var SP = window.LR_SPELLING_UI ? window.LR_SPELLING_UI({ zf: ZF, P: P, save: save, render: function () { render(); }, esc: esc, icon: icon, speak: speak, stopSpeak: stopSpeak, toast: toast }) : null;
@@ -810,6 +811,7 @@
     if (reads.length && reads[reads.length - 1].wpm.length >= 2) advice.push('Herhaald lezen werkt: bij de laatste tekst ging het van ' + reads[reads.length - 1].wpm[0] + ' naar ' + reads[reads.length - 1].wpm.slice(-1)[0] + ' woorden per minuut. Prijs vooral de inzet en het precies lezen.');
     if (!advice.length) advice.push('Blijf elke dag oefenen. Gaat een week goed (80% of meer), dan stelt de app voor om naar de volgende week te gaan.');
     if (ZF) afterFns.push(function () { ZF.hydrateAudio(); });
+    if (FB) afterFns.push(FB.tel);
     return (ZF ? (ZF.pinOn(p) ? '<div class="actions no-print"><button class="btn ghost" data-a="z-lock">' + icon('gear') + ' Weer op slot</button></div>' : '') + ZF.parentPanel(p) : '') + '<section class="card"><p class="eyebrow">Rapport voor ouders · ' + new Date().toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' }) + '</p><h1>' + esc(p.name) + ' · week ' + p.week + ' van 12</h1>' +
       '<p>' + p.books.length + ' keer geoefend, waarvan ' + days7.length + ' dagen in de afgelopen week. Laatste 4 weken: ' + d28.length + ' dagen, ongeveer ' + min28 + ' minuten. Groep ' + p.groep + '. Huidige flitstijd: ' + p.flashW.ms + ' ms voor echte woorden, ' + p.flashP.ms + ' ms voor onzinwoorden.</p><div class="actions no-print"><button class="btn" data-a="nav" data-p="toets">' + icon('timer') + ' Leestoets doen</button><button class="btn ghost" data-a="print">Print</button><button class="btn ghost" data-a="nav" data-p="instellingen">' + icon('gear') + ' Instellingen</button></div></section>' +
       niveauHtml(p) + '<section class="card"><h2>Leestoets per week</h2>' + (tests.length ? lineChart([{ name: 'Echte woorden per minuut', pts: tests.map(function (t) { return [t.date.slice(0, 10), t.real]; }), color: '#2b7a78' }, { name: 'Onzinwoorden per minuut', pts: tests.map(function (t) { return [t.date.slice(0, 10), t.pseudo]; }), color: '#c0582a' }], {}) + '<table class="tbl"><tr><th>Datum</th><th>Kaart</th><th>Echt</th><th>Fout</th><th>Onzin</th><th>Fout</th></tr>' + tests.slice(-8).reverse().map(function (t) { return '<tr><td>' + new Date(t.date).toLocaleDateString('nl-NL') + '</td><td>' + t.form + '</td><td>' + t.real + '</td><td>' + t.realErr + '</td><td>' + t.pseudo + '</td><td>' + t.pseudoErr + '</td></tr>'; }).join('') + '</table>' : '<p>Nog geen leestoets gedaan. Doe hem één keer per week, op een vaste dag.</p>') + '</section>' +
@@ -818,7 +820,7 @@
       '<section class="card"><h2>Woorden die terugkomen</h2>' + (rev.length ? '<p class="small">Deze woorden gingen fout. Ze komen terug na 1, 3, 7 en 21 dagen tot ze vast zitten.</p><div class="chips">' + rev.map(function (w) { return '<span>' + esc(w) + '</span>'; }).join('') + '</div>' : '<p>Nog geen.</p>') + '</section>' +
       '<section class="card"><h2>Per week</h2>' + (rows ? '<div class="scroll"><table class="tbl"><tr><th>Week</th><th>Keer</th><th>Hakken</th><th>Zoeken</th><th>Lang/kort</th><th>Flitsen</th><th>Dictee</th></tr>' + rows + '</table></div>' : '<p>Nog geen oefeningen.</p>') + '</section>' +
       '<section class="card advice"><h2>Tips</h2><ul>' + advice.map(function (a) { return '<li>' + a + '</li>'; }).join('') + '</ul></section>' +
-      '<p class="small note2">LeesRijk is een oefenprogramma, geen diagnose of behandeling. Het volgt de aanpak van de Leesroute: eerst precies verklanken met regels, dan vlotter lezen door flitsen en herhaald lezen, elke dag kort. Zit uw kind in een vergoede dyslexiebehandeling? Laat de behandelaar weten dat u dit thuis oefent. De echte toets van de groei is de DMT en de Klepel van school.</p>';
+      (FB ? FB.kaart() : '') + '<p class="small note2">LeesRijk is een oefenprogramma, geen diagnose of behandeling. Het volgt de aanpak van de Leesroute: eerst precies verklanken met regels, dan vlotter lezen door flitsen en herhaald lezen, elke dag kort. Zit uw kind in een vergoede dyslexiebehandeling? Laat de behandelaar weten dat u dit thuis oefent. De echte toets van de groei is de DMT en de Klepel van school.</p>';
   }
   /* eenvoudige lijngrafiek in SVG */
   function lineChart(series, o) {
@@ -866,6 +868,7 @@
     var a = b.dataset.a, p = P(), s, i;
     if (ZF && ZF.needsPin(a, b)) { ZF.askPin(b); return; }
     if (ZF && a.slice(0, 2) === 'z-' && ZF.act(a, b)) return;
+    if (FB && a.slice(0, 2) === 'f-' && FB.act(a, b)) return;
     switch (a) {
       case 'nav': closeModal(); eiVerder = null; /* zelf ergens anders heen? dan loopt het dagplan niet meer door */ if (p && p.planRun && !b.dataset.plan && b.dataset.p !== 'home') { p.planRun = null; save(); } if (b.dataset.p !== 'eieren' || (hatch && hatch.revealed)) hatch = null; if (b.dataset.p === 'samen') samen = null; if (b.dataset.p === 'toets') toets = null; if (b.dataset.p === 'bieb') bieb = null; if (b.dataset.p === 'school' && SC) SC.reset(); if (b.dataset.p === 'spelling' && SP) SP.reset(); if (b.dataset.p === 'zelf' && ZF) ZF.reset(); go(b.dataset.p); break;
       case 'close': closeModal(); break;

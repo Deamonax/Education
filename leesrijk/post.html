@@ -1,0 +1,19 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Berichten van ouders</title><link rel="stylesheet" href="styles.css"><link rel="icon" href="data:,">
+<style>main{max-width:720px;margin:0 auto;padding:24px 18px 60px}.ber{border-left:5px solid #dfe6e3}.ber.nieuw{border-left-color:#c0582a}.ber .t{white-space:pre-wrap;overflow-wrap:anywhere;font-size:1.05em}.ber h2{margin:0 0 6px}#s{width:100%;padding:14px;font:inherit;border:1px solid #b9c6c4;border-radius:12px}</style></head><body><main id="m"><p>Laden</p></main>
+<script>
+(function(){'use strict';
+var SK='leesrijk-post',m=document.getElementById('m'),lijst=[],weg=null,S={idee:'Idee',fout:'Iets werkt niet',vraag:'Vraag',compliment:'Compliment'};
+function zet(k){try{k?localStorage.setItem(SK,k):localStorage.removeItem(SK);}catch(e){}}
+var h=location.hash.slice(1),k=h;if(h){zet(h);}else{try{k=localStorage.getItem(SK)||'';}catch(e){}}
+function esc(x){return String(x||'').replace(/[&<>"']/g,function(c){return'&#'+c.charCodeAt(0)+';';});}
+function api(o,id){return fetch('/api/feedback'+(id?'?id='+encodeURIComponent(id):''),Object.assign({headers:{'x-sleutel':k},cache:'no-store'},o||{}));}
+function vraag(t){m.innerHTML='<section class="card"><h1>Berichten van ouders</h1><p>'+t+'</p><label for="s">Sleutel</label><input id="s" type="password" autocomplete="off"><div class="actions"><button class="btn" id="go">Openen</button></div></section>';document.getElementById('go').onclick=function(){k=document.getElementById('s').value.trim();laad();};}
+function laad(){if(!k)return vraag('Open deze pagina met uw eigen link, of vul de sleutel in.');
+ api().then(function(r){if(r.status===403){zet('');k='';vraag('Deze sleutel klopt niet.');return;}if(!r.ok)throw 0;return r.json().then(function(d){zet(k);lijst=d.berichten;toon();});}).catch(function(){m.innerHTML='<section class="card"><h1>Berichten van ouders</h1><p>Laden lukt nu niet. Controleer het internet en probeer het opnieuw.</p><div class="actions"><button class="btn" id="go">Opnieuw laden</button></div></section>';document.getElementById('go').onclick=laad;});}
+function toon(){var n=lijst.filter(function(x){return!x.gelezen;}).length;
+ m.innerHTML='<section class="card"><h1>Berichten van ouders</h1><p>'+(lijst.length?lijst.length+(lijst.length===1?' bericht':' berichten')+', '+n+' nieuw.':'Er zijn nog geen berichten. Zodra een ouder iets stuurt, staat het hier.')+'</p><div class="actions"><button class="btn ghost" data-d="laad">Vernieuwen</button></div></section>'+lijst.map(function(x,i){return'<section class="card ber'+(x.gelezen?'':' nieuw')+'"><h2>'+esc(S[x.soort]||x.soort)+(x.gelezen?'':' (nieuw)')+'</h2><p class="small">'+esc(x.app)+', '+new Date(x.t).toLocaleString('nl-NL',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+'</p><p class="t">'+esc(x.tekst)+'</p>'+(x.contact?'<p><b>Antwoord naar:</b> '+esc(x.contact)+'</p>':'')+'<p class="small">'+esc(x.info)+'</p><div class="actions">'+(x.gelezen?'':'<button class="btn" data-d="lees" data-i="'+i+'">Gelezen</button>')+'<button class="btn ghost" data-d="weg" data-i="'+i+'">'+(weg===x.id?'Echt weghalen?':'Weghalen')+'</button></div></section>';}).join('');}
+m.addEventListener('click',function(e){var b=e.target.closest('[data-d]');if(!b)return;var d=b.dataset.d,x=lijst[+b.dataset.i];if(d==='laad')return laad();
+ if(d==='weg'&&weg!==x.id){weg=x.id;return toon();}
+ b.disabled=true;api({method:d==='weg'?'DELETE':'PUT'},x.id).then(function(r){if(!r.ok)throw 0;if(d==='weg')lijst.splice(lijst.indexOf(x),1);else x.gelezen=1;toon();}).catch(function(){b.disabled=false;b.textContent='Lukt niet, probeer opnieuw';});});
+laad();})();
+</script></body></html>
