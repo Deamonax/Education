@@ -1,0 +1,21 @@
+// All sounds and the little tune are synthesised.
+let ac, out, music, noise, on = false, beat = 0, nextT = 0; const last = {};
+const ok = (k, gap) => { if (!ac || ac.state !== 'running') return false; const t = ac.currentTime; if (t - (last[k] || -9) < gap) return false; last[k] = t; return true; };
+const tone = (f0, f1, len, vol, type = 'sine', at = 0, bus = out) => { const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + len); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g).connect(bus); o.start(t); o.stop(t + len + .02); };
+const hiss = (freq, len, vol, type = 'bandpass', at = 0, bus = out) => { const t = ac.currentTime + at, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; f.type = type; f.frequency.value = freq; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len); s.connect(f).connect(g).connect(bus); s.start(t, Math.random()); s.stop(t + len); };
+const hz = n => 220 * 2 ** (n / 12), BASS = [0, 0, 5, 5, -4, -4, 7, 7], TUNE = [12, 0, 16, 19, 0, 16, 14, 12, 17, 0, 21, 24, 0, 21, 19, 17, 8, 0, 12, 15, 0, 20, 19, 15, 19, 0, 23, 26, 24, 23, 19, 14];
+let run = 0;
+export const sound = {
+  start(m) { try { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); const c = ac.createDynamicsCompressor(); out = ac.createGain(); music = ac.createGain(); music.gain.value = .5; music.connect(out); out.connect(c).connect(ac.destination); noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } ac.resume(); this.mute(m); } catch {} },
+  mute(m) { if (out) out.gain.value = m ? 0 : .5; },
+  tick(play, fast) { if (!ac || ac.state !== 'running' || !play) { nextT = 0; return; } const S = fast ? .125 : .145; if (nextT < ac.currentTime) nextT = ac.currentTime + .05; while (nextT < ac.currentTime + .15) { const at = nextT - ac.currentTime, i = beat++ % 64, n = TUNE[i % 32]; if (i % 4 === 0) tone(hz(BASS[(i >> 2) % 8] - 12), hz(BASS[(i >> 2) % 8] - 12), .22, .22, 'triangle', at, music); if (i % 4 === 2) hiss(7000, .04, .10, 'highpass', at, music); if (i % 8 === 4) hiss(1800, .09, .14, 'bandpass', at, music); if (n) tone(hz(n), hz(n), .13, .075, 'square', at, music); nextT += S; } },
+  coin() { if (!ok('coin', .04)) return; const t = ac.currentTime; run = t - (last.c2 || 0) < .5 ? Math.min(run + 1, 12) : 0; last.c2 = t; tone(880 * 2 ** (run / 24), 1320 * 2 ** (run / 24), .11, .13, 'triangle'); },
+  jump(b) { if (ok('jump', .05)) tone(b ? 240 : 320, b ? 980 : 640, b ? .35 : .18, .16, b ? 'triangle' : 'sine'); }, boing() { if (ok('boing', .05)) { tone(180, 900, .4, .25, 'triangle'); tone(120, 500, .4, .15, 'square'); } },
+  slide() { if (ok('slide', .05)) hiss(900, .3, .2); }, move() { if (ok('move', .05)) hiss(2200, .08, .08); }, land() { if (ok('land', .08)) hiss(300, .1, .25, 'lowpass'); },
+  hit() { if (ok('hit', .1)) { tone(200, 60, .25, .4, 'square'); hiss(600, .25, .4, 'lowpass'); } }, smash() { if (ok('smash', .06)) { hiss(500, .3, .5, 'lowpass'); tone(160, 50, .25, .3, 'triangle'); } },
+  power() { if (ok('power', .1)) [0, 4, 7, 12, 16].forEach((n, i) => tone(hz(n + 12), hz(n + 12), .2, .16, 'triangle', i * .06)); }, end() { if (ok('end', .1)) tone(600, 300, .25, .12, 'triangle'); },
+  siren(v = .1) { if (ok('siren', .9)) { tone(740, 740, .4, v, 'triangle'); tone(560, 560, .4, v, 'triangle', .42); } }, whistle() { if (ok('whistle', .5)) { tone(2300, 2500, .16, .16); tone(2350, 2500, .5, .16, 'sine', .2); } },
+  right() { if (ok('right', .05)) { tone(660, 660, .12, .2, 'triangle'); tone(990, 990, .25, .2, 'triangle', .1); } }, wrong() { if (ok('wrong', .05)) tone(300, 220, .3, .2, 'triangle'); },
+  bell() { if (ok('bell', .5)) [0, .13].forEach(t => { tone(2100, 2080, .16, .14, 'sine', t); tone(3150, 3120, .12, .07, 'sine', t); }); },
+  free() { if (ok('free', .2)) [0, 4, 7, 12, 7, 12, 16].forEach((n, i) => tone(hz(n + 12), hz(n + 12), .22, .18, 'triangle', i * .09)); },
+};
