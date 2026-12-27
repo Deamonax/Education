@@ -8,4 +8,4 @@ Hebrew math game for כיתה ה. Site: Netlify, folder `kitahey/`, publishes `p
 - `python3 tools/build-standalone.py` makes `kita-hey-math.html`, a single file without sync.
 - Never rename a topic `id`: stars are stored under it.
 - Progress syncs under a random code (`/api/sync`, Netlify Blobs, store `progress`). The parent code stays on the device.
-- `/#follow` opens the read-only follow page.
+- A sync code is made as soon as a child taps start. `/#follow-CODE` opens the read-only follow page for that child.
