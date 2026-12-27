@@ -819,3 +819,6 @@ p.wz{background:var(--zacht);border-radius:14px;padding:14px 16px;margin:0 0 16p
 
 /* waarom is het goed? */
 .rwhy summary{cursor:pointer;padding:6px 0;font-weight:700;color:var(--brand2);min-height:32px}.tdock .note{max-height:46vh;overflow:auto}
+
+/* wat moet je doen, en hoe werkt dit */
+.rtaak{margin:6px 0 10px}.mini.rhoe{width:auto;display:inline-flex;align-items:center;gap:8px;padding:8px 14px;min-height:44px;margin:2px 0 10px;font-size:16px;font-weight:700}

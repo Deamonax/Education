@@ -7,6 +7,9 @@ namen = re.findall(r'^export (?:const|function) (\w+)', s, re.M)
 assert 'import ' not in s.split('*/', 1)[1][:200]
 s = re.sub(r'^export (const|function) ', r'\1 ', s, flags=re.M); assert not re.search(r'^export', s, re.M)
 (W / 'rekenpuzzels.js').write_text('/* Gemaakt door tools/puzzels.py uit Rekenrijk/puzzles.mjs. Niet hier aanpassen. */\nwindow.LR_PZ = (function () {\n\'use strict\';\n' + s + '\nreturn { ' + ', '.join(namen) + ' };\n})();\n')
+k = (R / 'coach.mjs').read_text(); kn = re.findall(r'^export (?:const|function) (\w+)', k, re.M)
+k = re.sub(r"^import .*?;\n", "const { fmtN: F, euro, MIN } = window.LR_PZ;\n", k, flags=re.M); k = re.sub(r'^export (const|function) ', r'\1 ', k, flags=re.M); assert 'import ' not in k and not re.search(r'^export', k, re.M)
+(W / 'rekencoach.js').write_text('/* Gemaakt door tools/puzzels.py uit Rekenrijk/coach.mjs. Niet hier aanpassen. */\nwindow.LR_COACH = (function () {\n\'use strict\';\n' + k + '\nreturn { ' + ', '.join(kn) + ' };\n})();\n')
 c = re.sub(r'/\*.*?\*/', '', (R / 'puzzles.css').read_text(), flags=re.S)
 def blok(t):
     out, i = '', 0
