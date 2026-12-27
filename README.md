@@ -13,6 +13,7 @@ Na een wijziging: `python3 tools/refresh-offline.py` in de map van de app, zodat
 Spellen, elk ook een eigen Netlify-site (map `public/` gaat online):
 
 - `boefje/`: Boefje op de vlucht, 3D-renspel met leervragen (https://boefje-op-de-vlucht.netlify.app). De scorelijst loopt via `netlify/functions/scores.mjs`.
+- `kitahey/`: הכיתה של איתן, Hebreeuws rekenspel voor כיתה ה, met online synchronisatie en een volgpagina (`/#follow`).
 - `emberbridge/`: Ember Bridge, 3D-legerspel (https://emberbridge.netlify.app). Alle balanswaarden staan in `public/config.js`.
 
 De 3D-modellen komen uit `tools/models.py` (Blender, `pip install bpy`), uitvoeren vanuit de map van het spel.
