@@ -219,7 +219,7 @@
       var r = S.run; if (r.done) return endCard(p, r, r.meting ? '<p>Nu weet ik wat we het eerst gaan oefenen.</p>' : r.wrong.length ? '<div class="sp-wrong"><p><b>Kijk nog eens naar:</b></p>' + r.wrong.map(function (s) { return '<p>' + esc(s) + '</p>'; }).join('') + '</div>' : '<p>Alles goed!</p>');
       var it = r.list[r.i], fb = r.a !== null;
       if (it.m === 'les') return top(r) + '<section class="card sp-rule"><p class="eyebrow">De regel</p><h1>' + esc(it.d.naam) + sayBtn() + '</h1><p>' + esc(it.d.les) + '</p><p class="rule">' + esc(it.d.vb) + '</p></section>' + dock('', nextBtn('Ik snap het'));
-      if (it.m === 'kies') { var ok = r.a === it.s; return top(r) + '<section class="card squiz tq"><p class="eyebrow">' + esc(it.d.naam) + '</p><h2 class="qq">' + esc(it.v) + sayBtn() + '</h2><div class="qopts">' + it.o.map(function (o, i) { return '<button class="qopt zin ' + (!fb ? '' : r.meting ? (o === r.a ? 'picked' : 'dim') : o === it.s ? 'right' : o === r.a ? 'wrong' : 'dim') + '" data-a="s-ct" data-do="tkies" data-i="' + i + '"' + (fb ? ' disabled' : '') + '>' + esc(it.kaal && !fb ? strip(o) : o) + '</button>'; }).join('') + '</div></section>' + (fb && !r.meting ? dock(note(ok, ok ? 'Goed!' : 'Nog niet. Kijk naar de groene zin.', esc(it.d.les)), nextBtn()) : ''); }
+      if (it.m === 'kies') { var ok = r.a === it.s; return top(r) + '<section class="card squiz tq"><p class="eyebrow">' + esc(it.d.naam) + '</p><h2 class="qq">' + esc(it.v) + sayBtn() + '</h2><div class="qopts">' + it.o.map(function (o, i) { return '<button class="qopt zin ' + (!fb ? '' : o === it.s ? 'right' : o === r.a ? 'wrong' : 'dim') + '" data-a="s-ct" data-do="tkies" data-i="' + i + '"' + (fb ? ' disabled' : '') + '>' + esc(it.kaal && !fb ? strip(o) : o) + '</button>'; }).join('') + '</div></section>' + (fb ? dock(note(ok, ok ? 'Goed!' : 'Nog niet. Kijk naar de groene zin.', esc(it.d.les)), nextBtn()) : ''); }
       var good = parse(it.s), marks = it.d.marks;
       return top(r) + '<section class="card squiz tq"><p class="eyebrow">Maak de zin goed</p><p class="small">Tik op een woord voor een hoofdletter. Tik op een vakje voor een leesteken.</p><div class="ctzin">' + it.w.map(function (w, i) {
         var wb = r.bad && r.bad.w.indexOf(i) >= 0, gb = r.bad && r.bad.g.indexOf(i) >= 0;
@@ -312,7 +312,7 @@
         case 'tip': r.tip = true; up = false; break;
         case 'bewijs': { var m = document.querySelector('.bew'); if (m) m.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
         case 'kies': if (r.a !== null) return; r.a = i; { var ok = i === 0, k = kind(it.q), x = g.t[k] || (g.t[k] = { n: 0, ok: 0 }); x.n++; if (ok) x.ok++; else r.wrong.push(k); g.lr = (Array.isArray(g.lr) ? g.lr : []).concat(ok ? 1 : 0).slice(-24); count(p, g, ok); c.save(); c.speak(ok ? 'Goed!' : 'Nog niet.'); } up = false; break;
-        case 'tkies': if (r.a !== null) return; r.a = it.o[i]; { var o2 = r.a === it.s; count(p, g, o2); H.learnRaw(g, it.id, o2); if (r.meting && o2) g.q[it.id].b = 2; if (!o2) r.wrong.push(it.s); c.save(); if (r.meting) { act({ dataset: { do: 'verder' } }); return; } c.speak(o2 ? 'Goed zo!' : 'Nog niet.'); } up = false; break;
+        case 'tkies': if (r.a !== null) return; r.a = it.o[i]; { var o2 = r.a === it.s; count(p, g, o2); H.learnRaw(g, it.id, o2); if (r.meting && o2) g.q[it.id].b = 2; if (!o2) r.wrong.push(it.s); c.save(); c.speak(o2 ? 'Goed zo!' : 'Nog niet.'); } up = false; break;
         case 'cap': if (r.a !== null) return; { var w = it.w[i]; it.w[i] = /^[A-Z]/.test(w) ? low(w) : cap(w); r.bad = null; } up = false; break;
         case 'gap': if (r.a !== null) return; it.sel = it.sel === i ? null : i; r.bad = null; up = false; break;
         case 'mark': { var cur = it.g[it.sel], v = d.v; if (!v) it.g[it.sel] = ''; else if (it.d.id === 'praat') it.g[it.sel] = cur.indexOf(v) >= 0 ? cur.replace(v, '') : norm((/[.?!]/.test(v) ? cur.replace(/[.?!]/g, '') : cur) + v); else it.g[it.sel] = cur === v ? '' : v; if (it.d.id !== 'praat') it.sel = null; up = false; break; }
@@ -330,7 +330,7 @@
       c.render(); if (up) window.scrollTo(0, 0);
       var inp = document.getElementById('ctin'); if (inp && !inp.disabled && d.do !== 'ins') inp.focus();
     }
-    var XX = { klein: klein, groep: function () { return GR; }, S: S, G: G, begin: begin, finish: finish, count: count, endCard: endCard, top: top, dock: dock, note: note, nextBtn: nextBtn, back: back, sayBtn: sayBtn };
+    var XX = { klein: klein, groep: function () { return GR; }, S: S, G: G, begin: begin, finish: finish, count: count, endCard: endCard, top: top, dock: dock, note: note, nextBtn: nextBtn, dcat: dcat, back: back, sayBtn: sayBtn };
     if (window.LR_REKEN) RK = window.LR_REKEN(c, H, XX);
     if (window.LR_WOORDEN) WD = window.LR_WOORDEN(c, H, XX);
     if (window.LR_WERKWOORDEN) WW = window.LR_WERKWOORDEN(c, H, XX);

@@ -82,7 +82,7 @@
       var r = X.S.run; if (r.done) return X.endCard(p, r, r.meting ? '<p>Nu weet ik met welke regel we beginnen.</p>' : r.wrong.length ? '<div class="sp-wrong"><p><b>Kijk nog eens naar:</b></p>' + r.wrong.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('') + '</div>' : '<p>Alles goed!</p>');
       var it = r.list[r.i], fb = r.a !== null, ok = r.a === 'goed';
       if (it.les) return X.top(r) + '<section class="card sp-rule"><p class="eyebrow">De regel</p><h1>' + esc(RG[it.les].naam) + X.sayBtn() + '</h1><p>' + esc(RG[it.les].les) + '</p><p class="rule">' + esc(RG[it.les].vb) + '</p>' + (it.les === 'vt' ? '<p class="kofs"><b>\'t kofschip</b><span>t</span><span>k</span><span>f</span><span>s</span><span>ch</span><span>p</span></p>' : '') + '</section>' + X.dock('', X.nextBtn('Ik snap het'));
-      if (it.t === 'pv') return X.top(r) + '<section class="card squiz tq"><p class="eyebrow">Persoonsvorm</p><h2 class="qq">Tik op de persoonsvorm.' + X.sayBtn() + '</h2><div class="ctzin">' + it.ws.map(function (w, i) { return '<button class="ctw' + (fb && !r.meting ? i === it.k ? ' goedw' : r.k === i ? ' bad' : '' : '') + '" data-a="s-ct" data-do="wtik" data-i="' + i + '"' + (fb ? ' disabled' : '') + '>' + esc(w) + '</button>'; }).join(' ') + '</div></section>' + (fb ? X.dock(X.note(ok, ok ? 'Goed!' : 'Nog niet. Het is: ' + esc(it.ans) + '.', esc(it.uit)), X.nextBtn()) : '');
+      if (it.t === 'pv') return X.top(r) + '<section class="card squiz tq"><p class="eyebrow">Persoonsvorm</p><h2 class="qq">Tik op de persoonsvorm.' + X.sayBtn() + '</h2><div class="ctzin">' + it.ws.map(function (w, i) { return '<button class="ctw' + (fb ? i === it.k ? ' goedw' : r.k === i ? ' bad' : '' : '') + '" data-a="s-ct" data-do="wtik" data-i="' + i + '"' + (fb ? ' disabled' : '') + '>' + esc(w) + '</button>'; }).join(' ') + '</div></section>' + (fb ? X.dock(X.note(ok, ok ? 'Goed!' : 'Nog niet. Het is: ' + esc(it.ans) + '.', esc(it.uit)), X.nextBtn()) : '');
       var kl = ok || r.over;
       return X.top(r) + '<section class="card squiz center"><p class="eyebrow">' + (it.t === 'dt' ? 'Betaalt of betaald?' : it.tijd === 'nu' ? 'Het gebeurt nu' : it.tijd === 'klaar' ? 'Het is klaar' : 'Het is al gebeurd') + '</p><p class="wwinf">' + esc(it.inf) + '</p><p class="ctdz">' + esc(it.voor) + '<span class="ctgat">' + (fb ? esc(it.begin ? it.ans.charAt(0).toUpperCase() + it.ans.slice(1) : it.ans) : '. . . . .') + '</span>' + esc(it.na) + '</p><input id="wwin" class="sp-input' + (fb ? kl ? ' ok' : ' bad' : '') + '" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="' + (fb && !kl ? 'Schrijf het goed over' : 'Typ het werkwoord') + '" value="' + esc(r.txt) + '"' + (kl ? ' disabled' : '') + '></section>' +
         X.dock(fb ? X.note(kl, ok ? 'Goed!' : r.over ? 'Nu goed!' : 'Nog niet. ' + esc(r.tip), esc(it.uit)) : '', kl ? X.nextBtn() : '<button class="btn big" data-a="s-ct" data-do="wcheck">Klaar</button>');
@@ -93,7 +93,7 @@
     function check(p, g) {
       var r = X.S.run, it = r.list[r.i], el = document.getElementById('wwin'); if (el) r.txt = el.value; if (r.a === 'goed' || r.over) { verder(p, g); return; } if (!nr(r.txt)) { c.toast('Typ eerst het werkwoord.'); return; }
       var ok = nr(r.txt) === it.ans;
-      if (r.a === null) { klaar(p, g, ok, it); if (r.meting) { verder(p, g); return; } r.a = ok ? 'goed' : 'fout'; if (!ok) { r.tip = waarom(it, r.txt); r.txt = ''; } c.speak(ok ? 'Goed!' : 'Nog niet. ' + r.tip); }
+      if (r.a === null) { klaar(p, g, ok, it); r.a = ok ? 'goed' : 'fout'; if (!ok) { r.tip = waarom(it, r.txt); r.txt = ''; } c.speak(ok ? 'Goed!' : 'Nog niet. ' + r.tip); }
       else if (ok) r.over = true; else { r.txt = ''; c.toast('Kijk goed naar het woord in de zin.'); }
       c.render(); setTimeout(focus, 60);
     }
@@ -106,7 +106,7 @@
       if (d.do === 'zeg') { c.speak(it.les ? RG[it.les].les : it.zin || it.inf, { force: true }); return true; }
       if (d.do === 'verder') { verder(p, g); return true; }
       if (d.do === 'wcheck') { check(p, g); return true; }
-      if (d.do === 'wtik') { if (r.a !== null) return true; r.k = +d.i; var ok = r.k === it.k; klaar(p, g, ok, it); if (r.meting) { verder(p, g); return true; } r.a = ok ? 'goed' : 'fout'; c.speak(ok ? 'Goed!' : 'Nog niet.'); c.render(); return true; }
+      if (d.do === 'wtik') { if (r.a !== null) return true; r.k = +d.i; var ok = r.k === it.k; klaar(p, g, ok, it); r.a = ok ? 'goed' : 'fout'; c.speak(ok ? 'Goed!' : 'Nog niet.'); c.render(); return true; }
       return false;
     }
     function ouders(g, kv) { return IDS.map(function (t) { var x = g.ww && g.ww[t]; return kv(RG[t].naam, x && x.n ? x.ok + ' van ' + x.n + ' goed' : 'nog niet geoefend', x && x.n >= 3 && x.ok / x.n < .6); }).join(''); }

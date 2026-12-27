@@ -209,14 +209,13 @@
       else body = '<div class="rinv' + (fb ? (ok ? ' ok' : ' bad') : '') + '"><span class="rvak" aria-live="polite">' + (fb && !ok ? esc(F(o.ans)) : r.txt ? esc(r.txt) : '&nbsp;') + '</span>' + (o.eenheid ? '<span class="reen">' + esc(o.eenheid) + '</span>' : '') + '</div>' + (fb ? '' : '<div class="rpad">' + ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'wis'].map(function (k) { return '<button data-a="s-ct" data-do="rt" data-v="' + k + '"' + (k === 'wis' ? ' class="wis"' : '') + '>' + k + '</button>'; }).join('') + '</div>');
       var uit = '<ol class="rstap">' + o.stap.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>';
       return X.top(r) + '<section class="card squiz tq rq"><p class="eyebrow">' + esc(ON[o.t].naam) + '</p><h2 class="qq">' + esc(o.v) + X.sayBtn() + '</h2>' + (o.pic || '') + body + '</section>' +
-        (fb ? X.dock('<div class="card note ' + (ok ? 'good' : 'oops') + '">' + icon(ok ? 'check' : 'eye') + '<div><b>' + (ok ? (r.try > 1 ? 'Nu goed!' : 'Goed!') : 'Zo reken je het uit:') + '</b>' + (ok && r.try < 2 ? '' : uit) + '</div></div>', X.nextBtn())
+        (fb ? X.dock('<div class="card note ' + (ok ? 'good' : 'oops') + '">' + icon(ok ? 'check' : 'eye') + '<div><b>' + (ok ? (r.try > 1 ? 'Nu goed!' : 'Goed!') : 'Nog niet. ' + (o.plaatjes ? 'Kijk naar het groene plaatje.' : 'Het is ' + esc(o.soort === 'num' ? F(o.ans) + (o.eenheid ? ' ' + o.eenheid : '') : o.ans) + '.')) + '</b>' + (ok ? (r.try > 1 ? uit : '<details class="rwhy"><summary>Waarom?</summary>' + uit + '</details>') : (o.soort === 'num' && r.txt ? '<p>Jij had ' + esc(r.txt) + '. Zo reken je het uit:</p>' : '<p>Zo reken je het uit:</p>') + uit) + '</div></div>', X.nextBtn())
           : X.dock(r.try === 1 ? X.note(false, 'Nog niet. Probeer het nog een keer.', esc(o.tip)) : '', o.soort === 'num' ? '<button class="btn big" data-a="s-ct" data-do="rklaar">Klaar</button>' : ''));
     }
     function antwoord(p, g, goed, wat) {
       var r = X.S.run, o = r.list[r.i]; r.try++;
       if (r.try === 1) { X.count(p, g, goed); boek(g, o.t, goed, r.meting); if (!goed) r.wrong.push(o.t); }
-      if (r.meting) { c.save(); next(p, g); return; }
-      if (goed) { r.a = 'goed'; c.speak('Goed zo!'); } else if (r.try >= 2 || (o.soort === 'kies' && o.opts.length < 3)) { r.a = 'fout'; r.mis = wat; } else { r.mis = o.soort === 'kies' ? wat : null; r.txt = ''; c.speak('Nog niet. ' + o.tip); }
+      if (goed) { r.a = 'goed'; c.speak('Goed zo!'); } else if (r.meting || r.try >= 2 || (o.soort === 'kies' && o.opts.length < 3)) { r.a = 'fout'; r.mis = wat; } else { r.mis = o.soort === 'kies' ? wat : null; r.txt = ''; c.speak('Nog niet. ' + o.tip); }
       c.save(); c.render();
     }
     function next(p, g) { var r = X.S.run; c.stopSpeak(); r.i++; if (r.i >= r.list.length) { if (r.meting) g.les.reken = H.day(); X.finish(p, g); } else prep(); c.render(); window.scrollTo(0, 0); }

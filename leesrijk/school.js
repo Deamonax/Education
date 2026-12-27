@@ -15,7 +15,7 @@
     S.units.forEach(function (u) {
       var cnt = {};
       u.texts = TX[u.id] || [];
-      u.Q = u.qs.map(function (q) { var t = Array.isArray(q[1]) ? q[1][0] : q[1], k = q[0] + '-' + (Array.isArray(q[1]) ? q[1].join('_') : t); cnt[k] = (cnt[k] || 0) + 1; return { id: k + '-' + cnt[k], type: q[0], t: t, ts: Array.isArray(q[1]) ? q[1] : [t], q: q[2], opts: q[0] === 'mc' ? q[3] : null, pic: q[0] === 'mc' ? q[4] || null : null, truth: q[0] === 'wn' ? q[3] : null, why: q[0] === 'wn' ? q[4] : null, keys: q[0] === 'open' || q[0] === 'link' ? q[3] : null, max: q[0] === 'open' || q[0] === 'link' ? 2 : 1 }; });
+      u.Q = u.qs.map(function (q, qi) { var t = Array.isArray(q[1]) ? q[1][0] : q[1], k = q[0] + '-' + (Array.isArray(q[1]) ? q[1].join('_') : t); cnt[k] = (cnt[k] || 0) + 1; return { id: k + '-' + cnt[k], type: q[0], t: t, ts: Array.isArray(q[1]) ? q[1] : [t], q: q[2], opts: q[0] === 'mc' ? q[3] : null, pic: q[0] === 'mc' ? q[4] || null : null, truth: q[0] === 'wn' ? q[3] : null, why: q[0] === 'wn' ? q[4] : q[0] === 'mc' ? ((window.LR_SCHOOL_WAAROM || {})[u.id] || {})[qi] || '' : null, keys: q[0] === 'open' || q[0] === 'link' ? q[3] : null, max: q[0] === 'open' || q[0] === 'link' ? 2 : 1 }; });
       if (u.items) u.Q = u.items;
     });
     function U() { return S.units.find(function (u) { return u.id === st.unit; }) || null; }
@@ -204,7 +204,7 @@
       var ok = q.type === 'mc' ? r.a === 0 : q.type === 'wn' ? r.a === q.truth : null;
       return '<div class="runtop"><button class="ghost" data-a="s-quit">' + icon('x') + ' Stop</button><span class="small">Vraag ' + (r.i + 1) + ' van ' + r.list.length + '</span></div><div class="readybar"><i style="width:' + Math.round(100 * r.i / r.list.length) + '%"></i></div>' +
         '<section class="card squiz">' + qHtml(q, r, 'run') + '</section>' +
-        (fb ? '<div class="card note ' + (ok ? 'good' : 'oops') + '">' + icon(ok ? 'check' : 'eye') + '<div><b>' + (ok ? 'Goed zo!' : 'Nog niet. Het goede antwoord staat in het groen.') + '</b>' + (ok ? '' : '<div>' + textLink(q) + '</div>') + '</div></div>' : '') +
+        (fb ? '<div class="card note ' + (ok ? 'good' : 'oops') + '">' + icon(ok ? 'check' : 'eye') + '<div><b>' + (ok ? 'Goed zo!' : 'Nog niet. Het is: ' + esc(q.type === 'mc' ? q.opts[0] : q.truth ? 'waar' : 'niet waar') + '.') + '</b>' + (q.type === 'mc' && q.why ? '<p>' + esc(q.why) + '</p>' : '') + (ok ? '' : '<div>' + textLink(q) + '</div>') + '</div></div>' : '') +
         (fb || graded ? '<div class="actions col"><button class="btn big" data-a="s-next">Verder</button></div>' : '');
     }
     function finishRun(p, u, g) {
@@ -231,7 +231,7 @@
         var wrong = T.list.map(function (q, i) { return [q, T.ans[i]]; }).filter(function (x) { return x[1].pts < x[0].max; });
         return '<section class="card center"><p class="eyebrow">Proeftoets</p><h1>Je cijfer</h1><p class="grade big">' + cijfer(T.pts, T.max) + '</p><p class="big-score">' + T.pts + ' van de ' + T.max + ' punten</p></section>' +
           '<section class="card"><h2>' + icon('chart') + ' Per deel</h2>' + ['mc', 'wn', 'open', 'link'].map(function (ty, k) { return '<div class="kv"><span>Deel ' + (k + 1) + ': ' + TYPES[ty] + '</span><b>' + parts[ty][0] + ' van ' + parts[ty][1] + '</b></div>'; }).join('') + '</section>' +
-          (wrong.length ? '<section class="card"><h2>' + icon('eye') + ' Hier kun je nog van leren</h2>' + wrong.map(function (x) { var q = x[0], good = q.type === 'mc' ? q.opts[0] : q.type === 'wn' ? (q.truth ? 'Waar' : 'Niet waar') + '. ' + q.why : q.keys.map(function (k) { return k[0]; }).join(' + '); return '<div class="wrongq"><p><b>' + esc(q.q) + '</b></p><p class="right-ans">' + icon('check') + ' ' + esc(good) + '</p><button class="mini" data-a="s-text" data-n="' + q.t + '">tekst ' + q.t + '</button></div>'; }).join('') + '</section>' : '') +
+          (wrong.length ? '<section class="card"><h2>' + icon('eye') + ' Hier kun je nog van leren</h2>' + wrong.map(function (x) { var q = x[0], good = q.type === 'mc' ? q.opts[0] : q.type === 'wn' ? (q.truth ? 'Waar' : 'Niet waar') + '. ' + q.why : q.keys.map(function (k) { return k[0]; }).join(' + '); return '<div class="wrongq"><p><b>' + esc(q.q) + '</b></p><p class="right-ans">' + icon('check') + ' ' + esc(good) + '</p>' + (q.type === 'mc' && q.why ? '<p class="small">' + esc(q.why) + '</p>' : '') + '<button class="mini" data-a="s-text" data-n="' + q.t + '">tekst ' + q.t + '</button></div>'; }).join('') + '</section>' : '') +
           (c.zf ? '<section class="card center">' + c.zf.eiBlok(p, T.ei) + '<div class="actions col">' + c.zf.eiKnop(p, T.ei, 'Terug', 'data-a="s-home"') + '</div></section>' : '');
       }
       var q = T.list[T.i], r = T.cur, deel = ['mc', 'wn', 'open', 'link'].indexOf(q.type) + 1;

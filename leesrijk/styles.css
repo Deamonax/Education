@@ -816,3 +816,6 @@ p.wz{background:var(--zacht);border-radius:14px;padding:14px 16px;margin:0 0 16p
 .fbsoort{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.fbsoort button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:10px 16px;min-height:44px;font:inherit;font-size:16px;color:var(--ink)}.fbsoort button.on{background:var(--brand2);border-color:var(--brand2);color:#fff;font-weight:700}
 .fblab{display:block;font-weight:700;margin:12px 0 6px;font-size:16px}#fbtekst,#fbcontact{width:100%;box-sizing:border-box;font:inherit;font-size:17px;letter-spacing:0;word-spacing:0;padding:12px;border:1.5px solid #b9c6c4;border-radius:12px;background:#fff;color:var(--ink)}
 .fbweb{position:absolute;left:-9999px;width:1px;height:1px}.fbfout{color:var(--oops);font-weight:700;margin:6px 0;min-height:1.2em}
+
+/* waarom is het goed? */
+.rwhy summary{cursor:pointer;padding:6px 0;font-weight:700;color:var(--brand2);min-height:32px}.tdock .note{max-height:46vh;overflow:auto}
