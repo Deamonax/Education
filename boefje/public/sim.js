@@ -16,7 +16,7 @@ export class Sim {
     const boost = extra.boost || []; this.pet = extra.pet || ''; this.shield = boost.includes('shield') ? 1 : 0; this.double = boost.includes('double'); this.tick10 = 0;
     this.level = level; this.L = level ? LEVELS[level - 1] : null; this.goal = this.L ? this.L.g : Infinity; this.len = {}; for (const k in POWER) this.len[k] = POWER[k] * (1 + .15 * (up[k] || 0)) * (this.pet === 'draak' ? 1.2 : 1); this.perfect = 0;
     this.s = seed; this.t = 0; this.dist = 0; this.lane = 0; this.x = 0; this.y = 0; this.vy = 0; this.roll = 0; this.coins = 0; this.ghost = 0; this.near = 6; this.slow = 0; this.caught = 0; this.state = 'run';
-    this.p = { fly: 0, spring: 0, magnet: 0, turbo: 0 }; for (const k in this.p) if (boost.includes(k)) this.p[k] = this.len[k]; this.obs = []; this.money = []; this.items = []; this.events = []; this.next = 26; this.lastKind = ''; this.item = 70; this.buffer = 0; this.floor = 0; this.fill();
+    this.p = { fly: 0, spring: 0, magnet: 0, turbo: 0 }; for (const k in this.p) if (boost.includes(k)) this.p[k] = this.len[k]; this.obs = []; this.money = []; this.items = []; this.events = []; this.next = 26; this.trick = 0; this.trickLen = 1; this.combo = 0; this.tricks = 0; this.lastKind = ''; this.item = 70; this.buffer = 0; this.floor = 0; this.fill();
   }
   rnd() { this.s = (this.s * 1664525 + 1013904223) >>> 0; return this.s / 4294967296; }
   pick(a) { return a[Math.floor(this.rnd() * a.length)]; }
@@ -51,18 +51,21 @@ export class Sim {
   }
   // ---- controls
   move(dir) { if (this.state !== 'run') return; const l = Math.max(-1, Math.min(1, this.lane + dir)); if (l === this.lane) return; this.from = this.lane; this.lane = l; this.events.push({ k: 'move' }); }
-  jump() { if (this.state !== 'run') return; this.buffer = .16; }
+  // in the air a second swipe up is a trick: one coin, and one more for every extra trick in the same jump
+  jump() { if (this.state !== 'run') return; const h = this.y - this.floor, fly = this.p.fly > .8, left = fly ? .8 : (this.vy + Math.sqrt(Math.max(0, this.vy * this.vy + 2 * G * h))) / G;
+    if ((fly || h > .35) && this.trick <= 0 && left > .3) { this.trick = this.trickLen = Math.min(.66, left * .94); this.combo++; const c = fly ? 0 : Math.min(3, this.combo) * (this.double ? 2 : 1); this.coins += c; this.tricks++; this.events.push({ k: 'trick', c }); return; }
+    if (this.trick <= 0) this.buffer = .16; }
   slide() { if (this.state !== 'run' || this.p.fly > 0) return; this.roll = .62; if (this.y > this.floor + .1) this.vy = -17; this.events.push({ k: 'slide' }); }
   hit(o, side) {
     if (this.ghost > 0) return; if (side) this.lane = this.from; if (this.shield > 0) { this.shield--; this.ghost = 1.6; this.events.push({ k: 'shield' }); return; }
-    this.events.push({ k: 'hit', x: o.x, z: o.z });
+    this.trick = 0; this.events.push({ k: 'hit', x: o.x, z: o.z });
     if (this.near > 0 && this.t > 8) { this.state = 'caught'; this.caught++; this.events.push({ k: 'caught' }); } else { this.near = this.pet === 'hond' ? 4 : 7; this.slow = .7; this.ghost = 1.5; }
   }
   release() { this.state = 'run'; this.near = 0; this.ghost = 2.4; this.slow = 0; this.y = Math.max(0, this.y); }
   step(dt) {
     if (this.state !== 'run') return; this.t += dt; const go = this.speed * dt, P = this.p; this.dist += go;
     for (const k in P) if (P[k] > 0) { P[k] -= dt; if (P[k] <= 0) { P[k] = 0; if (k === 'fly' || k === 'turbo') this.ghost = Math.max(this.ghost, 1.6); this.events.push({ k: 'end', p: k }); } }
-    this.ghost = Math.max(0, this.ghost - dt); this.near = Math.max(0, this.near - dt); this.slow = Math.max(0, this.slow - dt); this.roll = Math.max(0, this.roll - dt); this.buffer -= dt;
+    this.ghost = Math.max(0, this.ghost - dt); this.near = Math.max(0, this.near - dt); this.slow = Math.max(0, this.slow - dt); this.roll = Math.max(0, this.roll - dt); this.buffer -= dt; this.trick = Math.max(0, this.trick - dt);
     for (const l of [this.obs, this.money, this.items]) for (const o of l) o.z += go; for (const o of this.obs) if (o.k === 'fiets' && o.z > -46) o.z += 3.4 * dt;
     if (this.dist >= this.goal) { this.state = 'won'; this.events.push({ k: 'won' }); return; }
     this.obs = this.obs.filter(o => o.z - o.len / 2 < 9); this.money = this.money.filter(o => o.z < 4 && !o.got); this.items = this.items.filter(o => o.z < 4 && !o.got); this.fill();
@@ -82,7 +85,7 @@ export class Sim {
     }
     if (P.fly > 0) { this.y += (FLY - this.y) * Math.min(1, 5 * dt); this.vy = 0; if (P.fly < this.len.fly - .7 && (this.sky = (this.sky || 0) + go) > 1.7) { this.sky = 0; if (Math.floor(this.dist / 22) !== this.skyD) { this.skyD = Math.floor(this.dist / 22); this.skyL = this.pick([-1, 0, 1]); } this.money.push({ x: this.skyL * LANE, y: FLY + .7, z: -34 }); } }
     else {
-      const was = this.y > this.floor + .05; this.floor = floor; const ground = this.y <= floor + .02 && this.vy <= 0; this.coy = ground ? .1 : (this.coy || 0) - dt;
+      const was = this.y > this.floor + .05; this.floor = floor; const ground = this.y <= floor + .02 && this.vy <= 0; this.coy = ground ? .1 : (this.coy || 0) - dt; if (ground) this.combo = 0;
       if (this.buffer > 0 && this.coy > 0) { this.vy = P.spring > 0 ? SPRING : JUMP; this.buffer = 0; this.coy = 0; this.roll = 0; this.y = Math.max(this.y, floor + .03); this.events.push({ k: 'jump', big: P.spring > 0 }); }
       if (!ground || this.vy > 0) { this.vy -= G * dt; this.y += this.vy * dt; } if (this.y <= floor && this.vy <= 0) { if (was && this.vy < -6) this.events.push({ k: 'land' }); this.y = floor; this.vy = 0; }
     }
