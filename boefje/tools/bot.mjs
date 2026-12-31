@@ -7,7 +7,7 @@ export const plan=(s,w=0)=>{let best='none',bv=-1;for(const a of acts){const c=c
 // one run; gate(s,R) says what the player does at a gate: 'bank','try'; know = chance to know the answer
 export function play(s,{every=.1,err=0,w=0,gate=()=>'bank',know=1,seed=5,max=300,dist=1e9,stopAt=99}){let r=seed,n=0,pick=null;const o={hits:0,caught:0,took:{bank:0,right:0,wrong:0},first:null,bagAt:[]};const R=()=>(r=(r*16807)%2147483647)/2147483647;
   while(s.state!=='won'&&s.t<max&&s.dist<dist){if(s.t>=n&&every<99){n=s.t+every;const g=s.gate;if(g){if(pick?.g!==g){const c=gate(s,R),k=R()<know;pick={g,l:c==='bank'?g.pig:c==='guess'?(R()<.5?g.ok:g.lanes[2]):k?g.ok:(R()<.5?g.ok:g.lanes[2])};o.bagAt.push(s.bag)}}
-      const near=s.obs.some(q=>q.z>-22&&q.z<4);if(g&&!near&&s.lane!==pick.l)s.move(Math.sign(pick.l-s.lane));else if(R()>=err)doit(s,g&&!near?'none':plan(s,w))}
+      const near=s.obs.some(q=>q.z>-13&&q.z<4);if(g&&!near&&s.lane!==pick.l)s.move(Math.sign(pick.l-s.lane));else if(R()>=err)doit(s,g&&!near?'none':plan(s,w))}
     s.step(1/60);for(const e of s.events){if(e.k==='hit'){o.hits++;o.first??=s.dist}if(e.k in o.took)o.took[e.k]++}s.events=[];if(s.state==='caught'){o.caught++;if(o.caught>=stopAt)break;s.release()}}return o}
 export const GATES={'always bank':()=>'bank','always answer':()=>'try','blind guess':()=>'guess','bank at x3':s=>s.mult>=3?'bank':'try','sensible':(s)=>s.near>0||s.mult>=3&&s.bag*s.mult>=60||s.mult>=4?'bank':'try'};
 if(process.argv[1].endsWith('bot.mjs')){

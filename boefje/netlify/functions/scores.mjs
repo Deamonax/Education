@@ -2,7 +2,7 @@
 import { getStore } from '@netlify/blobs';
 const json = (b, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const okId = (v) => typeof v === 'string' && /^[a-f0-9]{24}$/.test(v), int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
-const okBoard = (b) => b === 'all' || (/^\d{4}-\d\d-\d\d$/.test(b || '') && Math.abs(Date.parse(b) - Date.now()) < 2 * 864e5);
+const okBoard = (b) => b === 'all' || (/^(straat-)?\d{4}-\d\d-\d\d$/.test(b || '') && Math.abs(Date.parse(b.replace('straat-', '')) - Date.now()) < 2 * 864e5);
 // sleutel: bord/omgekeerde score-speler-a-b, zodat de lijst vanzelf op volgorde staat
 const parse = (k) => { const m = k.match(/\/(\d{6})-([a-f0-9]{24})-(\d+)-(\d+)$/); return m && { k, s: 999999 - +m[1], id: m[2], a: +m[3], b: +m[4] }; };
 async function rows(store, board) { const { blobs } = await store.list({ prefix: board + '/' }); return blobs.map((x) => parse(x.key)).filter(Boolean).sort((p, q) => q.s - p.s); }

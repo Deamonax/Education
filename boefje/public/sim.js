@@ -18,12 +18,13 @@ export const RULES = {
   piggy: 2,              // small extra for every visit to the piggy bank
   gem: 5, right: 25,     // coins in a gem; points for the score list per right answer
 };
+export const DAY = 1000;   // metres in the street of the day
 export const POWER = { fly: 7, spring: 11, magnet: 12, turbo: 6 };
 export class Sim {
   constructor(seed = 1, level = 0, up = {}, extra = {}) {
     // extra: boosts bought for this one level, and the pet that runs along
     const boost = extra.boost || []; this.pet = extra.pet || ''; this.shield = boost.includes('shield') ? 1 : 0; this.double = boost.includes('double'); this.tick10 = 0;
-    this.level = level; this.L = level ? LEVELS[level - 1] : null; this.goal = this.L ? this.L.g : Infinity; this.len = {}; for (const k in POWER) this.len[k] = POWER[k] * (1 + .15 * (up[k] || 0)) * (this.pet === 'draak' ? 1.2 : 1); this.perfect = 0;
+    this.level = level; this.L = level ? LEVELS[level - 1] : null; this.goal = this.L ? this.L.g : extra.goal || Infinity; this.len = {}; for (const k in POWER) this.len[k] = POWER[k] * (1 + .15 * (up[k] || 0)) * (this.pet === 'draak' ? 1.2 : 1); this.perfect = 0;
     this.s = seed; this.t = 0; this.dist = 0; this.lane = 0; this.x = 0; this.y = 0; this.vy = 0; this.roll = 0; this.coins = 0; this.ghost = 0; this.near = 6; this.slow = 0; this.caught = 0; this.state = 'run';
     this.p = { fly: 0, spring: 0, magnet: 0, turbo: 0 }; for (const k in this.p) if (boost.includes(k)) this.p[k] = this.len[k]; this.obs = []; this.money = []; this.items = []; this.events = []; this.next = 26; this.trick = 0; this.trickLen = 1; this.combo = 0; this.tricks = 0; this.bag = 0; this.safe = 0; this.mult = 1; this.rights = 0; this.banks = 0; this.gates = []; this.gate = null; this.nextGate = this.at(0) * RULES.first + 20; this.lastKind = ''; this.item = 70; this.buffer = 0; this.floor = 0; this.fill();
   }
@@ -41,7 +42,7 @@ export class Sim {
     while (this.next < this.dist + 120 && this.next < this.goal - 34) {
       const d = this.next, L = [-1, 0, 1].sort(() => this.rnd() - .5), [a, b, c] = L, v = this.at(d), car = () => this.pick(['carA', 'carB', 'carC']), bus = () => this.pick(['busA', 'busB']), low = () => this.pick(['barrier', 'bins']);
       // a gate: two lanes with an answer, one lane with the piggy bank. The street before it is empty, to read and to breathe.
-      if (d >= this.nextGate && d + v * RULES.read + 14 < this.goal - 34) { const g = d + v * RULES.read + 4; this.gates.push({ z: -(g - this.dist), read: v * RULES.read, pig: a, ok: b, lanes: [a, b, c] }); this.row(this.pick([-1, 0, 1]), d + 5, 6); this.next = g + v * 1.1; this.nextGate = this.next + v * RULES.every; this.lastKind = ''; if (this.L) { const w = this.at(this.nextGate); this.gates.at(-1).last = this.nextGate + 30 + w * RULES.read + 14 >= this.goal - 34; } continue; }
+      if (d >= this.nextGate && d + v * RULES.read + 14 < this.goal - 34) { const g = d + v * RULES.read + 4; this.gates.push({ z: -(g - this.dist), read: v * RULES.read, pig: a, ok: b, lanes: [a, b, c] }); this.row(this.pick([-1, 0, 1]), d + 5, 6); this.next = g + v * 1.8; this.nextGate = this.next + v * RULES.every; this.lastKind = ''; if (this.goal < Infinity) { const w = this.at(this.nextGate); this.gates.at(-1).last = this.nextGate + 30 + w * RULES.read + 14 >= this.goal - 34; } continue; }
       const kinds = this.L ? (d < 40 ? ['coins', 'low1'] : this.L.k) : d < 60 ? ['coins', 'low1'] : d < 160 ? ['low1', 'low3', 'cars', 'bar1', 'roof'] : ['low1', 'low3', 'cars', 'bar1', 'bar3', 'roof', 'roofs', 'mix', 'padbus', 'alley', 'zigzag', 'fiets', 'gok'];
       let k; do k = this.pick(kinds); while (k === this.lastKind); this.lastKind = k; let len = 0;
       if (k === 'coins') { this.row(a, d, 7); len = 9; }
@@ -71,7 +72,7 @@ export class Sim {
     if (this.trick <= 0) this.buffer = .16; }
   slide() { if (this.state !== 'run' || this.p.fly > 0) return; this.roll = .62; if (this.y > this.floor + .1) this.vy = -17; this.events.push({ k: 'slide' }); }
   // ---- the money bag
-  get last() { return !!this.L && !!this.gate && this.gate.last; }
+  get last() { return !!this.gate && this.gate.last; }
   earn(n) { this.coins += n; this.bag += n; }
   bank(end) { const n = this.bag ? this.bag * (end ? 1 : this.mult) + (end ? 0 : RULES.piggy) : 0; this.safe += n; this.bag = 0; this.mult = 1; if (!end) { this.banks++; this.events.push({ k: 'bank', n }); } return n; }
   pass(g) {
