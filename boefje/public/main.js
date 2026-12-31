@@ -95,7 +95,7 @@ const extra = () => sim.perfect * 50 + sim.rights * RULES.right + (game0 === 'da
 function start(kind = game0, lv = level) {
   game0 = kind; level = lv; sim = new Sim(kind === 'level' ? lv * 1313 : kind === 'day' ? dayN() : Math.random() * 1e9 | 0, kind === 'level' ? lv : 0, save.up, { pet: save.pet, boost: kind === 'level' ? save.next : [], goal: kind === 'day' ? DAY : 0 }); if (kind === 'level' && save.next.length) { save.next = []; keep(); } hearts = 3; clean = true; result = null; lostN = 0; closeGate(); $('oops').hidden = true; if (save.day.d !== dayKey()) save.day = { d: dayKey(), s: 0 }; startBest = kind === 'day' ? save.day.s : save.best; missions();
   const B = kind === 'day' ? dayKey() : 'all'; rivals = kind === 'level' ? [] : [...known(B).filter(r => !r.me).map(r => ({ s: r.s, n: () => nick([r.a, r.b], app.lang) })), ...app.players.filter(p => p !== save).map(p => ({ s: kind === 'day' ? (p.day.d === dayKey() ? p.day.s : 0) : p.best, n: () => p.name })), { s: startBest, n: () => T().me }].filter(r => r.s > 0).sort((a, b) => a.s - b.s);
-  mode = 'run'; sw = null; copZ = 9; copX = 1.2; learnK = 0; goods = 0; zone = themeAt(0); spin = 0; freeT = 0; sq = 0; cop.g.visible = false; cop = cops[Math.random() * 2 | 0]; endHow = ''; for (const id of ['title', 'end', 'learn', 'paused', 'panel']) $(id).hidden = true; screen = null; dressing = false; $('hud').hidden = false; $('chips').innerHTML = ''; $('hearts').hidden = kind === 'level'; $('hearts').innerHTML = heartsHTML(); sound.start(app.mute); bubble(shopkeeper, T().keeper, 2.6); introCop = false; tipT = 0; $('tip').classList.remove('on'); banner(kind === 'level' ? T().lvl(lv) : kind === 'day' ? T().daily : T().endless);
+  mode = 'run'; fingers.clear(); copZ = 9; copX = 1.2; learnK = 0; goods = 0; zone = themeAt(0); spin = 0; freeT = 0; sq = 0; cop.g.visible = false; cop = cops[Math.random() * 2 | 0]; endHow = ''; for (const id of ['title', 'end', 'learn', 'paused', 'panel']) $(id).hidden = true; screen = null; dressing = false; $('hud').hidden = false; $('chips').innerHTML = ''; $('hearts').hidden = kind === 'level'; $('hearts').innerHTML = heartsHTML(); sound.start(app.mute); bubble(shopkeeper, T().keeper, 2.6); introCop = false; tipT = 0; $('tip').classList.remove('on'); banner(kind === 'level' ? T().lvl(lv) : kind === 'day' ? T().daily : T().endless);
 }
 const heartsHTML = () => [0, 1, 2].map(i => `<svg viewBox="0 0 24 24" class="${i < hearts ? '' : 'off'}"><path d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 7-10 13z"/></svg>`).join('');
 const banner = t => { $('zone').textContent = t; $('zone').classList.remove('on'); void $('zone').offsetWidth; $('zone').classList.add('on'); };
@@ -116,7 +116,7 @@ function askGate(g) {
 let subG = Math.random() * 4 | 0; const closeGate = () => { $('gate').hidden = true; $('hud').classList.remove('ask'); };
 function learned(good) { const k = gq.sub; save.lv[k] = clamp((save.lv[k] || 1) + (good ? .2 : -.4), 1, 6.9); if (good) { goods++; count('right'); } keep(); }
 // a wrong gate stops the run for a moment: first see how it works, then run on
-function oops(n) { mode = 'oops'; sw = null; $('oT').textContent = T().oops; $('oQ').textContent = gq.q; $('oQ').dir = $('gQ').dir; $('oA').textContent = gq.a; $('oW').textContent = gq.why; $('oF').textContent = n > 0 ? T().fell(n) : ''; $('oN').textContent = T().resume; $('hud').hidden = true; $('oops').hidden = false; const t = performance.now(); $('oN').onclick = () => { if (performance.now() - t < 700) return; $('oops').hidden = true; $('hud').hidden = false; mode = 'run'; }; }
+function oops(n) { mode = 'oops'; fingers.clear(); $('oT').textContent = T().oops; $('oQ').textContent = gq.q; $('oQ').dir = $('gQ').dir; $('oA').textContent = gq.a; $('oW').textContent = gq.why; $('oF').textContent = n > 0 ? T().fell(n) : ''; $('oN').textContent = T().resume; $('hud').hidden = true; $('oops').hidden = false; const t = performance.now(); $('oN').onclick = () => { if (performance.now() - t < 700) return; $('oops').hidden = true; $('hud').hidden = false; mode = 'run'; }; }
 function events() {
   for (const e of sim.events.splice(0)) switch (e.k) {
     case 'ask': askGate(e.g); break;
@@ -254,18 +254,29 @@ function chips() { const b = $('chips'); for (const k in sim.p) { let el = b.que
 function size() { W = stage.clientWidth; H = stage.clientHeight; const pr = Math.min(devicePixelRatio || 1, [2, 1.6, 1.25, 1][quality]); rend.setPixelRatio(pr); rend.setSize(W, H, false); cam.aspect = W / H; cam.fov = baseFov = clamp(2 * Math.atan(.56 * Math.max(1, .5 / cam.aspect)) * 57.3, 50, 72); cam.updateProjectionMatrix(); shine.size(W * pr, H * pr); sparks.u.h.value = H * pr / (2 * Math.tan(cam.fov * Math.PI / 360)); }
 new ResizeObserver(size).observe(stage);
 // ---------- controls: swipe, tap or arrow keys
-let sw = null; const act = { left: () => sim.move(-1), right: () => sim.move(1), up: () => sim.jump(), down: () => sim.slide() };
-// One swipe is one step, however long it is: the same direction again needs a new swipe. Only a clear turn (up, then right) counts as a second move.
-const SWIPE = { first: 24, turn: 46, short: 11 };
-const dirOf = (dx, dy) => Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy < 0 ? 'up' : 'down';
-stage.addEventListener('pointerdown', e => { if (mode !== 'run' || sw || e.target.closest('button')) return; sw = { x: e.clientX, y: e.clientY, last: '', id: e.pointerId }; });
+const act = { left: () => sim.move(-1), right: () => sim.move(1), up: () => sim.jump(), down: () => sim.slide() };
+// One swipe is one step, however long or curved: a touch gives at most one move sideways and one up or down.
+// Every finger is followed on its own, so a thumb that rests on the glass does not block the other hand.
+// A thumb swings in a curve and often starts steep. Clear directions react at once; in between the game looks a little longer,
+// and the newest bit of the movement counts most. These numbers were found by replaying hundreds of curved swipes.
+const SWIPE = { first: 22, unsure: 70, tail: 14, turn: 70, short: 10, tap: 320 }, fingers = new Map();
+const fire = (f, side, dx, dy) => { act[side ? (dx > 0 ? 'right' : 'left') : dy < 0 ? 'up' : 'down'](); if (side) f.h = 1; else f.v = 1; };
+function decide(f, x, y, last) {
+  const dx = x - f.x, dy = y - f.y, far = Math.hypot(dx, dy); if (far < (last ? SWIPE.short : SWIPE.first)) return false;
+  let m = f.p.length - 1; while (m > 0 && Math.hypot(x - f.p[m][0], y - f.p[m][1]) < SWIPE.tail) m--; const h = Math.abs(dx) + 3 * Math.abs(x - f.p[m][0]), v = Math.abs(dy) + 3 * Math.abs(y - f.p[m][1]);
+  if (!last && far < SWIPE.unsure && h < v * 1.5 && h > v * .35) return false; fire(f, h > v * .55, dx, dy); f.x = x; f.y = y; return true;
+}
+stage.addEventListener('pointerdown', e => { if (mode !== 'run' || e.target.closest('button')) return; const x = e.clientX, y = e.clientY; fingers.set(e.pointerId, { x, y, p: [[x, y]], h: 0, v: 0, s: sim, t: performance.now() }); });
 addEventListener('pointermove', e => {
-  if (!sw || e.pointerId !== sw.id || mode !== 'run') return; const x = e.clientX, y = e.clientY, dx = x - sw.x, dy = y - sw.y, far = Math.max(Math.abs(dx), Math.abs(dy)), d = dirOf(dx, dy);
-  if (sw.last && d === sw.last) { sw.x = x; sw.y = y; return; }   // still the same swipe: move the starting point along
-  if (far < (sw.last ? SWIPE.turn : SWIPE.first)) return; act[d](); sw.last = d; sw.x = x; sw.y = y;
+  const f = fingers.get(e.pointerId); if (!f || mode !== 'run' || f.s !== sim) return; const x = e.clientX, y = e.clientY;
+  if (!f.h && !f.v) { decide(f, x, y); f.p.push([x, y]); return; }
+  // a second move in the same touch only after a real corner: far, and almost straight along the other direction
+  if (f.h && f.v) return; const dx = x - f.x, dy = y - f.y, along = Math.abs(f.h ? dy : dx), across = Math.abs(f.h ? dx : dy); if (across > 26) { f.x = x; f.y = y; } else if (along > SWIPE.turn) fire(f, !f.h, dx, dy);
 });
-addEventListener('pointerup', e => { if (!sw || e.pointerId !== sw.id) return; if (!sw.last && mode === 'run') { const dx = e.clientX - sw.x, dy = e.clientY - sw.y; act[Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE.short ? 'up' : dirOf(dx, dy)](); } sw = null; });
-addEventListener('pointercancel', e => { if (sw && e.pointerId === sw.id) sw = null; });
+addEventListener('pointerup', e => { const f = fingers.get(e.pointerId); fingers.delete(e.pointerId); if (!f || f.h || f.v || mode !== 'run' || f.s !== sim) return; if (!decide(f, e.clientX, e.clientY, true) && performance.now() - f.t < SWIPE.tap) act.up(); });
+addEventListener('pointercancel', e => fingers.delete(e.pointerId));
+// the browser must not take a swipe near the edge of the screen as "back" or "forward"
+stage.addEventListener('touchstart', e => { if (mode === 'run' && e.cancelable && !e.target.closest('button')) e.preventDefault(); }, { passive: false });
 addEventListener('keydown', e => { const k = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'up', w: 'up', ' ': 'up', ArrowDown: 'down', s: 'down' }[e.key]; if (k && mode === 'run') { e.preventDefault(); if (!e.repeat) act[k](); } if (e.key === 'Escape') pause(); });
 function pause() { if (mode === 'run') { mode = 'pause'; $('paused').hidden = false; } else if (mode === 'pause') { mode = 'run'; $('paused').hidden = true; } }
 // ---------- menus and language
@@ -333,4 +344,5 @@ let last = 0, slowT = 0, live = true; function frame(t) { if (!live) return; req
 sim.obs = []; sim.money = []; sim.items = []; words(); size(); // warm up: build every material once and unpack the models in small steps, so nothing stutters later
 sea.visible = true; put('coin', 0, -40, -20); put('coin', 0, -40, -60); for (const o of signs) o.m.visible = true; rend.compile(scene, cam); $('load').hidden = true; $('title').hidden = false; requestAnimationFrame(frame); { const l = names.filter(n => !/^(kid|fit)_/.test(n)); const f = () => { const n = l.pop(); if (n) { preload(n); setTimeout(f, 30); } }; setTimeout(f, 400); }
 top('all', save.id); top(dayKey(), save.id);
+{ let mine = ''; const check = async () => { if (!window.BOEFJE_ONLINE) return; try { const v = (await (await fetch('./sw.js', { cache: 'no-store' })).text()).match(/boefje-[0-9a-f]{12}/)?.[0]; if (!v) return; if (!mine) mine = v; else if (v !== mine && mode === 'title' && !screen) location.reload(); } catch {} }; check(); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); }); $('home').addEventListener('click', check); $('quit').addEventListener('click', check); }
 window.game = { tick, start, app, get save() { return save; }, act, finish, words, open, close, home, cam, scene, wear, answer, get cur() { return cur; }, get gq() { return gq; }, get sim() { return sim; }, get mode() { return mode; }, stop() { live = false; }, pickKid, KL, U, shine, set show(v) { show = v; }, set slideK(v) { slideK = v; }, set trickK(v) { trickK = v; }, get girl() { return girl; }, get quality() { return quality; }, rend, info: rend.info };
