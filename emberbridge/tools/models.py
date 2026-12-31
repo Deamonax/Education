@@ -318,6 +318,32 @@ def crate():
     m.add(box((1.3,.8,.06),(0,0,1.29),bev=.02),C('d39655'))
     return m
 
+def chest():
+    m=Model(); m.add(box((1.9,1.1,.86),(0,0,.5),bev=.07),C('a4541f')); 
+    for z in(.32,.6): m.add(box((1.74,1.16,.2),(0,0,z),bev=.02,seg=1),C('c26a2a'))
+    for x in(-.86,0,.86): m.add(box((.2,1.2,.92),(x,0,.5),bev=.035),GOLD)
+    m.add(box((1.98,1.18,.13),(0,0,.9),bev=.04),GOLD); m.add(box((1.98,1.18,.12),(0,0,.09),bev=.04),GOLD); m.add(box((1.6,.8,.06),(0,0,.95),bev=.02),C('fff2b0',.9)); return m
+def lid():   # hinge at the origin, along the back edge
+    m=Model(); g=[]
+    for x,c,r in((0,'a4541f',.55),(-.86,None,.6),(0,None,.6),(.86,None,.6)):
+        w=1.86 if c else .2; b=tube([(x-w/2,-.42,.02),(x+w/2,-.42,.02)],r,20)
+        for v in b.verts: v.co.z=max(0,v.co.z*.8)
+        m.add(b,C(c) if c else GOLD)
+    m.add(box((.36,.12,.42),(0,-1.03,.02),bev=.04),GOLD); m.add(ball((.07,.05,.09),(0,-1.1,.02),u=9,v=6),DARK); return m
+def impLow(c):
+    m=Model(); m.add(ball((.3,.27,.32),(0,0,.4),u=6,v=4),C(c),0,.6)
+    for s in(-1,1): m.add(lathe([(.07,0),(0,.24)],3,(s*.17,-.02,.62),(0,s*.45,0)),BONE,0)
+    m.add(ball((.13,.06,.14),(0,.23,.5),u=5,v=3),W,0)
+    return m
+def imp(c1,c2):   # small round monster, light enough to draw a thousand of
+    m=Model(); A=C(c1); B=C(c2)
+    b=ball((.3,.27,.3),(0,0,.4),u=10,v=7)
+    m.add(b,lambda p:A if p.z>.33 else B,0,.6)
+    for s,p in((-1,1),(1,2)): m.add(ball((.09,.14,.07),(s*.13,.05,.07),u=6,v=4),B,p); m.add(lathe([(.07,0),(.045,.13),(0,.24)],5,(s*.17,-.02,.62),(0,s*.45,0)),BONE,0)
+    m.add(ball((.13,.06,.14),(0,.23,.5),u=8,v=6),W,0); m.add(ball((.06,.035,.075),(0,.285,.5),u=6,v=5),DARK,0)
+    m.add(box((.26,.05,.08),(0,.25,.29),bev=0,seg=1),DARK,0)
+    for x in(-.07,.07): m.add(box((.045,.03,.05),(x,.28,.31),(0,.785,0),bev=0,seg=1),W,0)
+    return m
 def bat():
     m=Model(); P=C('8e2fd0');PD=C('5b1796')
     m.add(ball((.2,.26,.19),(0,0,.5),u=14,v=9),P); m.add(ball((.17,.16,.16),(0,.22,.6),u=12,v=8),P,4)
@@ -388,7 +414,7 @@ def rack():
 for w in('scatter','lance','axe','flask','storm'): bake(soldier(w),'soldier_'+w,rays=28)
 bake(bat(),'bat',ground=False);bake(blob(),'blob');bake(archer(),'archer');bake(drummer(),'drummer');bake(ram(),'ram');bake(golem(),'golem',aod=.7);bake(rack(),'rack',aod=.5)
 bake(axeproj(),'axe',ao=False);bake(flaskproj(),'flask',ao=False);bake(spear(),'spear',ao=False)
-bake(variant('shield'),'shield');bake(variant('bomber'),'bomber');bake(runner(),'runner');bake(crate(),'crate',aod=.5)
+bake(variant('shield'),'shield');bake(variant('bomber'),'bomber');bake(runner(),'runner');bake(crate(),'crate',aod=.5);bake(impLow('67bd32'),'impLow',rays=20);bake(imp('7ed63a','4b9a2a'),'imp',rays=20);bake(imp('b06cff','7436c9'),'imp2',rays=20);bake(imp('ffb02e','d9791a'),'imp3',rays=20);bake(chest(),'chest',aod=.5);bake(lid(),'lid',ground=False)
 bake(soldier(),'soldier');bake(raider(),'raider');bake(raider(1),'raiderLow',rays=24);bake(boss(),'boss',aod=.7)
 bake(bridge(),'bridge',aod=.5,rays=28,ground=False);bake(gatepost(),'gate');bake(bolt(),'bolt',ao=False);bake(boat(),'boat',ground=False);bake(rock(),'rock',ground=False,aod=1)
 with open('public/models.js','w') as f:

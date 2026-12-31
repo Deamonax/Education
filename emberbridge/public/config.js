@@ -40,8 +40,8 @@ export default {
   power: { rapid: 1.25, blast: 9, frost: 6, shield: p => Math.ceil(4 + p * .35), cage: p => Math.ceil(3 + p * .3) },
   // boss attacks: one warning at a time, a safe spot always exists, and a clean dodge stuns him
   boss: { share: .7, hp: (p, L) => Math.round(p * Math.min(72, 34 + 3.2 * L)), stop: 15, creep: .3, warn: L => Math.max(1.05, 1.45 - .04 * L), follow: .95, rest: L => Math.max(1.2, 2.1 - .07 * L), rageRest: .8,
-    lane: 1.55, gap: L => Math.max(1.75, 2.05 - .03 * L), kill: .35, stun: 2.3, stunDamage: 2, slim: 1.2 },
-  // cards: at a few points the run stops and you keep one of three. after = only offered once you own one of these, because it builds on them
+    lane: 1.55, gap: L => Math.max(1.95, 2.25 - .03 * L), kill: .35, stun: 2.3, stunDamage: 2, slim: 1.5 },
+  // cards: supply chests stand on the bridge, in plain sight. Reach one and you keep one of three cards for this level. after = only offered once you own one of these, because it builds on them
   picks: L => L === 1 ? [.4, .97] : L === 2 ? [.22, .6, .97] : [.13, .4, .68, .97],
   perks: {
     sparks:   { tag: 'fire',  from: 1, every: 4 },            // every 4th shot explodes
@@ -61,6 +61,10 @@ export default {
     comet:    { tag: 'guard', from: 3, cool: .5, r: 1.9, d: 5 },                 // the dash leaves a blast
     ember:    { tag: 'fire',  from: 2, more: 1.5 },           // the ember fills faster
   },
+  // monsters: small, weak and with hundreds at once. bite = soldiers lost per monster that gets through, worth = part of a normal kill for meters and coins
+  imp: { with: L => Math.min(1, .75 + .03 * L), flood: (p, L) => Math.round(Math.min(300, 60 + p * (2.6 + .05 * L))), bite: .4, worth: .22, through: .7, speed: 1.12 },
+  // killing spree: every kill adds a little time to a bar that keeps draining. Each step drains faster: need = kills per second to keep it alive, as a share of the level's average
+  spree: { steps: [30, 80, 150, 240, 350, 480, 630, 800], big: avg => Math.max(1, (avg / 32) ** .8), need: t => .5 + .16 * t, bar: 1.5, ember: .2, frenzy: 3.5, rate: 1.4, men: n => Math.ceil(2 + n * .06), wave: L => 3 + .4 * L, coins: .003 },
   // the ember: kills fill it, and a full one pays for ONE of two things
   ember: { need: (n, L) => 34 + 1.5 * n + 5 * L, hot: 5, rate: 1.9, call: n => Math.ceil(4 + n * .2) },
   dash: { reach: 3.2, safe: .45, cool: 2.4 },            // flick sideways: nothing can hurt you while it lasts

@@ -31,6 +31,7 @@ export const sound = {
   buy() { if (ok('buy', .05)) { tone(660, 660, .1, .2, 'triangle'); tone(990, 990, .18, .2, 'triangle', .07); } },
   no() { if (ok('no', .1)) tone(200, 170, .12, .16, 'square'); },
   prize() { if (ok('prize', .1)) [0, 2, 4, 5, 7].forEach((k, j) => tone(note(k + 3), note(k + 3), .25, .2, 'triangle', .1 + j * .07)); },
+  spree(t) { if (ok('spree', .1)) [0, 2, 4, 7].forEach((k, j) => { tone(note(k + t), note(k + t), .22, .24, 'square', j * .055); tone(note(k + t) * 2, note(k + t) * 2, .16, .1, 'triangle', j * .055); }); },
   crash() { if (ok('crash', .1)) { hiss(500, .45, .6, 'lowpass'); tone(120, 40, .35, .4, 'triangle'); } },
   roar() { if (ok('roar', 1)) { tone(110, 45, 1.1, .4, 'sawtooth'); tone(83, 38, 1.2, .35, 'square'); hiss(300, .9, .35, 'lowpass'); } },
   warn() { if (ok('warn', .3)) [0, .22, .44].forEach(t => tone(660, 620, .12, .14, 'square', t)); },
