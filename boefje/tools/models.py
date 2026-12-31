@@ -578,6 +578,23 @@ def bank():
     return m
 for k in KID: bake(head(k),'kid_'+k,rays=30,ground=False,aomin=.5)
 for k in list(RUN)+['ninja','oranje','piraat','ruimte','held','eenhoorn','dino']: bake(fit(k),'fit_'+k,rays=26)
+def gem():
+    m=Model(); m.add(lathe([(0,-.34),(.3,.06),(.2,.2),(0,.2)],8,(0,0,0)),(1,.16,.62,.22),20,smooth=10); return m
+def poort():   # frame for an answer; the board faces the runner (-y)
+    m=Model(); V=C('5a35c8')
+    for s_ in(-1,1): m.add(tube([(s_*.95,0,0),(s_*.95,0,3.3)],.085,10),V,21); m.add(lathe([(0,0),(.2,0),(.17,.14),(0,.16)],14,(s_*.95,0,0)),YEL); m.add(ball(.14,(s_*.95,0,3.4),u=12,v=8),YEL,22)
+    m.add(box((2.04,.12,1.22),(0,.04,2.78),bev=.06,seg=3),V,21); m.add(box((.2,.1,.2),(0,0,3.44),(0,.785,0),bev=.03),YEL,22); return m
+def spaar():   # frame with the piggy bank on top
+    m=Model(); P_=C('ff86bb'); D_=C('e2558f')
+    for s_ in(-1,1): m.add(tube([(s_*.95,0,0),(s_*.95,0,2.3)],.085,10),D_,21); m.add(lathe([(0,0),(.2,0),(.17,.14),(0,.16)],14,(s_*.95,0,0)),YEL)
+    m.add(box((2.1,.5,.14),(0,0,2.33),bev=.05),D_,21); m.add(ball((.78,.6,.6),(0,0,3.08),u=24,v=16),P_,21)
+    for x in(-.42,.42):
+        for y in(-.24,.24): m.add(tube([(x,y,2.36),(x,y,2.72)],.13,10),P_,21)
+    m.add(ball((.26,.14,.2),(0,-.58,3.0),u=16,v=10),D_,21); [m.add(ball((.04,.03,.06),(x,-.71,3.0),u=8,v=6),INK) for x in(-.09,.09)]
+    for s_ in(-1,1):
+        m.add(ball((.085,.05,.11),(s_*.3,-.5,3.28),u=11,v=8),WHT); m.add(ball((.055,.03,.075),(s_*.29,-.54,3.28),u=10,v=7),INK); m.add(lathe([(.17,0),(.12,.16),(0,.32)],10,(s_*.42,-.12,3.52),(0,s_*.5,0)),D_); m.add(ball((.1,.04,.06),(s_*.44,-.44,3.05),u=9,v=6),D_)
+    m.add(box((.42,.1,.04),(0,0,3.68),bev=.015),INK); m.add(lathe([(0,-.03),(.24,-.03),(.24,.03),(0,.03)],20,(0,0,3.86),(math.pi/2,0,0)),(1,.6,.05,.25),22); return m
+bake(gem(),'gem',ground=False,ao=False);bake(poort(),'poort',rays=16);bake(spaar(),'spaar',rays=20)
 bake(hond(),'hond');bake(kat(),'kat');bake(eend(),'eend');bake(draak(),'draak');bake(fiets(),'fiets',rays=24);bake(finish(),'finish',aod=.5,rays=20);bake(wings(),'wings',ground=False);bake(springs(),'springs',ground=False,ao=False);bake(cop_body(),'cop',rays=26);bake(cop_head(0),'cop_m',rays=26,ground=False,aomin=.5);bake(cop_head(1),'cop_f',rays=26,ground=False,aomin=.5);bake(keeper_body(),'keeper',rays=26);bake(keeper_head(),'keeper_h',rays=26,ground=False,aomin=.5)
 bake(car(C('ff5c4a'),TIRE),'carA');bake(car(C('19b3a6'),TIRE,load=1),'carB');bake(car(C('ffc21f'),TIRE,load=2),'carC');bake(car(NAVY,TIRE,True),'copcar');bake(bus(C('ff8a2a'),C('c95a10')),'busA',aod=.5);bake(bus(C('4a8cf5'),C('2a5cc0')),'busB',aod=.5)
 for n,f in dict(ramp=ramp,barrier=barrier,highbar=highbar,bins=bins,pad=pad).items(): bake(f(),n)

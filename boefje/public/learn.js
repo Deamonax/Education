@@ -27,11 +27,17 @@ const WORDS = [['politie', 'משטרה', 'police'], ['rennen', 'לרוץ', 'run'
 export const SUBJECTS = { nl: ['math', 'spell', 'words', 'eng'], he: ['math', 'words', 'eng'] };
 let recent = [];
 export function question(sub, lv, lang) {
-  let q; for (let i = 0; i < 12; i++) { q = make(sub, lv, lang); if (!recent.includes(q.q)) break; } recent = [...recent, q.q].slice(-8); return q;
+  let q; for (let i = 0; i < 12; i++) { q = make(sub, lv, lang); if (!recent.includes(q.q + q.a)) break; } recent = [...recent, q.q + q.a].slice(-8); return q;
 }
 function make(sub, lv, lang) {
   if (sub === 'math') { const l = Math.max(1, Math.min(6, Math.floor(lv))), k = Math.random() < .3 ? Math.max(1, l - 1) : l, m = MATH[k - 1](); return { sub, q: m.q[lang] || m.q.nl, a: String(m.n), o: near(m.n, m.x), why: m.why[lang], ltr: !m.q[lang] || lang === 'nl' }; }
-  if (sub === 'spell') { const s = pick(SPELL); return { sub, q: 'Welk woord is goed geschreven?', id: s.w, a: s.w, o: mix([s.w, ...s.o]), why: s.why }; }
-  if (sub === 'words') { const L = lang === 'he' ? OPP_HE : OPP_NL, i = R(0, L.length - 1), f = Math.random() < .5 ? 0 : 1, a = L[i][1 - f], o = mix(L.filter((_, j) => j !== i)).slice(0, 3).map(p => p[1 - f]); return { sub, q: lang === 'he' ? `מה ההפך של "${L[i][f]}"?` : `Wat is het tegenovergestelde van "${L[i][f]}"?`, a, o: mix([a, ...o]), why: lang === 'he' ? `ההפך של "${L[i][f]}" הוא "${a}".` : `Het tegenovergestelde van "${L[i][f]}" is "${a}".` }; }
+  if (sub === 'spell') { const s = pick(SPELL); return { sub, q: 'Welk woord is goed geschreven?', id: s.w, w1: s.o[0], a: s.w, o: mix([s.w, ...s.o]), why: s.why }; }
+  if (sub === 'words') { const L = lang === 'he' ? OPP_HE : OPP_NL, i = R(0, L.length - 1), f = Math.random() < .5 ? 0 : 1, a = L[i][1 - f], CL = ['snel', 'druk', 'langzaam', 'rustig'], o = mix(L.filter((p, j) => j !== i && !(CL.includes(a) && CL.includes(p[1 - f])))).slice(0, 3).map(p => p[1 - f]); return { sub, q: lang === 'he' ? `מה ההפך של "${L[i][f]}"?` : `Wat is het tegenovergestelde van "${L[i][f]}"?`, a, o: mix([a, ...o]), why: lang === 'he' ? `ההפך של "${L[i][f]}" הוא "${a}".` : `Het tegenovergestelde van "${L[i][f]}" is "${a}".` }; }
   const w = pick(WORDS), n = lang === 'he' ? 1 : 0, o = mix(WORDS.filter(x => x !== w)).slice(0, 3).map(x => x[2]); return { sub, q: lang === 'he' ? `איך אומרים "${w[n]}" באנגלית?` : `Hoe zeg je "${w[n]}" in het Engels?`, a: w[2], o: mix([w[2], ...o]), why: lang === 'he' ? `"${w[n]}" באנגלית זה "${w[2]}".` : `"${w[n]}" is in het Engels "${w[2]}".`, optLtr: true };
+}
+
+// a question to answer while running: short, one step easier than at the police stop, and only one wrong answer next to the right one
+export function gateQuestion(sub, lv, lang) {
+  let q; for (let i = 0; i < 60; i++) { q = question(i > 40 ? 'math' : sub, i > 40 ? 3 : Math.max(1, lv - 1), lang); if (q.q.length <= 52 && q.o.every(o => o.length <= 11) && !/\d{3}\s*[+−]\s*\d{3}/.test(q.q) && !(q.sub === 'math' && q.q.length > 26)) break; }
+  const o = q.o.filter(x => x !== q.a); return { ...q, w: q.w1 || o[Math.floor(Math.random() * o.length)] };   // for spelling: the mistake that the explanation is about
 }
