@@ -9,7 +9,11 @@ export const brain=(skill,rng)=>{let memo=new Map(),q=[];return s=>{
     else if(cr){if(!memo.has(cr))memo.set(cr,rng()<skill?(n*2*s.rate*s.dmg*(-cr.z-1)/s.speed>cr.hp?cr.x:-cr.x):cr.x*(rng()<.5?1:-1));x=memo.get(cr)} else if(B?.on)x=B.x; else if(fn)x=fx;}
   q.push(x);const lag=Math.round((skill>.9?.18:.42)*60);s.tx=q.length>lag?q.shift():s.tx}};
 const mul=a=>()=>(a=a*16807%2147483647)/2147483647;
-export const play=(L,skill,up,seed,lay=seed)=>{const s=new Sim({seed:lay,level:L,up}),b=skill==='still'?()=>{}:skill==='left'?s=>{s.tx=-2.3}:brain(skill,mul(seed*31+7));let k=0;while(s.state==='run'&&s.t<240){b(s);s.step(1/40);s.events.length=0}return s};
+// cards: a player who builds on what he has, one who takes anything, one who ignores combos
+export const PICK={combo:(s,r)=>{const v={sparks:3,chain:2,chill:2.4,static:3,medic:2.6,recruit:2.6,wall:2.2,bounce:2.6,veteran:2.5,revenge:1.8,ember:2.4,steam:1.6,shatter:2,conduct:2,thorns:1.6,comet:1.7};return s.choice.map(k=>[k,v[k]+1.6*s.combo(k).length+r()*.6]).sort((a,b)=>b[1]-a[1])[0][0]},random:(s,r)=>s.choice[Math.floor(r()*s.choice.length)],bad:(s,r)=>[...s.choice].sort((a,b)=>s.combo(a).length-s.combo(b).length||r()-.5)[0]};
+const danger=s=>{const n=s.units.length,c=s.foes.filter(f=>f.z>-11&&f.z<0).length;return c/Math.max(1,n)};
+export const SPEND={smart:s=>s.boss?.on?(s.boss.stun>0||s.boss.hp<s.boss.max*.3?'hot':s.units.length<14?'call':null):danger(s)>1.1?'hot':s.gates.some(g=>g.z>-18&&!g.done)?null:s.units.length<s.c.expect(s.dist/s.end*s.c.steps(s.L),s.L)*.7?'call':danger(s)>.7?'hot':s.ember>=1&&(s.wait=(s.wait||0)+1)>160?(s.wait=0,'call'):null,hot:()=>'hot',call:()=>'call',never:()=>null,random:(s,r)=>r()<.01?(r()<.5?'hot':'call'):null};
+export const play=(L,skill,up,seed,lay=seed,{pick='combo',spend='smart'}={})=>{const rr=mul(seed*17+3);const s=new Sim({seed:lay,level:L,up,luck:seed}),b=skill==='still'?()=>{}:skill==='left'?s=>{s.tx=-2.3}:brain(skill,mul(seed*31+7));let k=0;while(s.state==='run'&&s.t<240){if(s.choice){s.choose(PICK[pick](s,rr));continue}if(s.ember>=1){const w=SPEND[spend](s,rr);if(w)s.spend(w)}b(s);s.step(1/40);s.events.length=0}return s};
 export const N=16;
 if(process.argv[1].endsWith('bots.mjs')){
  const ups=L=>{const n=Math.max(0,Math.round((L-1)*1.6));return{squad:Math.ceil(n/3),fire:Math.ceil((n-1)/3),dmg:Math.floor(n/3)}};
