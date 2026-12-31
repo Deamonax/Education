@@ -95,7 +95,7 @@ const extra = () => sim.perfect * 50 + sim.rights * RULES.right, score = () => M
 function start(kind = game0, lv = level) {
   game0 = kind; level = lv; sim = new Sim(kind === 'level' ? lv * 1313 : kind === 'day' ? dayN() : Math.random() * 1e9 | 0, kind === 'level' ? lv : 0, save.up, { pet: save.pet, boost: kind === 'level' ? save.next : [] }); if (kind === 'level' && save.next.length) { save.next = []; keep(); } hearts = 3; clean = true; result = null; lostN = 0; closeGate(); $('oops').hidden = true; if (save.day.d !== today()) save.day = { d: today(), s: 0 }; startBest = kind === 'day' ? save.day.s : save.best; missions();
   const B = kind === 'day' ? today() : 'all'; rivals = kind === 'level' ? [] : [...known(B).filter(r => !r.me).map(r => ({ s: r.s, n: () => nick([r.a, r.b], app.lang) })), ...app.players.filter(p => p !== save).map(p => ({ s: kind === 'day' ? (p.day.d === today() ? p.day.s : 0) : p.best, n: () => p.name })), { s: startBest, n: () => T().me }].filter(r => r.s > 0).sort((a, b) => a.s - b.s);
-  mode = 'run'; copZ = 9; copX = 1.2; learnK = 0; goods = 0; zone = themeAt(0); spin = 0; freeT = 0; sq = 0; cop.g.visible = false; cop = cops[Math.random() * 2 | 0]; endHow = ''; for (const id of ['title', 'end', 'learn', 'paused', 'panel']) $(id).hidden = true; screen = null; dressing = false; $('hud').hidden = false; $('chips').innerHTML = ''; $('hearts').hidden = kind === 'level'; $('hearts').innerHTML = heartsHTML(); sound.start(app.mute); bubble(shopkeeper, T().keeper, 2.6); introCop = false; tipT = 0; $('tip').classList.remove('on'); banner(kind === 'level' ? T().lvl(lv) : kind === 'day' ? T().daily : T().endless);
+  mode = 'run'; sw = null; copZ = 9; copX = 1.2; learnK = 0; goods = 0; zone = themeAt(0); spin = 0; freeT = 0; sq = 0; cop.g.visible = false; cop = cops[Math.random() * 2 | 0]; endHow = ''; for (const id of ['title', 'end', 'learn', 'paused', 'panel']) $(id).hidden = true; screen = null; dressing = false; $('hud').hidden = false; $('chips').innerHTML = ''; $('hearts').hidden = kind === 'level'; $('hearts').innerHTML = heartsHTML(); sound.start(app.mute); bubble(shopkeeper, T().keeper, 2.6); introCop = false; tipT = 0; $('tip').classList.remove('on'); banner(kind === 'level' ? T().lvl(lv) : kind === 'day' ? T().daily : T().endless);
 }
 const heartsHTML = () => [0, 1, 2].map(i => `<svg viewBox="0 0 24 24" class="${i < hearts ? '' : 'off'}"><path d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 7-10 13z"/></svg>`).join('');
 const banner = t => { $('zone').textContent = t; $('zone').classList.remove('on'); void $('zone').offsetWidth; $('zone').classList.add('on'); };
@@ -255,9 +255,17 @@ function size() { W = stage.clientWidth; H = stage.clientHeight; const pr = Math
 new ResizeObserver(size).observe(stage);
 // ---------- controls: swipe, tap or arrow keys
 let sw = null; const act = { left: () => sim.move(-1), right: () => sim.move(1), up: () => sim.jump(), down: () => sim.slide() };
-stage.addEventListener('pointerdown', e => { if (mode !== 'run' || e.target.closest('button')) return; sw = { x: e.clientX, y: e.clientY, used: false, id: e.pointerId }; });
-addEventListener('pointermove', e => { if (!sw || e.pointerId !== sw.id || mode !== 'run') return; const dx = e.clientX - sw.x, dy = e.clientY - sw.y; if (Math.max(Math.abs(dx), Math.abs(dy)) < 26) return; Math.abs(dx) > Math.abs(dy) ? act[dx > 0 ? 'right' : 'left']() : act[dy < 0 ? 'up' : 'down'](); sw.x = e.clientX; sw.y = e.clientY; if (!sw.used) sw.used = true; });
-addEventListener('pointerup', e => { if (sw && !sw.used && mode === 'run') act.up(); sw = null; }); addEventListener('pointercancel', () => sw = null);
+// One swipe is one step, however long it is: the same direction again needs a new swipe. Only a clear turn (up, then right) counts as a second move.
+const SWIPE = { first: 24, turn: 46, short: 11 };
+const dirOf = (dx, dy) => Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy < 0 ? 'up' : 'down';
+stage.addEventListener('pointerdown', e => { if (mode !== 'run' || sw || e.target.closest('button')) return; sw = { x: e.clientX, y: e.clientY, last: '', id: e.pointerId }; });
+addEventListener('pointermove', e => {
+  if (!sw || e.pointerId !== sw.id || mode !== 'run') return; const x = e.clientX, y = e.clientY, dx = x - sw.x, dy = y - sw.y, far = Math.max(Math.abs(dx), Math.abs(dy)), d = dirOf(dx, dy);
+  if (sw.last && d === sw.last) { sw.x = x; sw.y = y; return; }   // still the same swipe: move the starting point along
+  if (far < (sw.last ? SWIPE.turn : SWIPE.first)) return; act[d](); sw.last = d; sw.x = x; sw.y = y;
+});
+addEventListener('pointerup', e => { if (!sw || e.pointerId !== sw.id) return; if (!sw.last && mode === 'run') { const dx = e.clientX - sw.x, dy = e.clientY - sw.y; act[Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE.short ? 'up' : dirOf(dx, dy)](); } sw = null; });
+addEventListener('pointercancel', e => { if (sw && e.pointerId === sw.id) sw = null; });
 addEventListener('keydown', e => { const k = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'up', w: 'up', ' ': 'up', ArrowDown: 'down', s: 'down' }[e.key]; if (k && mode === 'run') { e.preventDefault(); if (!e.repeat) act[k](); } if (e.key === 'Escape') pause(); });
 function pause() { if (mode === 'run') { mode = 'pause'; $('paused').hidden = false; } else if (mode === 'pause') { mode = 'run'; $('paused').hidden = true; } }
 // ---------- menus and language
