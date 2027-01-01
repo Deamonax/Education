@@ -33,6 +33,15 @@
       var d = p.days[day()] || (p.days[day()] = { min: 0, n: 0 }); d.act = Math.round(((d.act || 0) + rec.min) * 10) / 10;
       return rec;
     }
+    /* ---------- rustig of afgeraffeld? gemeten aan het eigen tempo van het kind ----------
+       snel = onder 60% van het eigen rustige tempo én minder dan 60% goed. Snel en goed is gewoon knap. */
+    var SOORT = { reken: [/^Slim rekenen/, 20], puzzel: [/^Puzzels/, 24], woord: [/^Woorden/, 7], lezen: [/^Slim lezen/, 25], teken: [/^Leestekens/, 10], dictee: [/^Zinnendictee/, 12], werkw: [/^Werkwoorden/, 10] };
+    function tempo(p, soort, rec) {
+      var s = SOORT[soort]; if (!s || !rec || rec.n < 3 || typeof rec.rt !== 'number') return '';
+      var basis = s[1] * (p.groep <= 4 ? .5 : 1), eigen = log(p).filter(function (r) { return r !== rec && r.kind === 'cito' && s[0].test(r.title || '') && r.rt && r.n >= 5 && r.ok / r.n >= .6 && !(r.flags || []).length; }).slice(-9).map(function (r) { return r.rt; });
+      var grens = Math.max(1.2, Math.min(.6 * median(eigen.concat(basis)), .75 * basis));
+      return rec.rt >= grens ? 'rustig' : rec.ok / rec.n < .6 ? 'snel' : 'vlot';
+    }
     function current() { return open; }
     function addLog(p, rec) { rec.t = rec.t || new Date().toISOString(); rec.flags = rec.flags || []; log(p).push(rec); if (p.act.length > 300) p.act.splice(0, p.act.length - 300); }
 
@@ -250,11 +259,11 @@
       var recs = log(p).filter(function (r) { return (r.kind === 'zelf' || r.kind === 'toets') && r.rec; }).slice(-8).reverse();
       var when = function (r) { var d = new Date(r.t); return d.toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }); };
       var res = function (r) { return r.kind === 'zelf' ? (r.wpm ? r.wpm + ' wpm, ' + r.secs + ' s' : r.try ? 'poging van ' + r.try + ' wpm' : '') + (r.voiced !== null && r.voiced !== undefined ? ' · stem ' + r.voiced + '% van de tijd' : '') : r.n ? r.ok + ' van ' + r.n + ' goed' + (r.rt ? ' · ' + r.rt + ' s per antwoord' : '') : ''; };
-      var FL = { 'gestopt': 'halverwege gestopt', 'raden': 'antwoordde heel snel en vaak fout (raden?)', 'te snel': 'onmogelijk snel, telt niet mee', 'stil': 'bijna geen stem gehoord', 'snel klaar': 'veel korter dan normaal' };
+      var FL = { 'gehaast': 'te snel en veel fout, moest het rustig overdoen', 'gestopt': 'halverwege gestopt', 'raden': 'antwoordde heel snel en vaak fout (raden?)', 'te snel': 'onmogelijk snel, telt niet mee', 'stil': 'bijna geen stem gehoord', 'snel klaar': 'veel korter dan normaal' };
       var todo = log(p).filter(function (r) { return (r.kind === 'zelf' || r.kind === 'toets') && r.rec && !r.check; }).length;
       /* bovenaan: wat is er vandaag gedaan, en hoe vers is dit */
       var nu = new Date().toDateString(), vd = log(p).filter(function (r) { return NAMES[r.kind] && new Date(r.t).toDateString() === nu; }), af = vd.some(function (r) { return r.kind === 'schoolrondje'; }), pl = vd.some(function (r) { return r.kind === 'dagplan'; }), vl = vd.filter(function (r) { return r.kind !== 'dagplan' && r.kind !== 'schoolrondje'; });
-      var vandaag = '<section class="card oudervd"><h2>Vandaag</h2>' + (vl.length ? (af || pl ? '<p><b>' + (af && pl ? 'Het schoolrondje en het dagplan zijn af.' : af ? 'Het schoolrondje is af, met een gouden ei.' : 'Het dagplan is af.') + '</b></p>' : '') + '<ul class="vdl">' + vl.map(function (r) { return '<li><span>' + new Date(r.t).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }) + '</span><b>' + esc(r.title || NAMES[r.kind]) + '</b><small>' + (r.n ? r.ok + ' van ' + r.n + ' goed' : '') + (r.flags && r.flags.indexOf('gestopt') >= 0 ? (r.n ? ', ' : '') + 'gestopt' : '') + '</small></li>'; }).join('') + '</ul>' : '<p>Er is nog niets van vandaag. Oefent ' + esc(p.name) + ' op een ander apparaat? Dan komt het hier zodra dat apparaat internet heeft.</p>') +
+      var vandaag = '<section class="card oudervd"><h2>Vandaag</h2>' + (vl.length ? (af || pl ? '<p><b>' + (af && pl ? 'Het schoolrondje en het dagplan zijn af.' : af ? 'Het schoolrondje is af, met een gouden ei.' : 'Het dagplan is af.') + '</b></p>' : '') + '<ul class="vdl">' + vl.map(function (r) { return '<li><span>' + new Date(r.t).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }) + '</span><b>' + esc(r.title || NAMES[r.kind]) + '</b><small>' + (r.n ? r.ok + ' van ' + r.n + ' goed' : '') + (r.flags && r.flags.indexOf('gestopt') >= 0 ? (r.n ? ', ' : '') + 'gestopt' : '') + (r.tempo ? (r.n ? ', ' : '') + ({ snel: '<b class="snel">te snel</b>', rustig: 'rustig gewerkt', vlot: 'vlot en goed' })[r.tempo] : '') + '</small></li>'; }).join('') + '</ul>' : '<p>Er is nog niets van vandaag. Oefent ' + esc(p.name) + ' op een ander apparaat? Dan komt het hier zodra dat apparaat internet heeft.</p>') +
         '<div class="vers no-print"><span class="small" id="oudersync">' + (c.syncLine ? c.syncLine() : '') + '</span><button class="mini" data-a="vernieuw">Vernieuwen</button></div></section>';
       return vandaag + (todo ? '<button class="card go primary" data-a="z-review" data-t="next"><span class="playdot">' + icon('play') + '</span><div><b>' + todo + (todo === 1 ? ' opname' : ' opnames') + ' om na te kijken</b><small>Luisteren en fouten aantikken, ongeveer 2 minuten per tekst.</small></div></button>' : '') + '<section class="card ouder-dash"><h2>' + icon('chart') + ' Deze week alleen geoefend</h2><p class="small">Actieve minuten per dag: alleen de tijd dat ' + esc(p.name) + ' echt iets deed (stilzitten telt na 45 seconden niet meer mee). Een vlag betekent dat het dagplan af was.</p>' +
         '<div class="actbars">' + days.map(function (x) { return '<div class="ab"><span class="v">' + (x.min ? Math.round(x.min) : '') + '</span><i style="height:' + Math.round(100 * x.min / max) + '%"></i><span class="l">' + x.lab + (x.plan ? ' ' + icon('flag') : '') + '</span></div>'; }).join('') + '</div>' +
@@ -422,7 +431,7 @@
 
     return {
       begin: begin, end: end, mark: mark, answered: answered, current: current, addLog: addLog,
-      eggs: eggs, ei: ei, eiBlok: eiBlok, eiKnop: eiKnop, schoolKlaar: schoolKlaar, banked: banked, doneToday: doneToday, readCheck: readCheck, guessing: guessing,
+      eggs: eggs, tempo: tempo, ei: ei, eiBlok: eiBlok, eiKnop: eiKnop, schoolKlaar: schoolKlaar, banked: banked, doneToday: doneToday, readCheck: readCheck, guessing: guessing,
       wisOpnames: function (p) { (p.act || []).forEach(function (x) { if (x.rec) delRec(x.rec).catch(function () { }); }); },
       needsPin: needsPin, askPin: askPin, locked: locked, pinOn: pinOn,
       zelfView: zelfView, plan: plan, parentPanel: parentPanel, hydrateAudio: hydrateAudio, settingsRow: settingsRow,

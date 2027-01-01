@@ -141,6 +141,6 @@
       return false;
     }
     function ouders(g, kv) { var a = L.filter(function (x) { return g.q[x.id]; }), k = a.filter(function (x) { return H.box(g, x) >= 3; }), m = a.filter(function (x) { var r = g.q[x.id]; return r.b <= 1 && r.ok < r.n; }); return kv('Woorden geoefend', a.length + ' van ' + L.length) + kv('Echt gekend', k.length) + (m.length ? '<p><b>Nog lastig:</b> ' + m.map(function (x) { return esc(x.w); }).join(', ') + '. Gebruik deze woorden thuis eens in een gesprek.</p>' : '') + '<p class="small">"Echt gekend" is op drie verschillende dagen goed.</p>'; }
-    return { home: home, view: view, start: start, act: act, pct: pct, ouders: ouders, zet: zet };
+    return { weer: function (it) { var n = mk(it.x, it.m === 'raad' ? 'bet' : it.m); n.weer = true; return n; }, prep: prep, home: home, view: view, start: start, act: act, pct: pct, ouders: ouders, zet: zet };
   };
 })();

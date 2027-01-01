@@ -110,6 +110,6 @@
       return false;
     }
     function ouders(g, kv) { return IDS.map(function (t) { var x = g.ww && g.ww[t]; return kv(RG[t].naam, x && x.n ? x.ok + ' van ' + x.n + ' goed' : 'nog niet geoefend', x && x.n >= 3 && x.ok / x.n < .6); }).join(''); }
-    return { home: home, view: view, start: start, act: act, pct: pct, ouders: ouders, zet: zet, heeft: heeft };
+    return { weer: function (it) { var o, n = 0; do { o = maak(it.t, Math.random); } while ((o.zin || o.inf) === (it.zin || it.inf) && n++ < 9); return o; }, prep: prep, home: home, view: view, start: start, act: act, pct: pct, ouders: ouders, zet: zet, heeft: heeft };
   };
 })();
