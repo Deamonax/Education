@@ -1,0 +1,152 @@
+#sign|1|Shop door
+פתוח
+ראשון עד חמישי: 9:00 עד 19:00
+שישי: 9:00 עד 14:00
+שבת: סגור
+?When can't you shop here?|On Saturday|On Friday|On Sunday
+?What time does it close on Friday?|14:00|19:00|9:00
+#sign|1|Parking sign
+אסור לחנות כאן
+חניה לתושבים בלבד
+רכב זר ייגרר
+?Who may park here?|Residents only|Hotel guests|Everyone after 19:00
+?What happens to other cars?|They get towed|They pay 20 shekels|They get a warning
+#sign|1|In the elevator
+המעלית לא עובדת
+נא לעלות במדרגות
+סליחה ותודה
+?What is the problem?|The elevator is broken|The stairs are closed|The door is locked
+?What should you do?|Take the stairs|Wait ten minutes|Call the office
+#chat|1|Message from a friend
+היי, מה קורה?
+אני כבר כאן
+איפה אתה?
+אני יושב בחוץ ליד הדלת
+?Where is your friend?|Outside, near the door|Still at home|Inside, near the window
+?What does he want to know?|Where you are|What time it is|What you want to drink
+#chat|1|Message from mom
+בוקר טוב
+אתה בא היום לאכול?
+יש עוף ואורז
+תביא לחם בבקשה
+?What should you bring?|Bread|Rice|Chicken
+?What is the question?|Are you coming to eat?|Did you sleep well?|Are you at work?
+#note|1|Note on the fridge
+יצאתי לסופר
+חוזרת בעוד שעה
+יש סלט במקרר
+אל תאכל את העוגה!
+?What may you not eat?|The cake|The salad|The cheese
+?When will she be back?|In an hour|In the evening|In ten minutes
+#menu|1|Breakfast menu
+ארוחת בוקר ישראלית 62
+שתי ביצים, סלט, גבינות ולחם
+שקשוקה 54
+קפה או תה 12
+מיץ תפוזים 18
+?How much is a coffee?|12|18|54
+?What comes with the Israeli breakfast?|Eggs, salad, cheeses and bread|Shakshuka and juice|Fish, rice and tea
+#sign|1|At the beach
+אין מציל היום
+אסור להיכנס למים
+הים סוער מאוד
+?May you swim?|No, it is forbidden|Yes, near the lifeguard|Only children may
+?How is the sea?|Very rough|Calm|Very cold
+#chat|2|Changing plans
+סליחה, אני קצת מאחר
+יש המון פקקים בכניסה לעיר
+תזמינו בלעדיי, אני אגיע בעוד חצי שעה
+אם יש חומוס, תשמרו לי קצת
+?Why is he late?|Traffic into the city|He missed the train|He can't find parking
+?What should you do meanwhile?|Order without him|Wait outside|Go to another restaurant
+#chat|2|Family group
+שבת שלום לכולם!
+מי מגיע ביום שישי?
+אנחנו מתחילים לאכול בשבע
+דוד יוסי מביא יין, ואני מכינה דגים
+מישהו יכול להביא קינוח?
+?What is still missing?|A dessert|Wine|Fish
+?When does dinner start?|At seven|At six|At eight
+#letter|2|From the clinic
+שלום רב,
+תזכורת: יש לך תור לרופא ביום שלישי בשעה 10:20
+נא להגיע רבע שעה לפני הזמן ולהביא תעודת זהות
+לביטול התור יש להתקשר למרפאה
+?When should you be there?|15 minutes early|Exactly at 10:20|Half an hour early
+?How do you cancel?|By phoning the clinic|By answering this message|At the front desk only
+#letter|2|Electricity bill
+חשבון חשמל לחודשים מרץ ואפריל
+סכום לתשלום: 384 שקלים
+לתשלום עד 15 במאי
+אפשר לשלם באתר, בטלפון או בדואר
+?Until when can you pay?|15 May|30 April|1 March
+?How much is it?|384 shekels|315 shekels|484 shekels
+#letter|2|Notice in the building
+לכל הדיירים,
+ביום רביעי לא יהיו מים בבניין
+מהשעה שמונה בבוקר ועד השעה אחת בצהריים
+מומלץ למלא בקבוקים מראש
+ועד הבית
+?What is the advice?|Fill bottles beforehand|Stay at home|Close the windows
+?When does the water come back?|At one in the afternoon|At eight in the evening|On Thursday morning
+#letter|2|From school
+הורים יקרים,
+ביום חמישי הכיתה יוצאת לטיול בגליל
+נא לשלוח כובע, שני בקבוקי מים וכריכים
+הילדים יחזרו בשעה ארבע אחר הצהריים
+?What goes in the bag?|A hat, water and sandwiches|A towel and a swimsuit|A book and a pencil
+?When are they back?|At four in the afternoon|At five in the afternoon|On Friday
+#news|2|Weather
+מחר: חם מהרגיל
+בימים הקרובים יהיה חם ויבש בכל הארץ
+בירושלים 31 מעלות, בתל אביב 33 ובאילת 40
+ביום שבת תהיה ירידה בטמפרטורות
+?When does it get cooler?|On Saturday|Tomorrow|Next week
+?How hot is it in Jerusalem?|31|33|40
+#chat|2|Selling a bicycle
+שלום, האופניים עדיין למכירה?
+כן, במצב מצוין, כמעט לא רכבו עליהם
+אפשר לבוא לראות מחר אחרי העבודה?
+בטח, אבל רק אחרי שש. המחיר סופי
+?What is true about the price?|It is fixed|It can be lower|It is not decided
+?When can the buyer come?|Tomorrow after six|Today after work|In the morning
+#menu|2|Dinner menu
+מנות עיקריות
+דג אפוי בתנור עם ירקות 98
+קציצות ברוטב עגבניות ואורז 72
+פסטה ברוטב שמנת ופטריות 68
+לכל מנה אפשר להוסיף סלט קטן ב־15
+?What is in the pasta sauce?|Cream and mushrooms|Tomatoes and cheese|Fish and lemon
+?What does a small salad cost extra?|15|68|12
+#news|2|Train works
+שיבושים בתנועת הרכבות
+בסוף השבוע לא יהיו רכבות בין חיפה לתל אביב
+הסיבה: עבודות על המסילה
+הנוסעים יוכלו לעלות על אוטובוסים ללא תשלום
+?What replaces the train?|Free buses|Cheap taxis|Nothing
+?Why are there no trains?|Work on the track|A strike|Bad weather
+#news|3|A library in the market
+בשוק של באר שבע נפתחה ספרייה קטנה בין דוכני הירקות. הספרים ניתנים בחינם, ומי שרוצה יכול להשאיר ספר משלו. "אנשים באים לקנות עגבניות והולכים הביתה עם סיפור", אומרת המנהלת. בחודש הראשון כבר הוחלפו שם יותר מאלף ספרים.
+?Where is the library?|Between the vegetable stalls|Next to a school|In an old bus
+?What do the books cost?|Nothing|One shekel each|The price of a tomato
+#news|3|Less time on the phone
+בית ספר בחיפה החליט שהתלמידים ישאירו את הטלפונים בכניסה. בהתחלה רבים מהם כעסו, אבל אחרי שבועיים משהו השתנה. בהפסקות חזרו לשחק כדורגל ולדבר. גם המורים אומרים שהשיעורים שקטים יותר. עכשיו בתי ספר נוספים שוקלים לעשות אותו דבר.
+?How did pupils react at first?|Many were angry|They were happy|Nobody noticed
+?What are other schools doing?|Considering the same|Saying it is a bad idea|Buying new phones
+#letter|3|Letter from the landlord
+שלום,
+חוזה השכירות שלך מסתיים בסוף יוני. אני מציע להאריך אותו בשנה נוספת באותם תנאים, אבל שכר הדירה יעלה במאתיים שקלים בחודש. אם אתה מעוניין, אשמח לקבל תשובה עד סוף החודש. אם לא, אצטרך להתחיל לחפש דייר חדש.
+?What changes?|The rent goes up by 200 a month|The contract gets shorter|You must leave in June
+?What does he want from you?|An answer by the end of the month|The rent in advance|A new tenant
+#story|3|The wrong bus
+עליתי על האוטובוס בלי לקרוא את השלט. רק אחרי עשרים דקות הבנתי שאנחנו נוסעים לכיוון ההפוך. הנהג צחק ואמר: "אל תדאג, גם הים יפה". בסוף ירדתי בתחנה האחרונה, קניתי גלידה וישבתי מול הגלים. לפגישה לא הגעתי, אבל זה היה היום הכי טוב בשבוע.
+?What went wrong?|He didn't read the sign|He fell asleep|The bus broke down
+?How did it end?|With ice cream by the sea|In time for the meeting|With an angry driver
+#story|3|Grandma's recipe
+סבתא שלי אף פעם לא כתבה מתכונים. כשביקשתי ממנה את המתכון של המרק, היא אמרה: "קצת מזה, קצת מזה, עד שזה טעים". עמדתי לידה במטבח ורשמתי הכול. בפעם הראשונה שבישלתי לבד יצא לי מלוח מדי. היא טעמה, חייכה ואמרה שגם שלה יצא ככה בהתחלה.
+?How did he get the recipe?|He stood next to her and wrote it down|She sent him a letter|He found it in a book
+?What was wrong with his first soup?|Too salty|Too hot|Too sweet
+#news|3|Opinion: reading the headline
+כולנו קוראים כותרות ומשתפים אותן לפני שקראנו את הכתבה. הרבה פעמים אנחנו אפילו לא לוחצים על הקישור. אבל כותרת טובה נכתבת כדי למשוך תשומת לב, ולא תמיד כדי להסביר. לכן כדאי לעצור לרגע, לקרוא עד הסוף, ורק אז להחליט אם לשתף.
+?What is the advice?|Read to the end before sharing|Never read headlines|Share less often with family
+?What is a headline made for, says the writer?|To draw attention|To explain everything|To make people laugh

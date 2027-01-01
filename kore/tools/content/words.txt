@@ -1,0 +1,641 @@
+לא|lo|no, not
+אני|ani|I
+זה|ze|this (m.)
+אתה|ata|you (m.)
+מה|ma|what
+הוא|hu|he
+היא|hi|she
+של|shel|of, belonging to
+כן|ken|yes
+אבל|aval|but
+יש|yesh|there is
+שלי|sheli|mine
+כל|kol|all, every
+בסדר|beseder|okay, fine
+טוב|tov|good
+היה|haya|was
+אנחנו|anachnu|we
+רוצה|rotze|want
+אז|az|so, then
+יודע|yodea|know (m.)
+רק|rak|only
+הם|hem|they
+יכול|yachol|can (m.)
+אותי|oti|me
+יותר|yoter|more
+כאן|kan|here
+עכשיו|achshav|now
+או|o|or
+אחד|echad|one (m.)
+משהו|mashehu|something
+צריך|tzarich|need (m.)
+כמו|kmo|like, as
+איך|eich|how
+אין|ein|there isn't
+נכון|nachon|right, correct
+לעשות|laasot|to do
+תודה|toda|thanks
+מי|mi|who
+שם|sham|there
+חושב|choshev|think (m.)
+כמה|kama|how many
+פשוט|pashut|simple
+אולי|ulai|maybe
+באמת|beemet|really
+כי|ki|because
+גם|gam|also
+למה|lama|why
+דבר|davar|thing
+עוד|od|more, another
+כבר|kvar|already
+מאוד|meod|very
+לפני|lifnei|before
+הרבה|harbe|a lot
+בבקשה|bevakasha|please
+הולך|holech|go, walk (m.)
+קדימה|kadima|forward, let's go
+אומר|omer|say (m.)
+יהיה|yihye|will be (m.)
+פעם|paam|once, a time
+זמן|zman|time
+עדיין|adayin|still
+ממש|mamash|really, truly
+איפה|eifo|where
+קצת|ktzat|a little
+מישהו|mishehu|someone
+לראות|lirot|to see
+אבא|aba|dad
+אמא|ima|mom
+הכל|hakol|everything
+ללכת|lalechet|to go
+בדיוק|bediyuk|exactly
+אנשים|anashim|people
+לדבר|ledaber|to speak
+חייב|chayav|must (m.)
+שוב|shuv|again
+היום|hayom|today
+קרה|kara|happened
+אוהב|ohev|love (m.)
+תמיד|tamid|always
+יום|yom|day
+חבר|chaver|friend (m.)
+בטוח|batuach|sure, safe
+בגלל|biglal|because of
+שלום|shalom|hello, peace
+אחרי|acharei|after
+רגע|rega|a moment
+ילד|yeled|boy, child
+ילדה|yalda|girl
+ילדים|yeladim|children
+בית|bayit|house
+מספיק|maspik|enough
+כלום|klum|nothing
+מקום|makom|place
+לקחת|lakachat|to take
+ככה|kacha|like this
+אפשר|efshar|possible
+קשה|kashe|hard, difficult
+שנים|shanim|years
+גדול|gadol|big (m.)
+קטן|katan|small (m.)
+קטנה|ktana|small (f.)
+יפה|yafe|beautiful
+סליחה|slicha|sorry, excuse me
+לילה|layla|night
+בוקר|boker|morning
+ערב|erev|evening
+כסף|kesef|money
+עבודה|avoda|work
+מוכן|muchan|ready
+נחמד|nechmad|nice
+מהר|maher|fast
+מחר|machar|tomorrow
+אתמול|etmol|yesterday
+בעיה|beaya|problem
+סוף|sof|end
+חיים|chayim|life
+בחור|bachur|guy
+איש|ish|man
+אישה|isha|woman
+תשובה|tshuva|answer
+שאלה|sheela|question
+חשוב|chashuv|important
+ראשון|rishon|first
+אחרון|acharon|last
+מאוחר|meuchar|late
+מוקדם|mukdam|early
+שלוש|shalosh|three (f.)
+ארבע|arba|four (f.)
+חמש|chamesh|five (f.)
+שש|shesh|six (f.)
+שבע|sheva|seven (f.)
+שמונה|shmone|eight (f.)
+תשע|tesha|nine (f.)
+עשר|eser|ten (f.)
+מאה|mea|hundred
+אלף|elef|thousand
+עולם|olam|world
+מושג|musag|concept, a clue
+שעות|shaot|hours
+שעה|shaa|hour
+דקה|daka|minute
+דקות|dakot|minutes
+חדש|chadash|new (m.)
+חדר|cheder|room
+דלת|delet|door
+חלון|chalon|window
+שולחן|shulchan|table
+כיסא|kise|chair
+מיטה|mita|bed
+מטבח|mitbach|kitchen
+שירותים|sherutim|toilets
+מים|mayim|water
+לחם|lechem|bread
+חלב|chalav|milk
+ביצה|beitza|egg
+ביצים|beitzim|eggs
+גבינה|gvina|cheese
+בשר|basar|meat
+עוף|of|chicken
+דג|dag|fish
+אורז|orez|rice
+סלט|salat|salad
+עגבניה|agvania|tomato
+מלפפון|melafefon|cucumber
+תפוח|tapuach|apple
+תפוז|tapuz|orange
+בננה|banana|banana
+לימון|limon|lemon
+סוכר|sukar|sugar
+מלח|melach|salt
+קפה|kafe|coffee
+תה|te|tea
+יין|yayin|wine
+בירה|bira|beer
+מיץ|mitz|juice
+עוגה|uga|cake
+גלידה|glida|ice cream
+שוקולד|shokolad|chocolate
+חומוס|chumus|hummus
+פלאפל|falafel|falafel
+מסעדה|misada|restaurant
+תפריט|tafrit|menu
+חשבון|cheshbon|bill, account
+מחיר|mechir|price
+שקל|shekel|shekel
+זול|zol|cheap
+יקר|yakar|expensive, dear
+חנות|chanut|shop
+סופר|super|supermarket
+שוק|shuk|market
+מבצע|mivtza|sale, special offer
+הנחה|hanacha|discount
+פתוח|patuach|open
+סגור|sagur|closed
+כניסה|knisa|entrance
+יציאה|yetzia|exit
+רחוב|rechov|street
+כביש|kvish|road
+עיר|ir|city
+תחנה|tachana|station, stop
+אוטובוס|otobus|bus
+רכבת|rakevet|train
+מונית|monit|taxi
+מכונית|mechonit|car
+חניה|chanaya|parking
+שדה|sade|field
+מטוס|matos|plane
+כרטיס|kartis|ticket, card
+דרכון|darkon|passport
+מזוודה|mizvada|suitcase
+ימין|yamin|right (side)
+שמאל|smol|left (side)
+ישר|yashar|straight
+קרוב|karov|near
+רחוק|rachok|far
+למעלה|lemaala|up, upstairs
+למטה|lemata|down, downstairs
+בפנים|bifnim|inside
+בחוץ|bachutz|outside
+בית ספר|beit sefer|school
+מורה|more|teacher
+תלמיד|talmid|pupil
+שיעור|shiur|lesson
+מבחן|mivchan|test, exam
+עיפרון|iparon|pencil
+עט|et|pen
+מילה|mila|word
+אות|ot|letter (alphabet)
+שפה|safa|language, lip
+עברית|ivrit|Hebrew
+אנגלית|anglit|English
+עיתון|iton|newspaper
+חדשות|chadashot|news
+טלפון|telefon|telephone
+מחשב|machshev|computer
+הודעה|hodaa|message
+סיסמה|sisma|password
+דואר|doar|mail, post
+כתובת|ktovet|address
+משפחה|mishpacha|family
+אח|ach|brother
+אחות|achot|sister, nurse
+סבא|saba|grandpa
+סבתא|savta|grandma
+דוד|dod|uncle
+דודה|doda|aunt
+בן|ben|son
+בת|bat|daughter
+תינוק|tinok|baby
+חתונה|chatuna|wedding
+יום הולדת|yom huledet|birthday
+מתנה|matana|gift
+חג|chag|holiday
+שבת|shabat|Saturday, Shabbat
+שבוע|shavua|week
+חודש|chodesh|month
+שנה|shana|year
+קיץ|kayitz|summer
+חורף|choref|winter
+סתיו|stav|autumn
+אביב|aviv|spring
+שמש|shemesh|sun
+גשם|geshem|rain
+רוח|ruach|wind, spirit
+חם|cham|hot
+קר|kar|cold
+ים|yam|sea
+חוף|chof|beach
+הר|har|mountain
+עץ|etz|tree, wood
+פרח|perach|flower
+כלב|kelev|dog
+חתול|chatul|cat
+סוס|sus|horse
+ציפור|tzipor|bird
+ראש|rosh|head
+יד|yad|hand
+רגל|regel|leg, foot
+עין|ayin|eye
+אוזן|ozen|ear
+פה|pe|mouth
+לב|lev|heart
+בטן|beten|belly
+גב|gav|back
+דם|dam|blood
+רופא|rofe|doctor (m.)
+רופאה|rofaa|doctor (f.)
+תרופה|trufa|medicine
+חולה|chole|sick
+בריא|bari|healthy
+כואב|koev|hurts
+בית חולים|beit cholim|hospital
+עזרה|ezra|help
+משטרה|mishtara|police
+סכנה|sakana|danger
+זהירות|zehirut|caution
+אסור|asur|forbidden
+מותר|mutar|allowed
+בגד|beged|garment
+חולצה|chultza|shirt
+מכנסיים|michnasayim|trousers
+נעליים|naalayim|shoes
+שמלה|simla|dress
+כובע|kova|hat
+תיק|tik|bag, file
+משקפיים|mishkafayim|glasses
+צבע|tzeva|color
+אדום|adom|red
+כחול|kachol|blue
+ירוק|yarok|green
+צהוב|tzahov|yellow
+לבן|lavan|white
+שחור|shachor|black
+חום|chum|brown
+ורוד|varod|pink
+כתום|katom|orange (color)
+שמח|sameach|happy
+עצוב|atzuv|sad
+עייף|ayef|tired
+רעב|raev|hungry
+צמא|tzame|thirsty
+כועס|koes|angry
+חכם|chacham|smart
+חזק|chazak|strong
+חלש|chalash|weak
+נקי|naki|clean
+מלוכלך|meluchlach|dirty
+ארוך|aroch|long
+קצר|katzar|short
+גבוה|gavoha|tall, high
+נמוך|namuch|low, short
+כבד|kaved|heavy
+קל|kal|easy, light
+מלא|male|full
+ריק|reik|empty
+אחר|acher|other
+אותו דבר|oto davar|the same thing
+לאכול|leechol|to eat
+לשתות|lishtot|to drink
+לישון|lishon|to sleep
+לקום|lakum|to get up
+לבוא|lavo|to come
+לצאת|latzet|to go out
+לחזור|lachzor|to return
+להיכנס|lehikanes|to enter
+לשבת|lashevet|to sit
+לעמוד|laamod|to stand
+לקנות|liknot|to buy
+למכור|limkor|to sell
+לשלם|leshalem|to pay
+לפתוח|liftoach|to open
+לסגור|lisgor|to close
+לקרוא|likro|to read, to call
+לכתוב|lichtov|to write
+ללמוד|lilmod|to learn
+לשמוע|lishmoa|to hear
+להקשיב|lehakshiv|to listen
+לחשוב|lachshov|to think
+לזכור|lizkor|to remember
+לשכוח|lishkoach|to forget
+להבין|lehavin|to understand
+לשאול|lishol|to ask
+לענות|laanot|to answer
+לעזור|laazor|to help
+לחכות|lechakot|to wait
+לחפש|lechapes|to look for
+למצוא|limtzo|to find
+לתת|latet|to give
+לקבל|lekabel|to receive
+לשלוח|lishloach|to send
+להביא|lehavi|to bring
+לשים|lasim|to put
+להתחיל|lehatchil|to start
+לגמור|ligmor|to finish
+להמשיך|lehamshich|to continue
+לעבוד|laavod|to work
+לנוח|lanuach|to rest
+לשחק|lesachek|to play
+לצחוק|litzchok|to laugh
+לבכות|livkot|to cry
+לנסוע|linsoa|to travel, drive
+לטוס|latus|to fly
+לגור|lagur|to live (reside)
+להתקשר|lehitkasher|to phone
+לפגוש|lifgosh|to meet
+לבשל|levashel|to cook
+לנקות|lenakot|to clean
+להגיד|lehagid|to say, tell
+לדעת|ladaat|to know
+להיות|lihiyot|to be
+מכתב|michtav|letter (mail)
+סיפור|sipur|story
+שיר|shir|song, poem
+סרט|seret|movie
+תמונה|tmuna|picture
+מפתח|mafteach|key
+ארנק|arnak|wallet
+מעלית|maalit|elevator
+קומה|koma|floor, storey
+דירה|dira|apartment
+שכן|shachen|neighbor
+מדרגות|madregot|stairs
+חשמל|chashmal|electricity
+מזגן|mazgan|air conditioner
+מגבת|magevet|towel
+סבון|sabon|soap
+פגישה|pgisha|meeting, appointment
+תור|tor|queue, appointment
+טופס|tofes|form
+חתימה|chatima|signature
+תאריך|taarich|date
+שם משפחה|shem mishpacha|surname
+ממשלה|memshala|government
+ראש הממשלה|rosh hamemshala|prime minister
+כנסת|kneset|parliament
+צבא|tzava|army
+מלחמה|milchama|war
+חדשה|chadasha|new (f.)
+טובה|tova|good (f.)
+צריכה|tzricha|need (f.)
+יודעת|yodaat|know (f.)
+הולכת|holechet|go, walk (f.)
+על|al|on, about
+לי|li|to me
+אם|im|if
+עם|im|with
+אותו|oto|him, it
+הזה|haze|this (the ... this)
+אל|el|to, toward
+לו|lo|to him
+זאת|zot|this (f.)
+כדי|kdei|in order to
+אותה|ota|her
+הייתי|hayiti|I was
+עושה|ose|do, make (m.)
+האם|haim|(opens a yes/no question)
+נראה|nire|seems, looks
+יכולה|yechola|can (f.)
+אתם|atem|you (plural)
+עד|ad|until
+לה|la|to her
+אותם|otam|them
+הנה|hine|here is
+הייתה|hayta|was (f.)
+אף|af|no (one), nose
+חשבתי|chashavti|I thought
+מצטער|mitztaer|sorry (m.)
+צריכים|tzrichim|need (plural)
+בוא|bo|come!
+היו|hayu|were
+חושבת|choshevet|think (f.)
+אחת|achat|one (f.)
+שום|shum|no, garlic
+אפילו|afilu|even
+אדוני|adoni|sir
+יכולים|yecholim|can (plural)
+בטח|betach|of course
+קורה|kore|happens
+האלה|haele|these
+מדי|midai|too (much)
+רואה|roe|see (m.)
+הזאת|hazot|this (the ... this, f.)
+כולם|kulam|everyone
+איתך|itcha|with you (m.)
+אמר|amar|he said
+איזה|eize|which (m.)
+אדם|adam|person
+תראה|tire|look! (m.)
+דברים|dvarim|things
+מבין|mevin|understand (m.)
+בשביל|bishvil|for
+דרך|derech|way, through
+אותנו|otanu|us
+בואו|bou|come! let's (plural)
+תהיה|tihye|will be (f.)
+הכי|hachi|the most
+תן|ten|give! (m.)
+כזה|kaze|such, like this
+לכם|lachem|to you (plural)
+ביותר|beyoter|the most, extremely
+אוכל|ochel|food, eats
+איתי|iti|with me
+יודעים|yodim|know (plural)
+לומר|lomar|to say
+כאילו|keilu|as if
+הביתה|habayta|home(wards)
+די|dai|enough, quite
+שני|shnei|two (of)
+בלי|bli|without
+מנסה|menase|try
+כמובן|kamuvan|of course, naturally
+מדבר|medaber|speak (m.)
+נהדר|nehedar|wonderful
+אוהבת|ohevet|love (f.)
+אך|ach|but, however
+אומרת|omeret|say (f.)
+לעולם|leolam|forever, (n)ever
+ממני|mimeni|from me
+רוצים|rotzim|want (plural)
+הלילה|halayla|tonight
+האמת|haemet|the truth
+עבור|avur|for (formal)
+תגיד|tagid|tell me! (m.)
+בי|bi|in me
+מעולם|meolam|never (before)
+עושים|osim|do (plural)
+מרגיש|margish|feel (m.)
+רציתי|ratziti|I wanted
+נמצא|nimtza|is located, is found
+אכפת|ichpat|care(s), matters
+הולכים|holchim|go (plural)
+כדאי|kedai|worth it
+עובד|oved|work (m.), employee
+חכה|chake|wait! (m.)
+לאן|lean|where to
+עשה|asa|did, made
+איתו|ito|with him
+נוכל|nuchal|we will be able to
+לגבי|legabei|regarding
+נשמע|nishma|sounds, is heard
+עשיתי|asiti|I did
+בכלל|bichlal|at all
+מספר|mispar|number
+מכיר|makir|know (a person)
+ללא|lelo|without (formal)
+גברת|gveret|lady, Mrs
+רע|ra|bad
+נלך|nelech|we will go
+ידעתי|yadati|I knew
+מתי|matai|when
+חייבים|chayavim|must (plural)
+הן|hen|they (f.)
+חלק|chelek|part
+מאמין|maamin|believe
+במקום|bimkom|instead of
+גבר|gever|man
+זוכר|zocher|remember (m.)
+הגיע|higia|arrived
+מקווה|mekave|hope
+כנראה|kanire|apparently
+כאשר|kaasher|when (formal)
+היינו|hayinu|we were
+לבד|levad|alone
+כמעט|kimat|almost
+נעשה|naase|we will do
+דולר|dolar|dollar
+שמעתי|shamati|I heard
+לגמרי|legamrei|completely
+החוצה|hachutza|outwards
+בין|bein|between
+הבא|haba|the next
+מאז|meaz|since then
+בחזרה|bachazara|back
+קודם|kodem|earlier, first
+אחרת|acheret|otherwise, other (f.)
+מגיע|magia|arrives, deserves
+להגיע|lehagia|to arrive
+מבינה|mevina|understand (f.)
+ברור|barur|clear
+בהחלט|behechlet|definitely
+כלומר|klomar|that is, meaning
+יחד|yachad|together
+במשך|bemeshech|during
+לפחות|lefachot|at least
+אהיה|ehye|I will be
+מוזר|muzar|strange
+כעת|kaet|now (formal)
+יופי|yofi|great, beauty
+הערב|haerev|this evening
+ספר|sefer|book
+מזל|mazal|luck
+אלא|ela|but rather
+חברים|chaverim|friends
+היכן|heichan|where (formal)
+כולנו|kulanu|all of us
+מקרה|mikre|case, chance
+ביחד|beyachad|together
+להישאר|lehishaer|to stay
+כרגע|karega|right now
+תקשיב|takshiv|listen! (m.)
+קשר|kesher|connection, knot
+באופן|beofen|in a ... way
+ימים|yamim|days
+מקבל|mekabel|receive
+בתוך|betoch|inside
+תפסיק|tafsik|stop it! (m.)
+מדוע|madua|why (formal)
+קח|kach|take! (m.)
+יקרה|yekara|expensive, dear (f.)
+סוג|sug|kind, sort
+ממנו|mimenu|from him
+היחיד|hayachid|the only one
+לפעמים|lifamim|sometimes
+רעיון|raayon|idea
+למען|lemaan|for the sake of
+מיד|miyad|immediately
+משחק|mischak|game
+צודק|tzodek|right (you're right)
+עצמי|atzmi|myself
+איזו|eizo|which (f.)
+לעזוב|laazov|to leave
+לשמור|lishmor|to keep, guard
+יהיו|yihyu|will be (plural)
+גדולה|gdola|big (f.)
+לעצור|laatzor|to stop
+שלושה|shlosha|three (m.)
+להשיג|lehasig|to get hold of
+נורא|nora|terrible
+סיבה|siba|reason
+מחוץ|michutz|outside (of)
+לכן|lachen|therefore
+אתכם|etchem|you (object, plural)
+אמיתי|amiti|real
+סתם|stam|just because, kidding
+אומרים|omrim|say (plural)
+חוץ|chutz|except
+רב|rav|much, rabbi
+להתראות|lehitraot|goodbye
+גרוע|garua|awful
+לוקח|lokeach|take (m.)
+פנים|panim|face
+להשתמש|lehishtamesh|to use
+מדהים|madhim|amazing
+מצחיק|matzchik|funny
+קיבלתי|kibalti|I received
+מצאתי|matzati|I found
+נגד|neged|against
+לעבור|laavor|to pass, move
+ליד|leyad|next to
+פחות|pachot|less
+מפה|mapa|map, tablecloth
+הבנתי|hevanti|I understood
+לנסות|lenasot|to try
+ארוחה|arucha|meal
+נגמר|nigmar|is finished, ran out
+יוצא|yotze|goes out
+אחרים|acherim|others
+פעמים|peamim|times
+חודשים|chodashim|months
+סיכוי|sikui|chance
+אהבה|ahava|love

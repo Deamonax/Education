@@ -1,0 +1,24 @@
+כתב|writing|כתב:katav:wrote,מכתב:michtav:letter,כתובת:ktovet:address,לכתוב:lichtov:to write,כתבה:katava:article
+ספר|telling, counting|ספר:sefer:book,סיפור:sipur:story,מספר:mispar:number,ספרייה:sifriya:library,לספר:lesaper:to tell
+עבד|work|עבודה:avoda:work,עובד:oved:worker,לעבוד:laavod:to work,מעבדה:maabada:lab,עבדתי:avadeti:I worked
+למד|learning|ללמוד:lilmod:to learn,תלמיד:talmid:pupil,לימודים:limudim:studies,מלמד:melamed:teaches,למדתי:lamadeti:I learned
+חבר|connecting|חבר:chaver:friend,חברה:chevra:company,מחברת:machberet:notebook,לחבר:lechaber:to connect,חיבור:chibur:connection
+שמר|guarding|לשמור:lishmor:to guard,שומר:shomer:guard,משמרת:mishmeret:shift,שמור:shamur:reserved,שמירה:shmira:guarding
+פתח|opening|לפתוח:liftoach:to open,מפתח:mafteach:key,פתוח:patuach:open,פתיחה:pticha:opening,פתח:petach:doorway
+סגר|closing|לסגור:lisgor:to close,סגור:sagur:closed,מסגרת:misgeret:frame,סגר:seger:lockdown,סגירה:sgira:closing
+שמע|hearing|לשמוע:lishmoa:to hear,שמעתי:shamati:I heard,משמעות:mashmaut:meaning,נשמע:nishma:sounds like,שמיעה:shmia:hearing
+נסע|travelling|לנסוע:linsoa:to travel,נסיעה:nesia:trip,נוסע:nosea:passenger,נסעתי:nasati:I travelled,נוסעים:nosim:passengers
+בשל|cooking|לבשל:levashel:to cook,בישול:bishul:cooking,מבשל:mevashel:cooks,בישלתי:bishalti:I cooked,מבושל:mevushal:cooked
+חשב|thinking|לחשוב:lachshov:to think,מחשב:machshev:computer,חשבון:cheshbon:bill,מחשבה:machshava:thought,חשוב:chashuv:important
+קרא|reading, calling|לקרוא:likro:to read,קורא:kore:reader,קריאה:kria:reading,קראתי:karati:I read,מקרא:mikra:scripture
+שלם|whole, paying|לשלם:leshalem:to pay,תשלום:tashlum:payment,שלום:shalom:peace,שלם:shalem:whole,משלם:meshalem:pays
+זכר|remembering|לזכור:lizkor:to remember,זיכרון:zikaron:memory,מזכרת:mazkeret:souvenir,להזכיר:lehazkir:to remind,מזכירה:mazkira:secretary
+דבר|speaking|לדבר:ledaber:to speak,דיבור:dibur:speech,מדבר:medaber:speaks,דובר:dover:spokesman,דיברנו:dibarnu:we spoke
+שחק|playing|לשחק:lesachek:to play,משחק:mischak:game,שחקן:sachkan:actor,משחקים:mischakim:games,שיחקנו:sichaknu:we played
+רכב|riding|רכבת:rakevet:train,רכב:rechev:vehicle,לרכוב:lirkov:to ride,רוכב:rochev:rider,הרכבה:harkava:assembly
+עזר|helping|לעזור:laazor:to help,עזרה:ezra:help,עוזר:ozer:assistant,עזרתי:azarti:I helped,נעזר:neezar:got help from
+גדל|growing|גדול:gadol:big,לגדול:ligdol:to grow,מגדל:migdal:tower,גודל:godel:size,גידול:gidul:growth
+צלם|picturing|לצלם:letzalem:to photograph,צלם:tzalam:photographer,מצלמה:matzlema:camera,צילום:tzilum:photo,צילמתי:tzilamti:I photographed
+נקה|cleaning|לנקות:lenakot:to clean,ניקיון:nikayon:cleaning,מנקה:menake:cleaner
+שכר|renting|לשכור:liskor:to rent,שכירות:schirut:rent,משכורת:maskoret:salary,השכרה:haskara:rental,שכר:sachar:wage
+קנה|buying|לקנות:liknot:to buy,קנייה:kniya:purchase,קניון:kanyon:mall,קונה:kone:buyer,קניתי:kaniti:I bought

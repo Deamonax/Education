@@ -1,0 +1,76 @@
+ב+*בית|babayit|in the house
+ה+*בית|habayit|the house
+ל+*בית|labayit|to the house
+מ+ה+*בית|mehabayit|from the house
+ו+ה+*בית|vehabayit|and the house
+ש+ב+*בית|shebabayit|that's in the house
+ו+*אני|veani|and I
+ש+*אני|sheani|that I
+כש+*אני|ksheani|when I
+ו+*אז|veaz|and then
+ב+*עבודה|baavoda|at work
+ה+*עבודה|haavoda|the work
+מ+ה+*עבודה|mehaavoda|from work
+ב+*רחוב|barechov|in the street
+ה+*ילדים|hayeladim|the children
+ש+ה+*ילדים|shehayeladim|that the children
+ל+*ילדים|layeladim|for the children
+ו+ה+*ילדים|vehayeladim|and the children
+ב+*מסעדה|bamisada|in the restaurant
+ל+*מסעדה|lamisada|to the restaurant
+ה+*מכונית|hamechonit|the car
+ב+*מכונית|bamechonit|in the car
+ש+ב+*מכונית|shebamechonit|that's in the car
+ה+*רכבת|harakevet|the train
+מ+ה+*רכבת|meharakevet|from the train
+ב+*רכבת|barakevet|on the train
+כש+ה+*רכבת|ksheharakevet|when the train
+ל+*רופא|larofe|to the doctor
+ה+*רופא|harofe|the doctor
+ש+ה+*רופא|sheharofe|that the doctor
+ב+*קיץ|bakayitz|in the summer
+ב+*חורף|bachoref|in the winter
+מ+*מחר|mimachar|from tomorrow
+ה+*שבוע|hashavua|this week
+ב+*שבת|beshabat|on Shabbat
+ו+ב+*שבת|uveshabat|and on Shabbat
+ב+*ירושלים|birushalayim|in Jerusalem
+מ+*ירושלים|mirushalayim|from Jerusalem
+ל+*תל אביב|letel aviv|to Tel Aviv
+ו+*מה|uma|and what
+ש+*יש|sheyesh|that there is
+כש+*יש|ksheyesh|when there is
+ו+*אין|veein|and there isn't
+ש+*לא|shelo|that not
+ו+*לא|velo|and not
+ל+*פה|lepo|to here
+מ+*כאן|mikan|from here
+ה+*משפחה|hamishpacha|the family
+ל+*משפחה|lamishpacha|to the family
+ו+ל+*משפחה|velamishpacha|and to the family
+ה+*שכן|hashachen|the neighbor
+מ+ה+*שכן|mehashachen|from the neighbor
+ב+*שוק|bashuk|in the market
+ו+ב+*שוק|uvashuk|and in the market
+ה+*חנות|hachanut|the shop
+ב+*חנות|bachanut|in the shop
+ש+ב+*חנות|shebachanut|that's in the shop
+ל+*חתונה|lachatuna|to the wedding
+ה+*חתונה|hachatuna|the wedding
+מ+ה+*חתונה|mehachatuna|from the wedding
+ב+*טלפון|batelefon|on the phone
+ה+*דלת|hadelet|the door
+ה+*חשבון|hacheshbon|the bill
+ב+*עיתון|baiton|in the newspaper
+ל+*ים|layam|to the sea
+ה+*ים|hayam|the sea
+ו+ה+*ים|vehayam|and the sea
+ש+ה+*ים|shehayam|that the sea
+ה+*מפתח|hamafteach|the key
+כש+*הוא|kshehu|when he
+ש+*היא|shehi|that she
+ו+*הם|vehem|and they
+ב+*מטבח|bamitbach|in the kitchen
+מ+ה+*מטבח|mehamitbach|from the kitchen
+ה+*מזגן|hamazgan|the air conditioner
+ו+ה+*מזגן|vehamazgan|and the air conditioner

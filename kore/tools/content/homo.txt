@@ -1,0 +1,71 @@
+ספר|sefer=book;sapar=barber;saper=tell!
+אני קורא ספר טוב לפני השינה|0
+הלכתי לספר כי השיער שלי ארוך מדי|1|lasapar
+ספר לי מה קרה אתמול|2
+ילדה|yalda=girl;yaldah=gave birth
+הילדה משחקת בגינה|0|hayalda
+היא ילדה תינוק בריא אתמול בלילה|1
+אם|im=if;em=mother
+אם ירד גשם, נישאר בבית|0
+היא אם לשלושה ילדים|1
+עם|im=with;am=a people, nation
+אני גר עם שני חברים|0
+העם בחר ראש ממשלה חדש|1|haam
+חברה|chavera=friend (f.);chevra=company
+אני עובד בחברה גדולה בתל אביב|1|bechevra
+יש לי חברה טובה מהצבא|0
+שלך|shelcha=yours (to a man);shelach=yours (to a woman)
+אבא, זה התיק שלך?|0
+אמא, זה התיק שלך?|1
+דוד|dod=uncle;david=David;dud=water heater
+הדוד שלי גר בחיפה|0|hadod
+דוד המלך כתב שירים|1
+הדלקתי את הדוד כדי להתקלח במים חמים|2|hadud
+מספר|mispar=number;mesaper=tells
+מה המספר של הטלפון שלך?|0|hamispar
+סבא תמיד מספר את אותו סיפור|1
+שכן|shachen=neighbor;sheken=that yes
+השכן שלנו מנגן בפסנתר|0|hashachen
+אני חושב שכן|1
+אוכל|ochel=food, eats;uchal=I will be able to
+האוכל במסעדה הזאת מצוין|0|haochel
+מחר לא אוכל לבוא|1
+עולה|ole=costs, goes up;ola=goes up (f.)
+כמה עולה הקפה הזה?|0
+היא עולה במדרגות|1
+רוצה|rotze=wants (m.);rotza=wants (f.)
+אבא רוצה לישון|0
+אמא רוצה לצאת|1
+עושה|ose=does (m.);osa=does (f.)
+מה הוא עושה בסוף השבוע?|0
+מה היא עושה בערב?|1
+קנה|kana=bought;kne=buy!
+הוא קנה מכונית חדשה|0
+קנה לי בבקשה חלב בדרך הביתה|1
+לבן|lavan=white;laben=to the son
+החתול הזה לבן|0
+קניתי מתנה לבן של השכנים|1
+שבע|sheva=seven;savea=full (not hungry)
+הרכבת יוצאת בשעה שבע|0
+לא תודה, אני כבר שבע|1
+חלק|chelek=part;chalak=smooth
+זה רק חלק מהסיפור|0
+הכביש חלק אחרי הגשם|1
+מלח|melach=salt;malach=sailor
+חסר קצת מלח במרק|0
+המלח ירד מהאונייה|1|hamalach
+צבע|tzeva=color;tzava=painted
+איזה צבע אתה אוהב?|0
+הוא צבע את הקיר בכחול|1
+כתב|katav=wrote;ktav=handwriting
+הוא כתב לי הודעה ארוכה|0
+יש לך כתב יפה|1|ktav
+שמן|shemen=oil;shamen=fat
+חסר שמן במחבת|0
+החתול שלנו שמן מדי|1
+נשים|nashim=women;nasim=we will put
+הנשים יושבות בבית הקפה|0|hanashim
+בוא נשים את הספה ליד החלון|1
+מדבר|medaber=speaks;midbar=desert
+הוא מדבר שלוש שפות|0
+יש מעט מאוד מים במדבר|1|bamidbar
