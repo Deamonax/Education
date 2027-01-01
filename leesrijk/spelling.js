@@ -93,6 +93,7 @@
         '<section class="card"><h2>' + icon('heart') + ' Tips voor thuis</h2><ul class="plain"><li>Laat haar de regel hardop zeggen, precies zoals op de kaart van school. Klinkt een regel hier anders dan op haar kaart? Laat het me weten, dan pas ik hem aan.</li><li>Liever elke dag 10 woorden dan één keer per week 50.</li><li>Bij een fout: laat haar het woord goed overschrijven en het gekleurde stukje benoemen.</li></ul></section>';
     }
     function runView(g, r) {
+      if (r.herh === 'intro') return c.zf.herhHtml(r.van[0], r.van[1], r.list.length, 'data-a="sp-herh"', 'data-a="sp-quit"');
       if (r.i >= r.list.length) {
         var dict = r.mode === 'dictee', cijfer = (Math.round((1 + 9 * r.ok / r.n) * 10) / 10).toFixed(1).replace('.', ',');
         return '<section class="card center"><p class="eyebrow">' + esc(r.title) + '</p><h1>Klaar!</h1>' + (dict ? '<p class="grade big">' + cijfer + '</p>' : '') + '<p class="big-score">' + r.ok + ' van de ' + r.n + ' woorden in één keer goed</p>' +
@@ -105,7 +106,7 @@
         var gp = gap(k, it.w), done = r.pick !== null && r.pick !== undefined;
         return top + '<section class="card squiz center"><p class="eyebrow">' + esc(k.name) + '</p><p class="small">' + esc(k.rule) + '</p>' + hear + '<p class="sp-gapw">' + esc(gp.pre) + '<span class="sp-gap' + (done ? (r.pick === gp.opt ? ' ok' : ' bad') : '') + '">' + (done ? esc(gp.opt) : '_ _') + '</span>' + esc(gp.post) + '</p>' +
           '<div class="wnopts">' + k.opts.map(function (o) { var cls = !done ? '' : o === gp.opt ? 'right' : o === r.pick ? 'wrong' : 'dim'; return '<button class="qopt ' + cls + '" data-a="sp-pick" data-o="' + o + '"' + (done ? ' disabled' : '') + '>' + o + '</button>'; }).join('') + '</div></section>' +
-          (done ? '<div class="actions col"><button class="btn big" data-a="sp-next">Verder</button></div>' : '');
+          (done ? (function (h) { return r.pick !== gp.opt && c.zf ? c.zf.wacht(h, it, r.i) : h; })('<div class="actions col"><button class="btn big" data-a="sp-next">Verder</button></div>') : '');
       }
       /* stap 1 en 2: horen en categorie kiezen (in dictee overslaan) */
       if (r.step === 'cat') {
@@ -133,9 +134,10 @@
     }
     function endRun() {
       var r = st.run, p = c.P(), g = prog(p);
-      var rec = c.zf ? c.zf.end() : null; r.guess = rec && rec.flags.indexOf('raden') >= 0;
+      var rec = c.zf ? c.zf.end() : null; r.guess = c.zf ? c.zf.gehaast(p, r.list.every(function (x) { return x.k.type === 'kies'; }) ? 'spelkies' : 'spelling', rec) : false;
+      if (r.guess && !r.herh && r.wrong.length) { c.zf.merk(rec); g.log.push({ date: day(), mode: r.mode, n: r.n, ok: r.ok }); var l5 = r.wrong.slice(0, 5); st.run = { list: l5, i: 0, mode: r.mode, title: r.title, ok: 0, n: l5.length, wrong: [], eggs: 0, herh: 'intro', van: [r.ok, r.n] }; c.save(); c.speak('Dat ging wel heel snel. Doe er nu ' + l5.length + ' rustig.', { force: true }); return; }
       if (c.zf) r.ei = c.zf.ei(p, 'spelling:' + r.mode, 1, r.guess); else p.eggs = (p.eggs | 0) + 1; p.stars = (p.stars | 0) + 2;
-      g.log.push({ date: day(), mode: r.mode, n: r.n, ok: r.ok }); if (g.log.length > 120) g.log.splice(0, g.log.length - 120);
+      if (!r.herh) g.log.push({ date: day(), mode: r.mode, n: r.n, ok: r.ok }); if (g.log.length > 120) g.log.splice(0, g.log.length - 120);
       c.save(); c.speak(r.ok === r.n ? 'Alles goed! Knap gedaan.' : 'Klaar. Je had er ' + r.ok + ' goed.', { force: true });
     }
 
@@ -157,7 +159,8 @@
         case 'sp-pick': { if (r.pick !== null) return; r.pick = b.dataset.o; var ok = r.pick === gap(it.k, it.w).opt; finishWord(ok); c.save(); c.speak(ok ? 'Goed zo! ' + it.w : 'Het is met ' + gap(it.k, it.w).opt + '. ' + it.w, { force: true }); break; }
         case 'sp-check': return check();
         case 'sp-ins': { var el = document.getElementById('spin'); if (!el || el.disabled) return; var s0 = el.selectionStart == null ? el.value.length : el.selectionStart, s1 = el.selectionEnd == null ? s0 : el.selectionEnd; el.value = el.value.slice(0, s0) + b.dataset.ch + el.value.slice(s1); r.typed = el.value; el.focus(); try { el.setSelectionRange(s0 + 1, s0 + 1); } catch (e) { } return; }
-        case 'sp-next': r.i++; c.stopSpeak(); if (r.i >= r.list.length) endRun(); else prep(); window.scrollTo(0, 0); break;
+        case 'sp-herh': if (!r || r.herh !== 'intro') return; r.herh = 'bezig'; c.zf.begin('spelling', 'Rustig opnieuw: ' + r.title); prep(); window.scrollTo(0, 0); break;
+        case 'sp-next': if (c.zf && !c.zf.mag(it, r.i)) return; r.i++; c.stopSpeak(); if (r.i >= r.list.length) endRun(); else prep(); window.scrollTo(0, 0); break;
         default: return;
       }
       c.render();

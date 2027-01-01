@@ -276,6 +276,7 @@
     function cands(it, g) { var l = deel(it.t).filter(function (i) { return same(i, it) && !(i.extra && i !== it); }); return l.length >= 4 ? l : items.filter(function (i) { return (i.t === it.t || !ST.water || i.t === 6 || i.t === 7) && same(i, it) && !i.extra; }); }
     function runView(p, u, g) {
       var r = T.run, s = r.steps[r.i];
+      if (r.herh === 'intro') return c.zf.herhHtml(r.van[0], r.van[1], r.set.length, 'data-a="s-topo" data-do="herh"', 'data-a="s-topo" data-do="stop"');
       if (r.done) {
         var good = r.set.filter(function (i) { return !r.st[i.id] || !r.st[i.id].bad; });
         return html('<section class="card center"><p class="eyebrow">' + esc(r.title) + '</p><h1>Klaar!</h1><p class="big-score">' + good.length + ' van de ' + r.set.length + ' in één keer goed</p>' + map({ vb: zoomTo(r.set), col: function () { return ''; }, show: r.set, st: function (i) { return r.st[i.id] && r.st[i.id].bad ? 'k1' : 'k3'; }, labels: r.set.length <= 6 ? r.set.map(function (i) { return [i]; }) : [], big: .85 }) +
@@ -288,7 +289,7 @@
       else if (s.m === 'hoofd') { top = '<p class="eyebrow">Hoofdstad</p><h2 class="qq">Wat is de hoofdstad van ' + esc(HOOFD[it.n]) + '?' + sayb + '</h2>'; body = map({ vb: ST.water ? FULL : vb, hot: ST.naam[HOOFD[it.n]], good: fb ? it : null, labels: fb ? [[it, 'g']] : [] }) + opts(s, fb, r); }
       else { top = '<p class="eyebrow">' + (s.m === 'typ' ? 'Schrijf de naam' : 'Welke naam hoort hierbij?') + '</p><h2 class="qq">Hoe heet ' + (it.k === 'p' ? ST.dezeP : it.k === 's' && DIT.indexOf(it.n) < 0 ? 'deze plaats' : 'dit') + '?' + sayb + '</h2>'; body = map({ vb: vb, hot: fb ? null : it, good: fb ? it : null, labels: fb ? [[it, 'g']] : [] }) + (s.m === 'kies' ? opts(s, fb, r) : typBox(fb, r)); }
       var msg = fb ? '<div class="card note ' + (ok ? 'good' : 'oops') + '">' + icon(ok ? 'check' : 'eye') + '<div><b>' + (ok ? (r.near ? 'Goed! Let op de spelling: ' + esc(it.n) + '.' : 'Goed zo!') : 'Nog niet. Dit is ' + esc(it.k === 'p' ? it.n : it.vol) + '.') + '</b><p>' + esc(it.tip) + '</p></div></div>' : '';
-      var next = fb || s.m === 'leer' ? '<div class="actions col"><button class="btn big" data-a="s-topo" data-do="verder">' + (s.m === 'leer' ? 'Ik weet het' : 'Verder') + '</button></div>' : '';
+      var next = fb || s.m === 'leer' ? '<div class="actions col"><button class="btn big" data-a="s-topo" data-do="verder">' + (s.m === 'leer' ? 'Ik weet het' : 'Verder') + '</button></div>' : ''; if (fb && !ok && c.zf) next = c.zf.wacht(next, s, r.i);
       return html('<div class="runtop"><button class="ghost" data-a="s-topo" data-do="stop">' + icon('x') + ' Stop</button><span class="small">' + (r.i + 1) + ' van ' + r.steps.length + '</span></div><div class="readybar"><i style="width:' + Math.round(100 * r.i / r.steps.length) + '%"></i></div><section class="card squiz tq">' + top + body + '</section>' + (next ? '<div class="tdock">' + msg + next + '</div>' : ''));
     }
     function opts(s, fb, r) { return '<div class="qopts two">' + s.opts.map(function (o, i) { return '<button class="qopt ' + (!fb ? '' : o === s.it ? 'right' : o === r.a ? 'wrong' : 'dim') + '" data-a="s-topo" data-do="kies" data-i="' + i + '"' + (fb ? ' disabled' : '') + '>' + esc(o.n) + '</button>'; }).join('') + '</div>'; }
@@ -314,7 +315,11 @@
       c.save(); c.speak(ok ? 'Goed zo!' : 'Dit is ' + (s.it.k === 'p' ? s.it.n : s.it.vol) + '.'); c.render();
     }
     function finish(p, g) {
-      var r = T.run; r.done = true; var rec = c.zf ? c.zf.end() : null, raden = rec && rec.flags && rec.flags.indexOf('raden') >= 0;
+      var r = T.run, rec = c.zf ? c.zf.end() : null, raden = c.zf ? c.zf.gehaast(p, 'topo', rec) : false;
+      if (raden && !r.herh) {
+        var w = r.set.filter(function (i) { return r.st[i.id] && r.st[i.id].bad; }), t5 = H.shuffle(w).slice(0, 5); if (t5.length) { c.zf.merk(rec); var st = {}; t5.forEach(function (i) { st[i.id] = { left: 1, bad: false }; }); T.run = { n: r.n, steps: t5.map(function (i) { return { m: Math.random() < .5 ? 'kies' : 'wijs', it: i }; }), i: 0, st: st, a: null, ok: 0, tot: 0, done: false, set: t5, title: r.title, herh: 'intro', van: [r.set.length - w.length, r.set.length] }; c.save(); c.speak('Dat ging wel heel snel. Doe er nu ' + t5.length + ' rustig.'); return; }
+      }
+      r.done = true;
       if (c.zf) r.ei = c.zf.ei(p, 'topo:' + r.title, 1, raden); else p.eggs = (p.eggs | 0) + 1; p.stars = (p.stars | 0) + 2; c.save();
     }
 
@@ -337,7 +342,7 @@
     }
     function testStart(g, n, mode) {
       var pool = (n ? deel(n) : items.filter(function (i) { return chosen(g).indexOf(i.t) >= 0; })).filter(function (i) { return !i.extra; }), list = H.shuffle(pool).slice(0, 20);
-      T.test = { n: n, m: mode, list: list, i: 0, ans: [], title: (n ? DELEN[n - 1][1] : 'Topotoets') + (mode === 'typ' ? ', zelf schrijven' : ''), done: false };
+      T.test = { n: n, m: mode, list: list, i: 0, ans: [], title: (n ? DELEN[n - 1][1] : 'Topotoets') + (mode === 'typ' ? ', zelf schrijven' : ''), done: false, rt: [], t0: Date.now() };
       /* lijst: de goede namen plus een paar extra, zodat ze niet door 90 namen hoeft te zoeken */
       var extra = H.shuffle(pool.filter(function (i) { return list.indexOf(i) < 0; })).slice(0, 5);
       T.test.namen = list.concat(extra).map(function (i) { return i.n; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).sort(function (a, b) { return nrm(a) < nrm(b) ? -1 : 1; });
@@ -367,7 +372,7 @@
       X.tot = X.pts.reduce(function (a, b) { return a + b; }, 0); X.done = true;
       X.list.forEach(function (i, k) { var rec = g.q[i.id], ok = X.pts[k] > 0; if (ok && rec && rec.d > H.day()) { rec.n++; rec.ok++; g.n++; g.ok++; } else H.learn(g, i.id, ok); });
       g.tests.push({ date: new Date().toISOString(), pts: X.tot, max: X.list.length, title: X.title, parts: {} }); if (g.tests.length > 30) g.tests.splice(0, g.tests.length - 30);
-      if (c.zf) { X.ei = c.zf.ei(p, 'toets:' + X.title, 1); c.zf.addLog(p, { kind: 'school', title: 'Topotoets: ' + X.title, n: X.list.length, ok: Math.round(X.tot), flags: [] }); } else p.eggs = (p.eggs | 0) + 2; p.stars = (p.stars | 0) + 3; c.save();
+      if (c.zf) { var tr = { kind: 'school', title: 'Topotoets: ' + X.title, n: X.list.length, ok: Math.round(X.tot), rt: c.zf.mediaanS(X.rt), flags: [] }, sn = c.zf.gehaast(p, 'topotoets', tr); X.ei = c.zf.ei(p, 'toets:' + X.title, 1, sn); c.zf.addLog(p, tr); } else p.eggs = (p.eggs | 0) + 2; p.stars = (p.stars | 0) + 3; c.save();
       c.speak('Je hebt een ' + H.cijfer(X.tot, X.list.length) + '.');
     }
     function oudersTab(p, u, g) {
@@ -404,13 +409,14 @@
         case 'kies': if (s) answer(p, g, s.opts[+b.dataset.i], s.opts[+b.dataset.i] === s.it); return;
         case 'typ': if (!s || r.a !== null) return; if (!nrm(r.txt || '')) { c.toast('Schrijf eerst een naam.'); return; } res = check(s.it, r.txt); answer(p, g, null, res > 0, res === 1); return;
         case 'weetniet': answer(p, g, null, false); return;
-        case 'verder': if (!r || (s && s.m !== 'leer' && r.a === null)) return; r.i++; c.stopSpeak(); if (r.i >= r.steps.length) finish(p, g); else prep(g); window.scrollTo(0, 0); break;
+        case 'herh': if (!r || r.herh !== 'intro') return; r.herh = 'bezig'; c.zf.begin('school', 'Rustig opnieuw: Topografie: ' + r.title); prep(g); window.scrollTo(0, 0); break;
+        case 'verder': if (!r || r.herh === 'intro' || (s && s.m !== 'leer' && r.a === null)) return; if (c.zf && s && s.m !== 'leer' && !r.okNow && !c.zf.mag(s, r.i)) return; r.i++; c.stopSpeak(); if (r.i >= r.steps.length) finish(p, g); else prep(g); window.scrollTo(0, 0); break;
         case 'race': T.vb = null; raceStart(g); window.scrollTo(0, 0); break;
         case 'toets': T.vb = null; testStart(g, n, b.dataset.m); window.scrollTo(0, 0); break;
         case 'tk': T.test.ans[T.test.i] = T.test.ans[T.test.i] === b.dataset.v ? '' : b.dataset.v; { var eerder = T.test.ans.findIndex(function (n, k) { return n === b.dataset.v && k !== T.test.i; }); if (eerder >= 0 && T.test.ans[T.test.i]) c.toast('Deze naam gaf je ook bij vraag ' + (eerder + 1) + '. Je kunt dat straks nog veranderen.'); } break;
         case 'tga': T.test.check = false; T.test.terug = true; T.test.i = +b.dataset.i; window.scrollTo(0, 0); break;
         case 'tlever': testScore(p, g); window.scrollTo(0, 0); break;
-        case 'tv': if (T.test.terug || T.test.i + 1 >= T.test.list.length) { T.test.check = true; T.test.terug = false; } else T.test.i++; window.scrollTo(0, 0); break;
+        case 'tv': if (!T.test.terug) T.test.rt.push(Date.now() - T.test.t0); T.test.t0 = Date.now(); if (T.test.terug || T.test.i + 1 >= T.test.list.length) { T.test.check = true; T.test.terug = false; } else T.test.i++; window.scrollTo(0, 0); break;
         case 'tt': T.test.i--; break;
         case 'sel': g.sel = Array.isArray(g.sel) ? g.sel : []; res = g.sel.indexOf(n); if (res >= 0) g.sel.splice(res, 1); else g.sel.push(n); g.sel.sort(function (a, b2) { return a - b2; }); c.save(); break;
         case 'stop': c.stopSpeak(); if (r && !r.done && c.zf && c.zf.current()) { var qr = c.zf.end({ flags: ['gestopt'] }); if (qr && !qr.n) p.act.pop(); c.save(); } T.run = T.test = T.race = null; T.vb = null; clearInterval(timer); break;

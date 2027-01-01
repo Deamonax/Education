@@ -35,13 +35,24 @@
     }
     /* ---------- rustig of afgeraffeld? gemeten aan het eigen tempo van het kind ----------
        snel = onder 60% van het eigen rustige tempo én minder dan 60% goed. Snel en goed is gewoon knap. */
-    var SOORT = { reken: [/^Slim rekenen/, 20], puzzel: [/^Puzzels/, 24], woord: [/^Woorden/, 7], lezen: [/^Slim lezen/, 25], teken: [/^Leestekens/, 10], dictee: [/^Zinnendictee/, 12], werkw: [/^Werkwoorden/, 10] };
+    var SOORT = { reken: [/^Slim rekenen/, 20], puzzel: [/^Puzzels/, 24], woord: [/^Woorden/, 7], lezen: [/^Slim lezen/, 25], teken: [/^Leestekens/, 10], dictee: [/^Zinnendictee/, 12], werkw: [/^Werkwoorden/, 10],
+      topo: [/^Topografie/, 4, 'school'], topotoets: [/^Topotoets/, 5, 'school'], vragen: [/^(Tekst \d+$|Oefenen)/, 9, 'school'], themawoorden: [/^Woorden$/, 5, 'school'], proeftoets: [/^Proeftoets/, 9, 'school'], oefentoets: [/^Oefentoets/, 12], spelling: [/^(?!Rustig)/, 10, 'spelling'], spelkies: [/^(?!Rustig)/, 4, 'spelling'] };
     function tempo(p, soort, rec) {
       var s = SOORT[soort]; if (!s || !rec || rec.n < 3 || typeof rec.rt !== 'number') return '';
-      var basis = s[1] * (p.groep <= 4 ? .5 : 1), eigen = log(p).filter(function (r) { return r !== rec && r.kind === 'cito' && s[0].test(r.title || '') && r.rt && r.n >= 5 && r.ok / r.n >= .6 && !(r.flags || []).length; }).slice(-9).map(function (r) { return r.rt; });
+      var basis = s[1] * (p.groep <= 4 ? .5 : 1), eigen = log(p).filter(function (r) { return r !== rec && r.kind === (s[2] || 'cito') && s[0].test(r.title || '') && r.rt && r.n >= 5 && r.ok / r.n >= .6 && !(r.flags || []).length; }).slice(-9).map(function (r) { return r.rt; });
       var grens = Math.max(1.2, Math.min(.6 * median(eigen.concat(basis)), .75 * basis));
       return rec.rt >= grens ? 'rustig' : rec.ok / rec.n < .6 ? 'snel' : 'vlot';
     }
+    /* oordeel over een ronde of toets; true = te snel en veel fout */
+    function gehaast(p, soort, rec) { if (!rec) return false; var t = (rec.flags || []).indexOf('raden') >= 0 ? 'snel' : tempo(p, soort, rec); if (t) rec.tempo = t; return t === 'snel'; }
+    function merk(rec) { rec.flags = rec.flags.filter(function (f) { return f !== 'raden'; }).concat('gehaast'); }
+    function mediaanS(a) { var m = median(a); return m === null ? undefined : Math.round(m / 100) / 10; }
+    function herhHtml(ok, n, k, start, later) { return '<section class="card center"><p class="eyebrow">Even opnieuw</p><h1>Dat ging wel heel snel!</h1><p>Je had ' + ok + ' van de ' + n + ' in één keer goed. Ik denk dat jij meer kunt.</p><p><b>Doe er nu ' + k + ' rustig. Neem de tijd, dan krijg je je ei.</b></p><div class="actions col"><button class="btn big" ' + start + '>Rustig beginnen</button><button class="btn ghost" ' + later + '>Later</button></div></section>'; }
+    /* na een fout komt Verder pas na een paar tellen */
+    var W = { id: null, i: -1, t: 0 };
+    function wachtMs() { return window.LR_WACHT === undefined ? 3000 : window.LR_WACHT; }
+    function wacht(h, id, i) { if (W.id !== id || W.i !== i) W = { id: id, i: i, t: Date.now() }; var w = Date.now() - W.t, m = wachtMs(); return w >= m ? h : h.replace('class="btn big"', 'class="btn big wacht" style="--w:' + m + 'ms;--d:-' + w + 'ms"'); }
+    function mag(id, i) { return W.id !== id || W.i !== i || Date.now() - W.t >= wachtMs(); }
     function current() { return open; }
     function addLog(p, rec) { rec.t = rec.t || new Date().toISOString(); rec.flags = rec.flags || []; log(p).push(rec); if (p.act.length > 300) p.act.splice(0, p.act.length - 300); }
 
@@ -431,7 +442,7 @@
 
     return {
       begin: begin, end: end, mark: mark, answered: answered, current: current, addLog: addLog,
-      eggs: eggs, tempo: tempo, ei: ei, eiBlok: eiBlok, eiKnop: eiKnop, schoolKlaar: schoolKlaar, banked: banked, doneToday: doneToday, readCheck: readCheck, guessing: guessing,
+      eggs: eggs, tempo: tempo, gehaast: gehaast, merk: merk, mediaanS: mediaanS, herhHtml: herhHtml, wacht: wacht, mag: mag, ei: ei, eiBlok: eiBlok, eiKnop: eiKnop, schoolKlaar: schoolKlaar, banked: banked, doneToday: doneToday, readCheck: readCheck, guessing: guessing,
       wisOpnames: function (p) { (p.act || []).forEach(function (x) { if (x.rec) delRec(x.rec).catch(function () { }); }); },
       needsPin: needsPin, askPin: askPin, locked: locked, pinOn: pinOn,
       zelfView: zelfView, plan: plan, parentPanel: parentPanel, hydrateAudio: hydrateAudio, settingsRow: settingsRow,
