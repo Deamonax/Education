@@ -67,8 +67,10 @@
       },
       remove: function (id) { store.players = store.players.filter(function (x) { return x.id !== id; }); if (store.active === id) store.active = store.players[0] ? store.players[0].id : null; saveLocal(); },
       refresh: function () { var d = $('#modal'); if (!busy() && !(d && d.open) && !(document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))) render(); },
-      onStatus: function () { var el = $('#syncstate'); if (el) el.innerHTML = syncLine(); }
+      onStatus: function () { ['#syncstate', '#oudersync'].forEach(function (q) { var el = $(q); if (el) el.innerHTML = syncLine(); }); }
     });
+    /* ouders kijken mee op een ander apparaat: haal elke 20 seconden het nieuwste op zolang die pagina open staat */
+    setInterval(function () { if (page === 'rapport' && document.visibilityState === 'visible') SY.now(); }, 20000);
   }
   function syncLine() {
     var st = SY ? SY.state() : null;
@@ -156,7 +158,7 @@
   /* School: leren voor een toets op school (school.js) */
   /* Alleen oefenen: tijd, raden, te snel, eierplafond, ouderslot, opnames (zelf.js) */
   var FB = window.LR_FEEDBACK ? window.LR_FEEDBACK({ P: P, esc: esc, icon: icon, toast: toast, modal: modal }) : null;
-  var ZF = window.LR_ZELF ? window.LR_ZELF({ P: P, save: save, render: function () { render(); }, esc: esc, icon: icon, eggHtml: eggHtml, toast: toast, modal: modal, closeModal: closeModal, speak: speak, stopSpeak: stopSpeak, sylHtml: sylHtml, words: function (t) { return E.words(t); }, todayTexts: function (p) { return todayTexts(p); }, vind: vind, syncCode: function (p) { return SY ? SY.code(p) : ''; } }) : null;
+  var ZF = window.LR_ZELF ? window.LR_ZELF({ P: P, save: save, render: function () { render(); }, esc: esc, icon: icon, eggHtml: eggHtml, syncLine: function () { return syncLine(); }, toast: toast, modal: modal, closeModal: closeModal, speak: speak, stopSpeak: stopSpeak, sylHtml: sylHtml, words: function (t) { return E.words(t); }, todayTexts: function (p) { return todayTexts(p); }, vind: vind, syncCode: function (p) { return SY ? SY.code(p) : ''; } }) : null;
   /* Spelling volgens Staal (spelling.js) */
   var SP = window.LR_SPELLING_UI ? window.LR_SPELLING_UI({ zf: ZF, P: P, save: save, render: function () { render(); }, esc: esc, icon: icon, speak: speak, stopSpeak: stopSpeak, toast: toast }) : null;
   var SC = window.LR_SCHOOL_UI ? window.LR_SCHOOL_UI({ gids: function (p, k) { var o = (p.pets || []).filter(function (x, i, a) { return V.pets[x] && a.indexOf(x) === i; }); return o.length ? V.pets[o[(k * 5 + 1) % o.length]].image : ''; }, zf: ZF, eggHtml: eggHtml, go: function (x) { page = x; }, spellingCard: function (p) { return SP ? SP.card(p) : ''; }, P: P, save: save, render: function () { render(); }, esc: esc, icon: icon, speak: speak, stopSpeak: stopSpeak, toast: toast }) : null;
@@ -870,8 +872,9 @@
     if (ZF && a.slice(0, 2) === 'z-' && ZF.act(a, b)) return;
     if (FB && a.slice(0, 2) === 'f-' && FB.act(a, b)) return;
     switch (a) {
-      case 'nav': closeModal(); eiVerder = null; /* zelf ergens anders heen? dan loopt het dagplan niet meer door */ if (p && p.planRun && !b.dataset.plan && b.dataset.p !== 'home') { p.planRun = null; save(); } if (b.dataset.p !== 'eieren' || (hatch && hatch.revealed)) hatch = null; if (b.dataset.p === 'samen') samen = null; if (b.dataset.p === 'toets') toets = null; if (b.dataset.p === 'bieb') bieb = null; if (b.dataset.p === 'school' && SC) SC.reset(); if (b.dataset.p === 'spelling' && SP) SP.reset(); if (b.dataset.p === 'zelf' && ZF) ZF.reset(); go(b.dataset.p); break;
+      case 'nav': closeModal(); eiVerder = null; if (b.dataset.p === 'rapport' && SY) SY.now(); /* zelf ergens anders heen? dan loopt het dagplan niet meer door */ if (p && p.planRun && !b.dataset.plan && b.dataset.p !== 'home') { p.planRun = null; save(); } if (b.dataset.p !== 'eieren' || (hatch && hatch.revealed)) hatch = null; if (b.dataset.p === 'samen') samen = null; if (b.dataset.p === 'toets') toets = null; if (b.dataset.p === 'bieb') bieb = null; if (b.dataset.p === 'school' && SC) SC.reset(); if (b.dataset.p === 'spelling' && SP) SP.reset(); if (b.dataset.p === 'zelf' && ZF) ZF.reset(); go(b.dataset.p); break;
       case 'close': closeModal(); break;
+      case 'vernieuw': if (SY) { b.disabled = true; b.textContent = 'Ophalen'; var klr = function () { var k = $('[data-a=vernieuw]'); if (k) { k.disabled = false; k.textContent = 'Vernieuwen'; } }; SY.now().then(klr, klr); } break;
       case 'openegg': openEgg(); break;
       case 'openei': hatch = null; eiVerder = { t: b.dataset.rondje ? b.dataset.verder : 'Verder in School', r: !!b.dataset.rondje }; page = 'eieren'; openEgg(); window.scrollTo(0, 0); break;
       case 'qpick': { var qs = page === 'samen' ? samen : bieb; if (!qs || !qs.qa) return; var qi = +b.dataset.q, oi = +b.dataset.o; if (qs.qa.ans[qi] !== undefined) return; qs.qa.ans[qi] = oi; p.begrip.n++; if (oi === 0) p.begrip.ok++; save(); render(); speak(oi === 0 ? 'Goed!' : 'Het goede antwoord is: ' + qs.q[qi][1][0]); break; }

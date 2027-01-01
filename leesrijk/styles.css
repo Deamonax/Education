@@ -822,3 +822,6 @@ p.wz{background:var(--zacht);border-radius:14px;padding:14px 16px;margin:0 0 16p
 
 /* wat moet je doen, en hoe werkt dit */
 .rtaak{margin:6px 0 10px}.mini.rhoe{width:auto;display:inline-flex;align-items:center;gap:8px;padding:8px 14px;min-height:44px;margin:2px 0 10px;font-size:16px;font-weight:700}
+
+/* ouders: vandaag */
+.vdl{list-style:none;margin:8px 0;padding:0}.vdl li{display:grid;grid-template-columns:54px 1fr;gap:2px 10px;padding:9px 0;border-top:1px solid var(--line)}.vdl li span{color:#5b6b69}.vdl li small{grid-column:2;font-size:15px}.vers{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}.vers .mini{width:auto;min-height:44px;padding:8px 16px;font-size:16px;font-weight:700}
